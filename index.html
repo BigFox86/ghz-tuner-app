@@ -252,6 +252,7 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
   }
 })();
 </script>
+<!-- v547: storage log also notes when the app is closed or hidden while track audio is still being saved, and failed track saves. -->
 <!-- v546 (Mike, stations vanished on the installed app too): Debugging keeps a storage log (localStorage dfm-slog, kept through fresh-install starts): what was saved at each start and every delete, so the next loss shows when and how. -->
 <!-- v531 (Mike): storage report wraps inside its box, one line per fact. -->
 <!-- v530 (Mike, data lost on phone): Debugging shows a storage check (dfm-born / dfm-starts, persisted, space used, frame origin). -->
@@ -4803,6 +4804,11 @@ function fileInUse(id) {
 }
 { const realDel = idb.delFile; idb.delFile = id => { setTimeout(() => { if (luReady && !fileInUse(id)) { realDel(id); window.__dfmLogN('deleted track file'); } }, 0); return Promise.resolve(); }; }
 { /* v546: storage log */ const d = idb.del, l = idb.luDel; idb.del = id => { window.__dfmLogN('removed station'); return d(id); }; idb.luDel = id => { window.__dfmLogN('deleted lineup'); return l(id); }; }
+{ /* v547: unfinished saves */ const p = idb.putFile; let n = 0, by = 0;
+  idb.putFile = (id, blob) => { const sz = (blob && blob.size) || 0; n++; by += sz;
+    return p(id, blob).then(r => { n--; by -= sz; return r; }, e => { n--; by -= sz; window.__dfmLog('track save failed (' + (e && e.name || 'error') + ')'); throw e; }); };
+  const bye = w => { if (n) window.__dfmLog('app ' + w + ' while still saving ' + n + ' track' + (n > 1 ? 's' : '') + ' (' + (by / 1048576).toFixed(0) + ' MB)'); };
+  addEventListener('pagehide', () => bye('closed')); document.addEventListener('visibilitychange', () => { if (document.hidden) bye('left'); }); }
 // a station was saved: put each of its lists into the library (new ones get a lineup) and pass changes on
 function luFromStation(st) {
   if (st.demo) return false;
