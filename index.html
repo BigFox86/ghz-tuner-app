@@ -252,6 +252,7 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
   }
 })();
 </script>
+<!-- v549 (Mike): adding-tracks card wider, stacked: 'Keep the app open' on top, animation, count below. -->
 <!-- v548 (Mike): while tracks are being read and saved, a card at the bottom shows the file-to-file paper animation (sync-share/sharing.gif) with a count and 'keep the app open'. -->
 <!-- v547: storage log also notes when the app is closed or hidden while track audio is still being saved, and failed track saves. -->
 <!-- v546 (Mike, stations vanished on the installed app too): Debugging keeps a storage log (localStorage dfm-slog, kept through fresh-install starts): what was saved at each start and every delete, so the next loss shows when and how. -->
@@ -4722,12 +4723,12 @@ function changed(st) {
 /* v548 (Mike): busy card while tracks are read and saved */
 const addBusy = (() => { let el = null, tot = 0, done = 0, t = 0;
   const show = txt => { if (!el) { const st = document.createElement('style');
-      st.textContent = '#addBusy{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:12px;max-width:min(440px,calc(100vw - 24px));padding:10px 16px 10px 10px;border-radius:14px;background:var(--m-card,#26222e);color:var(--m-fg,#fff);border:1px solid var(--m-bd,rgba(255,255,255,.25));box-shadow:0 8px 28px rgba(0,0,0,.55);pointer-events:none;font:15px/1.35 var(--mf-bank,sans-serif);font-variant-caps:small-caps}#addBusy[hidden]{display:none}#addBusy img{width:120px;height:auto;flex:none;image-rendering:pixelated;background:#fff;border-radius:6px;padding:2px}#addBusy span{white-space:pre-line}';
+      st.textContent = '#addBusy{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483000;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;width:min(460px,calc(100vw - 24px));padding:12px 18px 14px;border-radius:14px;background:var(--m-card,#26222e);color:var(--m-fg,#fff);border:1px solid var(--m-bd,rgba(255,255,255,.25));box-shadow:0 8px 28px rgba(0,0,0,.55);pointer-events:none;font:15px/1.35 var(--mf-bank,sans-serif);font-variant-caps:small-caps}#addBusy[hidden]{display:none}#addBusy .ab-k{font-size:13px;opacity:.85}#addBusy .ab-k[hidden]{display:none}#addBusy img{width:min(280px,78%);height:auto;flex:none;image-rendering:pixelated;background:#fff;border-radius:6px;padding:2px}#addBusy span{white-space:pre-line}';
       document.head.appendChild(st); el = document.createElement('div'); el.id = 'addBusy'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
-      const im = document.createElement('img'); im.alt = ''; im.src = 'sync-share/sharing.gif'; el.append(im, document.createElement('span')); document.body.appendChild(el); }
-    clearTimeout(t); el.querySelector('span').textContent = txt; el.hidden = false; };
+      const im = document.createElement('img'); im.alt = ''; im.src = 'sync-share/sharing.gif'; const k = document.createElement('span'); k.className = 'ab-k'; const sx = document.createElement('span'); sx.className = 'ab-s'; el.append(k, im, sx); document.body.appendChild(el); }
+    clearTimeout(t); const w = /…/.test(txt), k = el.querySelector('.ab-k'); el.querySelector('.ab-s').textContent = txt; k.textContent = w ? 'Keep the app open until this is done.' : ''; k.hidden = !w; el.hidden = false; };
   const hide = ms => { clearTimeout(t); t = setTimeout(() => { if (el) el.hidden = true; }, ms); };
-  const keep = '\nKeep the app open until this is done.';
+  const keep = '';
   return {
     read: (i, n) => show('Reading tracks… ' + i + ' of ' + n + keep),
     expect: n => { tot = n; done = 0; if (!n) hide(0); },
