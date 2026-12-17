@@ -231,7 +231,8 @@
 #spl.np { pointer-events: none; }
 #spl img.spl-lg { translate: 0 var(--ly, 100vh); }
 #spl.in img.spl-lg { translate: 0 0; opacity: 1; transition: translate 7s cubic-bezier(.25,.3,.35,1) .3s, opacity .2s linear .3s; }
-#spl.np .spl-tap { visibility: hidden; }
+#spl .spl-tap { transition: opacity .8s ease, filter 1.8s ease; }
+#spl.np .spl-tap { filter: opacity(0); transition: none; }   /* v553 (Mike): the hint fades in as the stars start rolling off */
 #spl.out img.spl-lg { opacity: 0; transition: opacity 1.6s cubic-bezier(.45,0,.7,1) 1.4s; }
 @media (prefers-reduced-motion: reduce) { #spl img.spl-lg, #spl.in img.spl-lg { translate: none; } #spl.in img.spl-lg { transition: opacity 1.4s ease; } }
 </style>
@@ -261,6 +262,7 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
   }
 })();
 </script>
+<!-- v553 (Mike): "(tap or click to continue)" fades in (1.8 s) from the start of the star roll-off instead of popping in. -->
 <!-- v552 (Mike): startup sky sits UNDER the splash (#boot z below #spl; #spl.ov transparent + .np click-through while the sky runs), so stars pass behind the logo; the logo (centre or corner) rolls up into place from below (translate, 7 s, starts .3 s after the stars roll; tap hint hidden until the sky is done) instead of fading in; empty library = no "No stations yet" line. -->
 <!-- v551 (Mike): built-in intro track names = Neighborhood Stroll / Prosperity in Neon / Orange Grove (INTRO_BUILT). -->
 <!-- v550 (Mike): the beep example stations are gone; a fresh install gets "Demo Station" in the middle of FM with the Starter Lineup = the three intro tracks, played from the app's own splash files (fileId bi:*, nothing stored). Deleting the station or lineup never touches the intros/credits. Basic options shows "Restore Starter Lineup" (win-bstarter) while that lineup is gone. SA intro track = Mike's new Orange Grove (?v550). -->
