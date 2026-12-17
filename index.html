@@ -2886,7 +2886,7 @@ body.win-open { overflow: hidden; }
           <label for="rotOn">Rotate button</label>
           <input type="checkbox" role="switch" id="rotOn" class="switch">
         </div>
-        <small class="gnote">Adds a button beside the settings button that turns the radio a quarter turn each press: portrait, landscape, upside-down portrait, the other landscape, then back to where it started. It ignores your phone's auto-rotate setting. It works when Dashboard FM runs as its own app. Inside the Claude viewer the phone won't let a page rotate, so the button only shows a note there.</small>
+        <small class="gnote">Adds a button beside the settings button that turns the radio a quarter turn each press: portrait, landscape, upside-down portrait, the other landscape, then back to where it started. It ignores your phone's auto-rotate setting. It works in the installed app (the one opened from its home-screen icon).</small>
       </div>
   </div>
 </div>
@@ -3027,7 +3027,7 @@ body.win-open { overflow: hidden; }
           <label for="motionOn">Movement static</label>
           <input type="checkbox" role="switch" id="motionOn" class="switch">
         </div>
-        <small class="gnote">Moving or turning the phone breaks up the signal, like hitting a bad patch on the road. The harder the movement, the heavier the fuzz.</small>
+        <small class="gnote">Moving or turning the phone breaks up the signal, like hitting a bad patch on the road. The harder the movement, the heavier the fuzz. It reads your phone's motion sensors, so it does nothing on a computer.</small>
         <div class="field nofold">
           <label for="motionSens">Movement sensitivity</label><span class="val" id="motionSensVal"></span>
           <input type="range" id="motionSens" min="0" max="100" step="1">
@@ -5768,7 +5768,7 @@ async function startMotion() {
   requestAnimationFrame(motionTick);
   clearTimeout(motion.checkT);
   motion.checkT = setTimeout(() => {
-    if (!motion.gotData && motion.listening) motionStatus('No movement readings are coming in. Phones only share motion sensors with pages that run on their own, and the Claude viewer blocks them. This will work once Dashboard FM runs as a standalone app. On a computer, there\'s no sensor to read.');
+    if (!motion.gotData && motion.listening) motionStatus('No movement readings are coming in. Movement static needs a phone\'s motion sensors, so it won\'t run on a computer. If you opened the app inside the Claude viewer, open it from its home-screen icon instead, because the viewer blocks the sensors.');
   }, 2500);
 }
 function stopMotion() {
@@ -6661,7 +6661,7 @@ const GD_T = ['root', 'Settings', 'The main menu, opened with the settings butto
   ['lineups', 'Lineups', 'The track lists your stations play. Make a new one, make one from files, combine lineups, or build a new one by picking tracks from all of them. Tap a lineup to edit its tracks or put it on a station. On the map, each of your lineups is a dot branching off this one.'],
   ['sound', 'Options', 'All of the app’s options, in three groups.', [
     ['basic', 'Basic options', 'The everyday settings: the rotate button, scanning times, how the menus look, and debugging.', [
-      ['brot', 'Rotate', 'Adds a button that turns the radio a quarter turn each press, whatever your phone’s auto-rotate says. Works when the app runs on its own, not inside the Claude viewer.'],
+      ['brot', 'Rotate', 'Adds a button that turns the radio a quarter turn each press, whatever your phone’s auto-rotate says. Works in the installed app.'],
       ['bscan', 'Scanning/stars', 'How long Scan stays on each station: one time for every station, or a time for each star rating from 1 to 6 stars. Stations with no stars are skipped.'],
       ['bmenu', 'Menu Theme Options', 'Pick the menu theme: Liberty, Prosperity or Family. Each has its own colours, fonts, star shapes and menu sounds. The button under each theme opens that theme’s options.', [
         ['thmopt', 'Theme options', 'The options of the theme you are using: colour profiles, menu sounds and the intro.', [
@@ -7029,7 +7029,7 @@ async function rotateScreen() {
   } catch (e) {
     if (wentFull && document.exitFullscreen) document.exitFullscreen().catch(() => {});   // don't leave full screen on for nothing
     diag('Rotate button: the browser refused to lock the screen (' + ((e && e.message) || e) + ')');
-    toast("Rotating isn't allowed here. It works once Dashboard FM runs as its own app.");
+    toast("Rotating isn't allowed here. Open the app from its home-screen icon to use it.");
   }
 }
 $('#rotBtn').addEventListener('click', rotateScreen);
