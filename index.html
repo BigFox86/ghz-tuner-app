@@ -227,13 +227,19 @@
 #spl.out .spl-m, #spl.out .spl-dim { opacity: 0 !important; transition: opacity 2.2s cubic-bezier(.4,0,.6,1); }
 </style>
 <script>
+/* v546: storage log - one line per event, last 80 kept */
+window.__dfmLog = m => { try { const a = JSON.parse(localStorage.getItem('dfm-slog') || '[]'); const d = new Date();
+  a.push(d.toLocaleDateString() + ' ' + d.toLocaleTimeString() + '  ' + m); while (a.length > 80) a.shift(); localStorage.setItem('dfm-slog', JSON.stringify(a)); } catch (e) {} };
+window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] || 0) + 1; clearTimeout(t);
+  t = setTimeout(() => { window.__dfmLog(Object.keys(n).map(x => x + ' x' + n[x]).join(', ')); for (const x in n) delete n[x]; }, 1500); }; })();
 /* v494 (Mike): Diagnostics > "Start as a fresh install". One start with nothing saved: every dfm* setting is backed up into
    dfm-fresh-bak and cleared, and the app's databases are swapped for empty '-fresh' ones. The start after that puts
    everything back exactly as it was and throws the fresh session's data away. */
 (() => {
-  const L = localStorage, mine = k => k && k.startsWith('dfm') && !k.startsWith('dfm-fresh'), keys = () => { const a = []; for (let i = 0; i < L.length; i++) { const k = L.key(i); if (mine(k)) a.push(k); } return a; };
+  const L = localStorage, mine = k => k && k.startsWith('dfm') && !k.startsWith('dfm-fresh') && k !== 'dfm-slog', keys = () => { const a = []; for (let i = 0; i < L.length; i++) { const k = L.key(i); if (mine(k)) a.push(k); } return a; };
   const dropDb = () => { try { indexedDB.deleteDatabase('dashfm-fresh'); indexedDB.deleteDatabase('dfm-media-fresh'); } catch (e) {} };
   let F = null; try { F = L.getItem('dfm-fresh'); } catch (e) { return; }
+  if (F) window.__dfmLog(F === 'go' ? 'fresh-install start begins (your things set aside)' : F === 'on' ? 'fresh-install start ends (your things put back)' : 'fresh-install state ' + F);
   if (F === 'go') {
     try { const bak = {}; for (const k of keys()) bak[k] = L.getItem(k); L.setItem('dfm-fresh-bak', JSON.stringify(bak));
       for (const k in bak) L.removeItem(k); L.setItem('dfm-fresh', 'on'); window.__dfmFresh = 1; dropDb(); }
@@ -246,6 +252,7 @@
   }
 })();
 </script>
+<!-- v546 (Mike, stations vanished on the installed app too): Debugging keeps a storage log (localStorage dfm-slog, kept through fresh-install starts): what was saved at each start and every delete, so the next loss shows when and how. -->
 <!-- v531 (Mike): storage report wraps inside its box, one line per fact. -->
 <!-- v530 (Mike, data lost on phone): Debugging shows a storage check (dfm-born / dfm-starts, persisted, space used, frame origin). -->
 <!-- v529 (Mike): skipping the startup sequence takes its credit text with it (and its stars, once the splash is gone). -->
@@ -3159,6 +3166,8 @@ body.win-open { overflow: hidden; }
           </div>
           <div class="diag-fresh" id="stoChk">
             <small class="gnote" id="stoNote" style="display:block;overflow-wrap:anywhere;word-break:break-word;white-space:pre-line;max-width:100%">Checking how this phone keeps your saved things...</small>
+            <small class="gnote" id="stoLog" style="display:block;overflow-wrap:anywhere;white-space:pre-line;max-width:100%;margin-top:12px"></small>
+            <button class="icon-btn" id="stoCopy" type="button" style="margin-top:8px">Copy storage log</button>
           </div>
           <div id="diagBox" hidden>
             <div class="diag-stat" id="diagStat"></div>
@@ -3332,6 +3341,7 @@ setInterval(renderDiagStat, 1000);
 
 /* errors shown on screen, so they can be reported */
 function showError(text, e) {
+  try { window.__dfmLog('error: ' + text + (e && e.message ? ' (' + (e.name || '') + ' ' + e.message + ')' : '')); } catch (x) {}
   try { diag('Error: ' + text + (e && e.message ? ' (' + e.message + ')' : '')); } catch (x) {}
   const box = $('#errors'); if (!box) return;
   const line = document.createElement('div');
@@ -4791,7 +4801,8 @@ function fileInUse(id) {
   for (const lu of lineups) for (const t of lu.tracks) if (t.fileId === id) return true;
   return false;
 }
-{ const realDel = idb.delFile; idb.delFile = id => { setTimeout(() => { if (luReady && !fileInUse(id)) realDel(id); }, 0); return Promise.resolve(); }; }
+{ const realDel = idb.delFile; idb.delFile = id => { setTimeout(() => { if (luReady && !fileInUse(id)) { realDel(id); window.__dfmLogN('deleted track file'); } }, 0); return Promise.resolve(); }; }
+{ /* v546: storage log */ const d = idb.del, l = idb.luDel; idb.del = id => { window.__dfmLogN('removed station'); return d(id); }; idb.luDel = id => { window.__dfmLogN('deleted lineup'); return l(id); }; }
 // a station was saved: put each of its lists into the library (new ones get a lineup) and pass changes on
 function luFromStation(st) {
   if (st.demo) return false;
@@ -12016,6 +12027,18 @@ try { localStorage.removeItem('dfm.wear'); localStorage.removeItem('dfm.wearData
     if (S && S.estimate) { const e = await S.estimate(), mb = x => (x / 1048576).toFixed(x < 1048576 * 10 ? 1 : 0) + ' MB'; out.push('Space used: ' + mb(e.usage || 0) + ' of ' + mb(e.quota || 0) + '.'); } } catch (e) {}
   out.push('App address: ' + (location.origin && location.origin !== 'null' ? location.origin : 'hidden (sandboxed)') + '.');
   el.textContent = out.join('\n\n');
+  /* v546: log what is saved at this start, once the app has loaded */
+  const ready = () => new Promise(r => { if (window.__dfmReady) r(); else addEventListener('dfm-ready', r, { once: true }); setTimeout(r, 20000); });
+  await ready(); await new Promise(r => setTimeout(r, 2500));
+  const cnt = await new Promise(res => { try { const q = indexedDB.open(window.__dfmFresh ? 'dashfm-fresh' : 'dashfm'); q.onerror = () => res('database would not open (' + (q.error && q.error.name) + ')');
+    q.onsuccess = () => { const db = q.result, have = [...db.objectStoreNames].filter(n => ['stations', 'lineups', 'files'].includes(n)); if (!have.length) { db.close(); return res('database empty'); }
+      const t = db.transaction(have, 'readonly'), o = {}; for (const n of have) { const c = t.objectStore(n).count(); c.onsuccess = () => { o[n] = c.result; }; }
+      t.oncomplete = () => { db.close(); res((o.stations || 0) + ' stations, ' + (o.lineups || 0) + ' lineups, ' + (o.files || 0) + ' track files'); }; t.onerror = () => res('count failed'); }; } catch (e) { res('count failed'); } });
+  let mb = ''; try { const e = await navigator.storage.estimate(); mb = ', ' + ((e.usage || 0) / 1048576).toFixed(1) + ' MB used'; } catch (e) {}
+  window.__dfmLog('start' + (window.__dfmFresh ? ' (fresh-install test)' : '') + ': ' + cnt + mb);
+  const lg = document.getElementById('stoLog'); if (lg) { let a = []; try { a = JSON.parse(localStorage.getItem('dfm-slog') || '[]'); } catch (e) {} lg.textContent = 'Storage log (newest last):\n' + (a.slice(-25).join('\n') || 'nothing yet'); }
+  const cb = document.getElementById('stoCopy'); if (cb) cb.addEventListener('click', () => { let a = []; try { a = JSON.parse(localStorage.getItem('dfm-slog') || '[]'); } catch (e) {} const t = a.join('\n');
+    try { navigator.clipboard.writeText(t).then(() => { cb.textContent = 'Copied'; }, () => {}); } catch (e) {} });
 })();
 </script>
 
