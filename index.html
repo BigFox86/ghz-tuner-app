@@ -225,6 +225,15 @@
 #spl[data-lp="bl"] img.spl-lg { left: 4%; top: 16%; object-position: left bottom; transform-origin: left bottom; }
 #spl[data-lp="br"] img.spl-lg { left: 16%; top: 16%; object-position: right bottom; transform-origin: right bottom; }
 #spl.out .spl-m, #spl.out .spl-dim { opacity: 0 !important; transition: opacity 2.2s cubic-bezier(.4,0,.6,1); }
+/* v552 (Mike): the startup sky shows through the splash, so its stars pass behind the logo; the logo rolls up into place from below
+   while the stars roll off, starting a moment after them and moving slower */
+#spl.ov { background: transparent; }
+#spl.np { pointer-events: none; }
+#spl img.spl-lg { translate: 0 var(--ly, 100vh); }
+#spl.in img.spl-lg { translate: 0 0; opacity: 1; transition: translate 7s cubic-bezier(.25,.3,.35,1) .3s, opacity .2s linear .3s; }
+#spl.np .spl-tap { visibility: hidden; }
+#spl.out img.spl-lg { opacity: 0; transition: opacity 1.6s cubic-bezier(.45,0,.7,1) 1.4s; }
+@media (prefers-reduced-motion: reduce) { #spl img.spl-lg, #spl.in img.spl-lg { translate: none; } #spl.in img.spl-lg { transition: opacity 1.4s ease; } }
 </style>
 <script>
 /* v546: storage log - one line per event, last 80 kept */
@@ -252,6 +261,7 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
   }
 })();
 </script>
+<!-- v552 (Mike): startup sky sits UNDER the splash (#boot z below #spl; #spl.ov transparent + .np click-through while the sky runs), so stars pass behind the logo; the logo (centre or corner) rolls up into place from below (translate, 7 s, starts .3 s after the stars roll; tap hint hidden until the sky is done) instead of fading in; empty library = no "No stations yet" line. -->
 <!-- v551 (Mike): built-in intro track names = Neighborhood Stroll / Prosperity in Neon / Orange Grove (INTRO_BUILT). -->
 <!-- v550 (Mike): the beep example stations are gone; a fresh install gets "Demo Station" in the middle of FM with the Starter Lineup = the three intro tracks, played from the app's own splash files (fileId bi:*, nothing stored). Deleting the station or lineup never touches the intros/credits. Basic options shows "Restore Starter Lineup" (win-bstarter) while that lineup is gone. SA intro track = Mike's new Orange Grove (?v550). -->
 <!-- v549 (Mike): adding-tracks card wider, stacked: 'Keep the app open' on top, animation, count below. -->
@@ -275,8 +285,9 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
      every station and every lineup is a bright beacon, every track is a star - the longer the track, the more it twinkles.
      Counts come from localStorage dfm-boot, written by the app (bootSave) - nothing is read from the databases here. Tap / key skips. -->
 <style>
-#boot { position: fixed; inset: 0; z-index: 2147483100; background: #000; overflow: hidden; touch-action: manipulation; }
-#boot.out { background: transparent; pointer-events: none; }   /* v526: the canvas fades its own sky, the stars stay solid */
+#boot { position: fixed; inset: 0; z-index: 2147482900; background: #000; overflow: hidden; touch-action: manipulation; }
+#boot.out { pointer-events: none; }   /* v552: stays black - it now sits under the (see-through) splash */
+#boot.lift { opacity: 0; transition: opacity .5s ease; }   /* v526: the canvas fades its own sky, the stars stay solid */
 #boot canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #boot .bt-c { position: absolute; left: 0; right: 0; bottom: 7%; text-align: center; font: 12px/1.4 "DFM Michroma", Arial, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--bt-a2, #ffe58a); opacity: 0; transition: opacity 1.2s ease; text-shadow: 0 0 6px #000; }
 #boot .bt-c.on { opacity: .8; }
@@ -290,7 +301,9 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
 (() => {
   'use strict';
   const el = document.getElementById('boot'); let done = null; window.__dfmBootP = new Promise(r => { done = r; });
-  const end = () => { if (!el.isConnected) return; window.__dfmBootDone = 1; el.classList.add('out'); setTimeout(() => el.remove(), 6400); done(); };
+  const spE = () => document.getElementById('spl');   /* v552: the splash lies over this sky, see-through until the sky is gone */
+  const end = () => { if (!el.isConnected) return; window.__dfmBootDone = 1; el.classList.add('out'); { const p = spE(); p && p.classList.remove('np'); }
+    setTimeout(() => { el.remove(); const p = spE(); p && p.classList.remove('ov'); }, 6400); done(); };
   let D = null; try { D = JSON.parse(localStorage.getItem('dfm-boot')); } catch (e) {}
   let thm = 'iii'; try { const t = JSON.parse(localStorage.getItem('dfm.mt')); if (t === 'vc' || t === 'sa') thm = t; } catch (e) {}
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.remove(); window.__dfmBootDone = 1; done(); return; }
@@ -357,7 +370,7 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
   const bk = el.querySelector('.bt-k'), cap = el.querySelector('.bt-c'), pl = (n, a, b) => n + ' ' + (n === 1 ? a : b);
   /* v519: the counts tally up as each beacon / track star appears */
   const cnt = (a, t, tot) => { if (!a.length) return tot; let k = 0; while (k < a.length && a[k] <= t) k++; return k === a.length ? tot : Math.floor(tot * k / a.length); };
-  const tally = t => N || NL ? pl(cnt(tS, t, N), 'station', 'stations') + ' · ' + pl(cnt(tL, t, NL), 'lineup', 'lineups') + ' · ' + pl(cnt(tT, t, K), 'track', 'tracks') : 'No stations yet';
+  const tally = t => N || NL ? pl(cnt(tS, t, N), 'station', 'stations') + ' · ' + pl(cnt(tL, t, NL), 'lineup', 'lineups') + ' · ' + pl(cnt(tT, t, K), 'track', 'tracks') : '';   /* v552 (Mike): nothing saved yet = no count line */
   cap.textContent = tally(1e9);   /* v528 (Mike): no tally - the full counts just fade in */
   /* a soft pad that swells with the library, if the browser lets sound play before a touch */
   try { const ac = new (window.AudioContext || window.webkitAudioContext)(); if (false && ac.state === 'running') {   /* v523: the intro track plays here now, so no pad */
@@ -391,7 +404,8 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
     { let c = null; for (const x of CR) if (t >= x[0] && t < x[0] + 2.2) c = x;   /* opening credits, one at a time */
       if (c && bk.dataset.i !== c[2]) { bk.dataset.i = c[2]; bk.firstChild.textContent = c[1]; bk.lastChild.textContent = c[2]; }
       bk.classList.toggle('on', !!c && t < c[0] + 1.7 && riseT == null); }   /* v529 (Mike): ending or skipping takes the credits away with it */
-    if (riseT != null && !document.getElementById('spl')) { el.remove(); return; }   /* v529: splash already gone - don't roll stars over the radio */
+    if (riseT != null && !document.getElementById('spl')) { el.remove(); return; }
+    { const p = spE(); if (p && p.classList.contains('lift')) el.classList.add('lift'); }   /* v552: the splash lifting off the radio takes the sky with it */   /* v529: splash already gone - don't roll stars over the radio */
     if (t >= T - .3 && riseT == null) riseT = t;
     if (riseT != null && t >= riseT + .2 && !fin) { fin = true; end(); }
     if (!fin || el.isConnected) requestAnimationFrame(frame);
@@ -422,6 +436,10 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
   };
   const el = document.getElementById('spl'); if (!el) return;
   const bg = el.querySelector('.spl-bg'), lg = el.querySelector('.spl-lg');
+  /* v552: the logo starts just below the bottom edge (where its letters begin inside the contain box), so it comes into view as soon as it moves */
+  const lyStart = () => { try { lg.style.translate = 'none'; const r = lg.getBoundingClientRect(); lg.style.translate = ''; const iw = lg.naturalWidth || 1, ih = lg.naturalHeight || 1, k = Math.min(r.width / iw, r.height / ih), h = ih * k, lp = el.dataset.lp || '';
+    const top = lp[0] === 't' ? r.top : lp[0] === 'b' ? r.bottom - h : r.top + (r.height - h) / 2; el.style.setProperty('--ly', Math.max(0, innerHeight - top + 6) + 'px'); void lg.getBoundingClientRect(); } catch (e) {} };   /* the read makes the start position stick before the roll begins */
+  { const b = document.getElementById('boot'); if (b && !window.__dfmBootDone) el.classList.add('ov', 'np'); else if (b) el.classList.add('ov'); }   /* v552: see the startup sky through the splash */
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
   const pick = (a, avoid) => { const b = a.length > 1 ? a.filter(x => x !== avoid) : a; return b[Math.floor(Math.random() * b.length)]; };
   const cats = Object.keys(SPL).filter(k => SPL[k].music.length && SPL[k].scenes.length);
@@ -454,7 +472,7 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
   const base = () => `splash/${cat}/${scene}-${mq.matches ? 'p' : 'l'}`;
   let shown = 0;
   /* v470: scene pictures off for now - only the theme's logo on black */
-  const show = () => { if (lg.src) return; const done = () => { if (!shown) { shown = 1; requestAnimationFrame(() => el.classList.add('in')); } };
+  const show = () => { if (lg.src) return; const done = () => { if (!shown) { shown = 1; lyStart(); requestAnimationFrame(() => el.classList.add('in')); } };
     lg.onload = lg.onerror = done; lg.src = 'splash/logo/' + thm + '.webp?v473'; };
   (window.__dfmBootP || Promise.resolve()).then(show);   /* v516: after the startup sequence */
   try { mq.addEventListener('change', show); } catch (e) { mq.addListener && mq.addListener(show); }   // turn the phone: same scene, other shape
