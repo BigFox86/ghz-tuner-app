@@ -252,6 +252,7 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
   }
 })();
 </script>
+<!-- v548 (Mike): while tracks are being read and saved, a card at the bottom shows the file-to-file paper animation (sync-share/sharing.gif) with a count and 'keep the app open'. -->
 <!-- v547: storage log also notes when the app is closed or hidden while track audio is still being saved, and failed track saves. -->
 <!-- v546 (Mike, stations vanished on the installed app too): Debugging keeps a storage log (localStorage dfm-slog, kept through fresh-install starts): what was saved at each start and every delete, so the next loss shows when and how. -->
 <!-- v531 (Mike): storage report wraps inside its box, one line per fact. -->
@@ -3297,12 +3298,13 @@ function persist(st) {
 // save a track's audio once, when it's added
 async function saveTrackFile(t) {
   t.fileId = t.fileId || newId();
-  try { await idb.putFile(t.fileId, t.blob); return true; }
+  addBusy.save();
+  try { await idb.putFile(t.fileId, t.blob); addBusy.saved(); return true; }
   catch (e) {
     showError(e && e.name === 'QuotaExceededError'
       ? 'Your phone ran out of room for saved audio. ' + t.name + ' will play now but won\'t be kept. Free up space or remove a station, then add it again.'
       : 'Couldn\'t save ' + t.name + ' on this device', e);
-    return false;
+    addBusy.saved(); return false;
   }
 }
 
@@ -4717,15 +4719,32 @@ function changed(st) {
   if (!st.sync && (!st.offset || st.offset > cycle(st))) st.offset = Math.random() * cycle(st);
   resetRuntime(st); persist(st); renderList(); applyTuning();
 }
+/* v548 (Mike): busy card while tracks are read and saved */
+const addBusy = (() => { let el = null, tot = 0, done = 0, t = 0;
+  const show = txt => { if (!el) { const st = document.createElement('style');
+      st.textContent = '#addBusy{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:12px;max-width:min(440px,calc(100vw - 24px));padding:10px 16px 10px 10px;border-radius:14px;background:var(--m-card,#26222e);color:var(--m-fg,#fff);border:1px solid var(--m-bd,rgba(255,255,255,.25));box-shadow:0 8px 28px rgba(0,0,0,.55);pointer-events:none;font:15px/1.35 var(--mf-bank,sans-serif);font-variant-caps:small-caps}#addBusy[hidden]{display:none}#addBusy img{width:120px;height:auto;flex:none;image-rendering:pixelated;background:#fff;border-radius:6px;padding:2px}#addBusy span{white-space:pre-line}';
+      document.head.appendChild(st); el = document.createElement('div'); el.id = 'addBusy'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
+      const im = document.createElement('img'); im.alt = ''; im.src = 'sync-share/sharing.gif'; el.append(im, document.createElement('span')); document.body.appendChild(el); }
+    clearTimeout(t); el.querySelector('span').textContent = txt; el.hidden = false; };
+  const hide = ms => { clearTimeout(t); t = setTimeout(() => { if (el) el.hidden = true; }, ms); };
+  const keep = '\nKeep the app open until this is done.';
+  return {
+    read: (i, n) => show('Reading tracks… ' + i + ' of ' + n + keep),
+    expect: n => { tot = n; done = 0; if (!n) hide(0); },
+    save: () => { if (done >= tot) tot = done + 1; show('Saving tracks… ' + (done + 1) + ' of ' + tot + keep); },
+    saved: () => { done++; if (done >= tot) { tot = done = 0; show('Tracks saved.'); hide(1200); } else show('Saving tracks… ' + (done + 1) + ' of ' + tot + keep); }
+  }; })();
 async function readTracks(files, msg = $('#msg')) { msg.className = 'msg'; msg.textContent = 'Reading ' + files.length + (files.length > 1 ? ' files…' : ' file…');
   const out = [], bad = [];
   for (const f of files) {
+    addBusy.read(out.length + bad.length + 1, files.length);
     const dur = await getDuration(f);
     if (!dur || dur < 2) bad.push(f.name);
     else out.push({ name: f.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim().slice(0, 200), duration: dur, blob: f });
   }
   msg.className = bad.length ? 'msg err' : 'msg';
   msg.textContent = bad.length ? `Couldn't read ${bad.join(', ')}. Try an MP3, M4A or OGG copy.` : '';
+  addBusy.expect(out.length);
   return out;
 }
 // where a new station lands: the first on an empty band goes in the middle; after that, each one takes the
