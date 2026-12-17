@@ -1304,6 +1304,10 @@ label.btn, label.icon-btn { display: inline-block; position: relative; }
   box-shadow: 0 -14px 40px rgba(0,0,0,.5); padding-bottom: env(safe-area-inset-bottom, 0px); box-sizing: border-box;
 }
 .win.dock { top: var(--dock-top, 50vh); max-height: none; }
+:root[data-dock-l] #unit { transform: translateY(var(--dk-y, 0px)) scale(var(--dk-k, 1)); transform-origin: 50% 0; transition: transform .25s ease; }   /* v545 */
+:root[data-dock-l] .win.dock { width: min(880px, calc(100vw - 24px)); }
+:root[data-dock-l] .win.dock .win-h { padding-block: 4px; }
+:root[data-dock-l] .win.dock .win-b { padding-block: 10px 16px; }
 @media (min-width: 700px) { .win:not(.dock) { bottom: auto; top: 50%; transform: translate(-50%, -50%); border-radius: 16px; } }
 .win-h { display: flex; align-items: center; gap: 6px; padding: 10px max(10px, env(safe-area-inset-left, 0px)) 10px max(10px, env(safe-area-inset-right, 0px)); border-bottom: 1px solid var(--line); }
 .win-h h3 { margin: 0; flex: 1; min-width: 0; font: 800 19px/1.1 var(--display); letter-spacing: .06em; text-transform: uppercase; text-wrap: balance; }
@@ -7608,7 +7612,14 @@ function renderCurFace() {
   $('#wt-fset').textContent = opt.querySelector('b').textContent + ' settings';
 }
 function dockTop() {
-  const r = $('#unit').getBoundingClientRect();
+  /* v545 (Mike): landscape phones - the light menu covered most of the radio. The radio shrinks into the top ~46% of the
+     screen and the menu docks under it, full width, so you can see what you're changing */
+  const u = $('#unit'), land = innerWidth > innerHeight && innerHeight <= 560;
+  if (land) { delete root.dataset.dockL; const r0 = u.getBoundingClientRect(), k = Math.min(1, (innerHeight * .46 - 8) / r0.height);
+    root.style.setProperty('--dk-k', k.toFixed(3)); root.style.setProperty('--dk-y', Math.round(6 - r0.top) + 'px'); root.dataset.dockL = '1';
+    root.style.setProperty('--dock-top', Math.round(6 + r0.height * k + 6) + 'px'); return; }
+  delete root.dataset.dockL;
+  const r = u.getBoundingClientRect();
   let top = Math.round(r.bottom + 14);
   if (innerHeight - top < 300) top = Math.max(56, innerHeight - 300);
   root.style.setProperty('--dock-top', top + 'px');
@@ -7647,7 +7658,7 @@ function closeWin(toSettings) {
   if (!openWinId) return;
   const w = document.getElementById('win-' + openWinId);
   w.hidden = true; $('#winBackdrop').hidden = true; document.body.classList.remove('win-open');
-  openWinId = null; endPreview(); refreshRows();
+  openWinId = null; delete root.dataset.dockL; endPreview(); refreshRows();
   if (!toSettings) closePanels();
   else { const row = document.querySelector('.srow[data-win="' + (w.id.slice(4)) + '"]'); row && row.focus({ preventScroll: true }); }
 }
