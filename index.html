@@ -4556,7 +4556,9 @@ function fillTracks(st, L, tb) {
     sh.append(lab, sw); tb.append(sh, note);
   }
   if (!L.tracks.length) { const n = document.createElement('small'); n.className = 'gnote'; n.textContent = st.libW ? 'No tracks yet. Add some here, or assign it now and add them later.' : isMain ? 'No tracks yet, so this station is off the air. Add tracks or pick a Main lineup.' : 'Add tracks to put this lineup on the air.'; tb.appendChild(n); }
-  tb.append(offer, lk, tl, add);
+  /* v544 (Mike): a second Add tracks button above the list, so a long list doesn't need scrolling to the bottom */
+  if (L.tracks.length) { const top = document.createElement('label'); top.className = 'icon-btn at-top'; top.htmlFor = ain.id; top.textContent = add.firstChild.textContent; tb.append(offer, lk, top, tl, add); }
+  else tb.append(offer, lk, tl, add);
 }
 
 /* a station's alternate playlists, each with the times it takes over */
@@ -5721,6 +5723,7 @@ function onMotion(e) {
     motion.prevG = { x: g.x, y: g.y, z: g.z }; any = true;
   }
   if (!any) return;
+  motion.at = performance.now();
   if (!motion.gotData) { motion.gotData = true; motionStatus(''); }
   motion.raw = Math.max(motion.raw, Math.max(rot / 360, acc / 12));          // ~1.0 = brisk shake or quick spin
 }
@@ -5731,7 +5734,10 @@ function motionTick(now) {
   const s = S.motionSens, dead = 0.18 * (1 - s) + 0.01, gain = 1 + s * 4;
   const target = Math.min(1, Math.max(0, (motion.raw - dead) * gain));
   motion.raw *= 0.5;                                                         // let readings fade between samples
-  const k = target > motion.level ? 1 - Math.exp(-dt / 0.04) : 1 - Math.exp(-dt / 0.45);
+  /* v544 (Mike): the fuzz hangs on for a moment (~0.7 s) after the movement stops, then eases off */
+  if (target > 0.02 && target >= motion.level * 0.6) motion.hT = now;
+  const hold = now - (motion.hT || 0) < 700;
+  const k = target > motion.level ? 1 - Math.exp(-dt / 0.04) : hold ? 0 : 1 - Math.exp(-dt / 0.6);
   motion.level += (target - motion.level) * k;
   if (motion.level < 0.002) motion.level = 0;
   const m = $('#motionMeter'); if (m) m.style.width = (motion.level * 100).toFixed(1) + '%';
@@ -6119,6 +6125,13 @@ $('#diagCopy').addEventListener('click', () => {
 });
 // Android needs no tap to start reading; iPhone permission needs a tap, so it waits for the switch
 if (S.motionOn && typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission !== 'function') startMotion();
+/* v544 (Mike: after a restart movement static showed On but did nothing until switched off and on): if no readings are
+   arriving, restart the listener on the next touch and whenever the app comes back to the front, same as flipping the switch */
+const motionKick = () => { if (!S.motionOn || typeof DeviceMotionEvent === 'undefined') return;
+  if (motion.listening && performance.now() - (motion.at || 0) < 1500) return; stopMotion(); startMotion(); };
+addEventListener('pointerdown', motionKick, true);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(motionKick, 1500); });
+setTimeout(motionKick, 3000);
 // fromClock: the clock crossed dusk or dawn on its own, so fade slowly
 let todFadeT = null;
 // real sunrise/sunset: the place is guessed from the phone's time zone (no network, no location prompt)
