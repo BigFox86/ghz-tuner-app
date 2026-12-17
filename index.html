@@ -8428,6 +8428,8 @@ function vfxFull() {
   const r = Math.max(5.4, Math.min(11.7, cv.height * .0342)) * f, d = Math.max(26, Math.min(Math.round(Math.max(32, r * 3.3)), 44)), top = Math.round(cv.offsetTop + r * .6 + 4), left = Math.round(cv.offsetLeft + r * .4 + 2);
   const key = d + ':' + top + ':' + left; if (vfxFull.k !== key) { vfxFull.k = key; B.style.width = d + 'px'; B.style.height = Math.round(d * .895) + 'px'; B.style.top = top + 'px'; B.style.left = left + 'px'; }
   B.hidden = false; B.classList.toggle('idle', performance.now() - (vfxFull.used || 0) > 250);
+  { const fsOn = scr.classList.contains('vfs-on');   // (Mike, 2026-12-17): the cruise's ride / crew windows live in the page body; in full screen they move into the screen so they still show
+    for (const ov of [typeof crMenu !== 'undefined' && crMenu.ov]) { if (!ov) continue; if (fsOn && ov.parentNode !== scr) scr.appendChild(ov); else if (!fsOn && ov.parentNode === scr) document.body.appendChild(ov); } }
 }
 /* ---------- desktop players: the Visualizer tab ----------
    The radio's own output (after the EQ and balance, before the volume limiter's headroom, so the computer sounds
