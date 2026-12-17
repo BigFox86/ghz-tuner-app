@@ -930,6 +930,17 @@ body {
   padding: 10px 14px; border-radius: 8px; background: var(--sheet); color: var(--sheet-fg); border: 1px solid var(--line); box-shadow: 0 10px 26px rgba(0,0,0,.45);
   font: 500 13px/1.4 var(--body); opacity: 0; pointer-events: none; transition: opacity .25s; }
 .toast.show { opacity: 1; }
+/* v554 (Mike): rotate by press-and-drag - faint edge glow in the theme's station-star colour, the edge you drag toward lights up */
+#rotG { position: fixed; inset: 0; pointer-events: none; z-index: 2147483000; opacity: 0; transition: opacity .25s ease; --rg: 245,182,56; }
+:root[data-mt="vc"] #rotG { --rg: 255,70,174; } :root[data-mt="sa"] #rotG { --rg: 194,216,250; }
+#rotG.on { opacity: 1; }
+#rotG i { position: absolute; opacity: .32; transition: opacity .18s ease; }
+#rotG i.hot { opacity: 1; }
+#rotG .rb { left: 0; right: 0; bottom: 0; height: 14vmin; background: linear-gradient(to top, rgba(var(--rg),.55), rgba(var(--rg),0)); }
+#rotG .rt { left: 0; right: 0; top: 0; height: 14vmin; background: linear-gradient(to bottom, rgba(var(--rg),.55), rgba(var(--rg),0)); }
+#rotG .rl { top: 0; bottom: 0; left: 0; width: 14vmin; background: linear-gradient(to right, rgba(var(--rg),.55), rgba(var(--rg),0)); }
+#rotG .rr { top: 0; bottom: 0; right: 0; width: 14vmin; background: linear-gradient(to left, rgba(var(--rg),.55), rgba(var(--rg),0)); }
+#rotBtn { touch-action: none; }
 .menu {
   position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 20; min-width: 200px; max-width: min(280px, calc(100vw - 32px));
   display: flex; flex-direction: column; gap: 2px; padding: 6px; border-radius: 10px;
@@ -2938,7 +2949,7 @@ body.win-open { overflow: hidden; }
           <label for="rotOn">Rotate button</label>
           <input type="checkbox" role="switch" id="rotOn" class="switch">
         </div>
-        <small class="gnote">Adds a button beside the settings button that turns the radio a quarter turn each press: portrait, landscape, upside-down portrait, the other landscape, then back to where it started. It ignores your phone's auto-rotate setting. It works in the installed app (the one opened from its home-screen icon).</small>
+        <small class="gnote">Adds a button beside the settings button that turns the screen to whichever way you want: hold it, drag toward the edge of the screen you want at the bottom (that edge lights up), and let go. It ignores your phone's auto-rotate setting. It works in the installed app (the one opened from its home-screen icon).</small>
       </div>
   </div>
 </div>
@@ -6787,7 +6798,7 @@ const GD_T = ['root', 'Settings', 'The main menu, opened with the settings butto
   ['lineups', 'Lineups', 'The track lists your stations play. Make a new one, make one from files, combine lineups, or build a new one by picking tracks from all of them. Tap a lineup to edit its tracks or put it on a station. On the map, each of your lineups is a dot branching off this one.'],
   ['sound', 'Options', 'All of the app’s options, in three groups.', [
     ['basic', 'Basic options', 'The everyday settings: the rotate button, scanning times, how the menus look, and debugging.', [
-      ['brot', 'Rotate', 'Adds a button that turns the radio a quarter turn each press, whatever your phone’s auto-rotate says. Works in the installed app.'],
+      ['brot', 'Rotate', 'Adds a button you hold and drag toward the edge you want at the bottom, whatever your phone’s auto-rotate says. Works in the installed app.'],
       ['bscan', 'Scanning/stars', 'How long Scan stays on each station: one time for every station, or a time for each star rating from 1 to 6 stars. Stations with no stars are skipped.'],
       ['bmenu', 'Menu Theme Options', 'Pick the menu theme: Liberty, Prosperity or Family. Each has its own colours, fonts, star shapes and menu sounds. The button under each theme opens that theme’s options.', [
         ['thmopt', 'Theme options', 'The options of the theme you are using: colour profiles, menu sounds and the intro.', [
@@ -7140,8 +7151,8 @@ function nextOrientation() {
   const i = ROT_STEPS.indexOf(now);
   return ROT_STEPS[(i < 0 ? 0 : i + 1) % 4];
 }
-async function rotateScreen() {
-  const want = nextOrientation();
+async function rotateScreen(to) {
+  const want = typeof to === 'string' ? to : nextOrientation();
   let wentFull = false;
   try {
     const plug = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ScreenOrientation;
@@ -7158,7 +7169,27 @@ async function rotateScreen() {
     toast("Rotating isn't allowed here. Open the app from its home-screen icon to use it.");
   }
 }
-$('#rotBtn').addEventListener('click', rotateScreen);
+/* v554 (Mike): press (or click and hold) the rotate button and drag toward the edge you want at the bottom; let go to turn.
+   Angles: turning the phone counter-clockwise adds 90 to screen.orientation.angle and puts the old left edge at the bottom. */
+function orientFor(edge) {
+  const O = screen.orientation, L = ['portrait-primary', 'landscape-primary', 'portrait-secondary', 'landscape-secondary'];
+  const cur = (O && O.type) || (isPortraitNow() ? 'portrait-primary' : 'landscape-primary'), a = O && O.angle != null ? O.angle : 0;
+  const off = (((L.indexOf(cur) < 0 ? 0 : L.indexOf(cur)) - Math.round(a / 90)) % 4 + 4) % 4, na = a + { bottom: 0, left: 90, top: 180, right: -90 }[edge];
+  return L[((off + Math.round(na / 90)) % 4 + 4) % 4];
+}
+const rotD = { id: null, x: 0, y: 0, edge: null, g: null };
+const rotGlow = () => { if (!rotD.g) { rotD.g = document.createElement('div'); rotD.g.id = 'rotG'; rotD.g.setAttribute('aria-hidden', 'true');
+    rotD.g.innerHTML = '<i class="rb"></i><i class="rt"></i><i class="rl"></i><i class="rr"></i>'; document.body.appendChild(rotD.g); } return rotD.g; };
+$('#rotBtn').addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); rotD.id = e.pointerId; rotD.x = e.clientX; rotD.y = e.clientY; rotD.edge = null;
+  try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {} const g = rotGlow(); g.querySelectorAll('i').forEach(i => i.classList.remove('hot')); requestAnimationFrame(() => g.classList.add('on')); });
+$('#rotBtn').addEventListener('pointermove', e => { if (e.pointerId !== rotD.id) return; const dx = e.clientX - rotD.x, dy = e.clientY - rotD.y;
+  rotD.edge = Math.hypot(dx, dy) < 36 ? null : Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'bottom' : 'top');
+  rotGlow().querySelectorAll('i').forEach(i => i.classList.toggle('hot', !!rotD.edge && i.className.startsWith('r' + rotD.edge[0]))); });
+const rotEnd = e => { if (e.pointerId !== rotD.id) return; rotD.id = null; if (rotD.g) rotD.g.classList.remove('on'); const edge = e.type === 'pointerup' ? rotD.edge : null; rotD.edge = null;
+  if (!edge) { if (e.type === 'pointerup') toast('Hold the button and drag toward the edge you want at the bottom.'); return; }
+  if (edge !== 'bottom') rotateScreen(orientFor(edge)); };
+$('#rotBtn').addEventListener('pointerup', rotEnd); $('#rotBtn').addEventListener('pointercancel', rotEnd);
+$('#rotBtn').addEventListener('click', e => { if (e.detail === 0) rotateScreen(); });   // keyboard: Enter / Space still turns a quarter turn
 function applyRotBtn() { const on = store.get('rotBtn', false); $('#rotOn').checked = on; $('#rotBtn').hidden = !on; }
 $('#rotOn').addEventListener('change', e => { store.set('rotBtn', e.target.checked); applyRotBtn(); refreshRows(); });
 applyRotBtn();
