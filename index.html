@@ -252,6 +252,7 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
   }
 })();
 </script>
+<!-- v551 (Mike): built-in intro track names = Neighborhood Stroll / Prosperity in Neon / Orange Grove (INTRO_BUILT). -->
 <!-- v550 (Mike): the beep example stations are gone; a fresh install gets "Demo Station" in the middle of FM with the Starter Lineup = the three intro tracks, played from the app's own splash files (fileId bi:*, nothing stored). Deleting the station or lineup never touches the intros/credits. Basic options shows "Restore Starter Lineup" (win-bstarter) while that lineup is gone. SA intro track = Mike's new Orange Grove (?v550). -->
 <!-- v549 (Mike): adding-tracks card wider, stacked: 'Keep the app open' on top, animation, count below. -->
 <!-- v548 (Mike): while tracks are being read and saved, a card at the bottom shows the file-to-file paper animation (sync-share/sharing.gif) with a count and 'keep the app open'. -->
@@ -6589,7 +6590,7 @@ const INTRO = (() => { const v = store.get('intro', null), o = v && typeof v ===
       pics: L(m.pics), secs: +m.secs || 6, shuf: !!m.shuf, videos: L(m.videos || (m.video ? [m.video] : [])),   /* v492: up to 3 saved videos (was one 'video') */
       vSnd: !!m.vSnd, dim: m.dim == null ? 0.25 : +m.dim, lpos: ['c', 'tl', 'tr', 'bl', 'br'].includes(m.lpos) ? m.lpos : 'c' }; }
   return o; })();
-const INTRO_BUILT = { iii: ['Midnight Manhattan', 'splash/city/midnight-manhattan.mp3'], vc: ['Neon Underworld', 'splash/vc/neon-underworld.mp3'], sa: ['LA Night Cruise', 'splash/sa/la-night-cruise.mp3?v550'] };
+const INTRO_BUILT = { iii: ['Neighborhood Stroll', 'splash/city/midnight-manhattan.mp3'], vc: ['Prosperity in Neon', 'splash/vc/neon-underworld.mp3'], sa: ['Orange Grove', 'splash/sa/la-night-cruise.mp3?v550'] };
 const INTRO_MAX = { tracks: 5, pics: 10, videos: 3 }, INTRO_W = { tracks: ['track', 'tracks'], pics: ['picture', 'pictures'], videos: ['video', 'videos'] };
 const introSave = () => store.set('intro', INTRO);
 let introMsg = '';
