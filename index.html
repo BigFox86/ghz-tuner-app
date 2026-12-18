@@ -9279,11 +9279,10 @@ function vkRing(g, X, Y, R, col, k) { g.globalCompositeOperation = 'lighter'; g.
   g.strokeStyle = `rgba(200,245,255,${k})`; g.lineWidth = Math.max(1.2, R * .04); g.stroke(); }
 function vkMoon(g, X, Y, R, st, neon) {   // the cruise's moon at X,Y radius R (its phase, glow, earthshine, day paleness and dusk warmth)
   const m = st.moon; if (!m.on) return; const fa = m.fa, dayM = m.dayM;
-  if (m.ph === 0 && !neon && !(m.t > 0 && m.t < 1 && st.dark > .5)) return;
+  if (m.ph === 0 && !neon) return;   // v565 (Mike): a new moon is not drawn at all (no ghost disc); the neon scene keeps its thin ring
   g.save();
-  if (m.ph === 0) {   // new moon: a ghost of the disc deep in the night (a thin neon ring in the neon scene)
-    if (neon) { g.globalAlpha = fa * (1 - dayM * .7); vkRing(g, X, Y, R, '120,230,255', .2); }
-    else { g.globalAlpha = fa * .07 * (st.dark - .5) * 2; g.fillStyle = '#8a8aa0'; g.beginPath(); g.arc(X, Y, R, 0, Math.PI * 2); g.fill(); }
+  if (m.ph === 0) {   // new moon: only a thin neon ring in the neon scene
+    g.globalAlpha = fa * (1 - dayM * .7); vkRing(g, X, Y, R, '120,230,255', .2);
     g.restore(); return; }
   const gA = (1 - dayM) * (.35 + .65 * m.lit) * (neon ? 1.5 : 1);
   if (gA > .01) { g.globalAlpha = Math.min(1, fa * gA); const gl = g.createRadialGradient(X, Y, R, X, Y, R * 4); gl.addColorStop(0, neon ? 'rgba(170,200,255,.3)' : 'rgba(220,210,255,.22)'); gl.addColorStop(1, 'rgba(220,210,255,0)'); g.fillStyle = gl; g.fillRect(X - R * 4, Y - R * 4, R * 8, R * 8); }
@@ -10747,15 +10746,14 @@ function vCruise(g, W, H, dt, s) {
     if ((wA !== M.arc || wP !== M.ph) && !up(ARC[M.arc]) && !up(ARC[wA])) { M.arc = wA; M.ph = wP; try { localStorage.setItem('dfm-moon', JSON.stringify(M)); } catch (e) {} }
     const A = ARC[M.arc], t = tOf(A), th = M.ph / 8 * Math.PI * 2, kc = Math.cos(th), lit = (1 - kc) / 2, sd = M.ph < 4 ? 1 : -1;   // lit share of the disc; waxing lit on the right, waning on the left
     { const upNow = t > -.1 && t < 1.1; if (o.mTilt == null || (!upNow && !o.mtSet)) { o.mTilt = (Math.random() * 2 - 1) * 20 * Math.PI / 180; o.mtSet = 1; } if (upNow) o.mtSet = 0; }   // v467 (Mike): the moon is tilted like Polygon sea's (+-20 deg, a new tilt picked while it is out of the sky)
-    if (t > -.1 && t < 1.1 && M.ph !== 0 || (M.ph === 0 && t > 0 && t < 1 && dark > .5)) {
+    if (t > -.1 && t < 1.1 && M.ph !== 0) {   // v565 (Mike): a new moon is not drawn at all (it used to leave a faint ghost disc)
       const ms = Math.sin(Math.PI * t), dayM = 1 - Math.min(1, dark * 1.5), fa0 = Math.max(0, Math.min(1, 1 + ms * 2.6)) * (1 - dayM * .48);
       const mx2 = Vw * (A.x0 + (A.x1 - A.x0) * t), my2 = WL + 16 - ms * WL * A.h, X = mx2 * sc, Y = oy + my2 * sc, R = A.R * sc;
       // v351 (Mike): as the moon slips behind a cloud (and the cloud brightens) the moon itself dims: how much of its disc the clouds cover, eased
       const cov = crCover(X, Y, R);
       o.mCov = (o.mCov || 0) + (cov - (o.mCov || 0)) * Math.min(1, dt * 3); const mDim = 1 - .85 * o.mCov, fa = fa0 * mDim;
       if (M.ph !== 0) { const sunGone = Math.max(0, Math.min(1, (dark - .72) / .2)) * (1 - Math.min(1, (o.sunS ? o.sunS.a : 0) * 3)), ma = fa0 * (.06 + .94 * lit) * (1 - dayM) * sunGone * (pl < .3 ? Math.max(0, Math.min(1, (.075 - pl) / .07)) : 1) * Math.max(0, Math.min(1, ms * 3)) * .55; if (ma > .01) o.moonS = { X, Y, R, a: ma, col: '200,212,245', low: 0, moon: true }; }   // v350: the moon lights clouds like the sun does; v351 (Mike): a thin moon lights them far less than a full one (by its lit share); undimmed by cloud cover so the cloud in front still brightens; v352 (Mike): fades away at the end of the night as the sun comes up (gone by pl .075); v353 (Mike): none at all while the sun is up or its light is still in the sky (sunGone), further out
-      if (M.ph === 0) { g.globalAlpha = fa * .07 * (dark - .5) * 2; g.fillStyle = '#8a8aa0'; g.beginPath(); g.arc(X, Y, R, 0, Math.PI * 2); g.fill(); }   // new moon: just a ghost of the disc deep in the night
-      else {
+      {
         const gA = (1 - dayM) * (.35 + .65 * lit); if (gA > .01) { g.globalAlpha = fa * gA; const gl = g.createRadialGradient(X, Y, R, X, Y, R * 4); gl.addColorStop(0, 'rgba(220,210,255,.22)'); gl.addColorStop(1, 'rgba(220,210,255,0)'); g.fillStyle = gl; g.fillRect(X - R * 4, Y - R * 4, R * 8, R * 8); }
         if (lit < .6 && dayM < .7) { g.globalAlpha = fa * .1 * (1 - dayM); g.fillStyle = '#9a98b0'; g.beginPath(); g.arc(X, Y, R, 0, Math.PI * 2); g.fill(); }   // earthshine: the dark part just shows at night
         g.save(); g.translate(X, Y); g.rotate(o.mTilt || 0); g.translate(-X, -Y); g.beginPath(); const N = 28;
