@@ -1396,6 +1396,13 @@ body.win-open { overflow: hidden; }
   background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--c) 45%, #fff), var(--c) 60%, color-mix(in srgb, var(--c) 70%, #000)); }
 .sw[aria-pressed="true"] { border-color: var(--sheet-fg); box-shadow: 0 0 0 2px var(--field), 0 0 0 4px var(--c), 0 0 10px var(--c); }
 .lrow input[type="range"] { width: 100%; accent-color: var(--accent); }
+.lt-row { gap: 0; }
+.lt-fold { justify-content: flex-start; width: 100%; }
+.lt-fold > .srow-t { flex: 1; }
+.lt-dot { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line); box-shadow: 0 0 6px var(--c);
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--c) 45%, #fff), var(--c) 60%, color-mix(in srgb, var(--c) 70%, #000)); }
+.lt-body { display: flex; flex-direction: column; gap: 8px; padding: 12px 4px 6px; }
+.lt-body[hidden] { display: none; }
 .faces { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; }
 .face-cell { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .face-cell > .face-opt { flex: 1; }
@@ -7696,6 +7703,24 @@ function applyLight() {
   if (dd) { root.style.setProperty('--ddisp-rgb', lightRGB(dd)); root.dataset.ddisp = '1'; } else delete root.dataset.ddisp;
   if (L.needle) { root.style.setProperty('--ndl-rgb', lightRGB(L.needle)); root.style.setProperty('--ndl-int', String(L.needleInt ?? 1)); root.dataset.needle = '1'; } else delete root.dataset.needle;   /* classic only */
 }
+/* v558 (Mike): each lighting row is a button; its colours (and intensity slider) open under it, one row open at a time,
+   so scrolling the page can't catch a slider */
+const LT_OPEN = {};
+function ltFold(boxKey, rowKey, title, body) {
+  const r = document.createElement('div'); r.className = 'lrow lt-row';
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'stc-btn lt-fold';
+  const t = document.createElement('span'); t.className = 'srow-t'; const h = document.createElement('b'); h.textContent = title;
+  const v = document.createElement('span'); v.className = 'srow-v'; t.append(h, v);
+  const dot = document.createElement('i'); dot.className = 'lt-dot'; dot.setAttribute('aria-hidden', 'true'); b.append(dot, t);
+  const box = document.createElement('div'); box.className = 'lt-body'; box.append(...body);
+  const open = LT_OPEN[boxKey] === rowKey; box.hidden = !open; b.setAttribute('aria-expanded', String(open));
+  b.addEventListener('click', () => {
+    const o = box.hidden; LT_OPEN[boxKey] = o ? rowKey : null;
+    r.parentElement.querySelectorAll(':scope > .lt-row').forEach(x => { const xb = x.querySelector('.lt-fold'), xx = x.querySelector('.lt-body'); xx.hidden = x !== r || !o; xb.setAttribute('aria-expanded', String(x === r && o)); });
+  });
+  r.append(b, box);
+  return { r, set: (name, rgb, extra) => { v.textContent = name + (extra ? ' · ' + extra : ''); dot.style.setProperty('--c', `rgb(${rgb})`); } };
+}
 // the desktop players' face settings: a star colour, or the readout's own colour
 const DSTAR_READOUT = { w98: '57 255 90', xp: '143 232 255' };
 function buildDStar() {
@@ -7703,19 +7728,17 @@ function buildDStar() {
   const dk = root.dataset.xp ? 'xp' : 'w98', D = S.light[dk]; box.textContent = '';
   $('#wt-lightDesk').textContent = 'Lighting · Desktop Vintage-' + (dk === 'xp' ? 'A' : '1');
   const row = (title, key) => {
-    const r = document.createElement('div'); r.className = 'lrow';
-    const h = document.createElement('div'); h.className = 'lrow-h';
-    const t = document.createElement('div'); t.textContent = title; const nm = document.createElement('span');
-    h.append(t, nm); const sws = document.createElement('div'); sws.className = 'swatches'; sws.setAttribute('role', 'group'); sws.setAttribute('aria-label', title + ' colour');
+    const sws = document.createElement('div'); sws.className = 'swatches'; sws.setAttribute('role', 'group'); sws.setAttribute('aria-label', title + ' colour');
+    const F = ltFold('d-' + dk, key, title, [sws]), r = F.r; F.set('Readout colour', DSTAR_READOUT[dk]);
     for (const [k, name, rgb] of DESK_LIGHTS) {
       const b = document.createElement('button'); b.className = 'sw'; b.style.setProperty('--c', `rgb(${rgb})`);
-      b.setAttribute('aria-label', name); b.title = name; b.setAttribute('aria-pressed', String(D[key] === k)); if (D[key] === k) nm.textContent = name;
+      b.setAttribute('aria-label', name); b.title = name; b.setAttribute('aria-pressed', String(D[key] === k)); if (D[key] === k) F.set(name, rgb);
       b.addEventListener('click', () => {   // the desktop screens switch colour at once, no fade
         D[key] = k; root.dataset.instant = '1'; store.set('light', S.light); applyLight(); buildDStar(); refreshRows();
         requestAnimationFrame(() => requestAnimationFrame(() => delete root.dataset.instant)); });
       sws.appendChild(b);
     }
-    r.append(h, sws); return r;
+    return r;
   };
   box.append(row('Display', 'disp'), row('Star lights', 'star'));
 }
@@ -7726,18 +7749,14 @@ function buildLightUI() {
     const row = (title, colorKey, intKey, orig) => {   // orig: a first "Original" swatch that stands for no pick (null)
       const list = orig ? [[null, 'Original', orig], ...LIGHTS] : LIGHTS;
       if (L[intKey] == null) L[intKey] = 1;
-      const r = document.createElement('div'); r.className = 'lrow';
-      const h = document.createElement('div'); h.className = 'lrow-h';
-      const t = document.createElement('div'); t.textContent = title;
-      const nm = document.createElement('span'); nm.textContent = (list.find(l => l[0] === (L[colorKey] || null)) || LIGHTS[1])[1];
-      h.append(t, nm);
+      const cur = () => list.find(l => l[0] === (L[colorKey] || null)) || LIGHTS[1];
       const sws = document.createElement('div'); sws.className = 'swatches'; sws.setAttribute('role', 'group'); sws.setAttribute('aria-label', title + ' colour');
       for (const [k, name, rgb] of list) {
         const b = document.createElement('button'); b.className = 'sw'; b.style.setProperty('--c', `rgb(${rgb})`);
         b.setAttribute('aria-label', name); b.title = name; b.setAttribute('aria-pressed', String((L[colorKey] || null) === k));
         b.addEventListener('click', () => {
           L[colorKey] = k; store.set('light', S.light); applyLight(); refreshRows();
-          sws.querySelectorAll('.sw').forEach(x => x.setAttribute('aria-pressed', String(x === b))); nm.textContent = name;
+          sws.querySelectorAll('.sw').forEach(x => x.setAttribute('aria-pressed', String(x === b))); upd();
         });
         sws.appendChild(b);
       }
@@ -7747,9 +7766,9 @@ function buildLightUI() {
       lab.append(lt, lv);
       const rg = document.createElement('input'); rg.type = 'range'; rg.min = '20'; rg.max = '150'; rg.step = '5';
       rg.id = `li-${face}-${intKey}`; rg.value = String(Math.round(L[intKey] * 100));
-      rg.addEventListener('input', () => { L[intKey] = rg.value / 100; lv.textContent = rg.value + '%'; store.set('light', S.light); applyLight(); });
-      r.append(h, sws, lab, rg);
-      return r;
+      rg.addEventListener('input', () => { L[intKey] = rg.value / 100; lv.textContent = rg.value + '%'; store.set('light', S.light); applyLight(); upd(); });
+      const F = ltFold(face, colorKey, title, [sws, lab, rg]), upd = () => F.set(cur()[1], cur()[2], Math.round(L[intKey] * 100) + '%'); upd();
+      return F.r;
     };
     box.append(row(face === 'classic' ? 'Dial glow' : 'Display glow', 'face', 'faceInt'));
     if (face === 'classic') box.append(row('Needle', 'needle', 'needleInt', '210 74 44'));
