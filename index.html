@@ -1689,6 +1689,10 @@ body.win-open { overflow: hidden; }
   --key-glow: 0 0 calc(3px * var(--key-int)) rgb(var(--key-rgb) / calc(.3 * min(1, var(--key-int)))); }
 .cstars.bk .cs.blink i { background: var(--cs-off); box-shadow: inset 0 1px 1px rgba(0,0,0,.6); transition: none; }   /* blinks while scanning */
 .cstars.bk .cs.blink::after, .cstars.bk .cs.blink .st svg.lit { opacity: 0; transition: none; }
+/* v562 (Mike): the star LED sits under a ridge - no light escapes above the cap, it only falls down onto the star */
+.cs i { clip-path: polygon(-2px -3px, 7px -3px, 7px 2px, 30px 2px, 30px 30px, -25px 30px, -25px 2px, -2px 2px); }
+.cs::after { --cut: 2px; -webkit-mask-image: linear-gradient(180deg, transparent var(--cut), #000 calc(var(--cut) + 2px)); mask-image: linear-gradient(180deg, transparent var(--cut), #000 calc(var(--cut) + 2px)); }
+:root[data-tod="night"] .cs.on::after { --cut: 16px; }
 @media (max-width: 600px) {
   /* portrait: smaller, in the gap between the badge and the corner buttons */
   :root[data-face="classic"] .cstars { left: 50%; bottom: 9px; width: calc(100% - 234px); max-width: 190px; transform: translateX(-50%); padding: 3px 5px 4px; justify-content: space-evenly; container-type: inline-size; }
