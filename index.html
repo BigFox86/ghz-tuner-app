@@ -125,6 +125,7 @@
 <!-- v394 (Mike): minimize underscore fixed: Vintage-1 title-bar buttons are a drawn picture (no font glyphs), underscore 8 px wide, centred; Vintage-A underscore 9 px, centred, 1 px higher. -->
 <!-- v393 (Mike): window close X (car menus + Sync/Share) pinned dead centre in its button. -->
 <!-- v392 (Mike): desktop title-bar tabs (Ghz Tuner App / Visualizer / Sync/Share) fit inside the row before the window buttons: shrinkable, tighter padding, row clipped so nothing hangs over minimize. -->
+<!-- v561 (Mike): App Guide card - Go there button moved up beside the page name, pill-shaped like the You are here pin. -->
 <!-- v560 (Mike): App Guide map fills the window (no page scrolling under the map), page card floats over the map with a hide x; landscape search + Map/List on one row. -->
 <!-- v559 (Mike): face tabs (#ftabs) sit on the radio's first screen and scroll with the page instead of staying fixed over the settings. -->
 <!-- v556 (Mike): Visualizer + Sync/Share tabs on the Analog and Digital faces (on/off + screen edge per face, owned by one desktop player at a time); face visualizer opens full screen with a tiny lit face as its corner button; Visualizer page Analog/Digital buttons (portrait: extra row), Sync/Share window Analog & Digital tab. -->
@@ -2345,6 +2346,7 @@ body.win-open { overflow: hidden; }
 :root[data-mt="iii"] .gd-t[data-hp] > .hd-t, :root[data-mt="vc"] .gd-t[data-hr] > .hd-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .gd-pin { font-size: 11px; line-height: 1.2; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--m-pri); color: var(--m-pri); font-variant-caps: normal; white-space: nowrap; }
 .gd-pin.gd-here { background: var(--m-pri); color: var(--m-prifg); }
+.gd-tl .gm-goB, #gmWrap .gm-card .gd-tl .gm-goB { margin: 0; min-height: 30px; padding: 4px 14px; border-radius: 999px; font-size: 13px; line-height: 1.2; font-variant-caps: normal; }   /* v561 */
 .gd-h, .gd-path, .gd-kw { display: block; font-size: 13px; line-height: 1.45; color: var(--m-soft); margin-top: 4px; font-variant-caps: normal; }
 .gd-path { color: var(--m-fg); opacity: .8; font-size: 12px; margin-top: 2px; }
 .gd-kw { font-style: italic; }
@@ -7080,10 +7082,10 @@ function gmCard() {
   const n = GD_N[GM.sel] || GD_N.root, lw = GD.last && (GD.last.startsWith('light') ? 'light' : GD.last), q = GD.q.trim().toLowerCase();
   const ks = q ? (gdKw()[n.id] || []).filter(k => k.toLowerCase().includes(q)).slice(0, 3) : [];
   $('#gmCard').hidden = false;   /* v560 */
-  $('#gmCard').innerHTML = '<button type="button" class="gm-cx" aria-label="Hide this card">\u00d7</button><div class="gd-tl"><b class="' + (n.dy ? 'gm-dt gm-dtc' : 'gd-t') + '">' + gdEsc(n.t) + '</b>' + (n.id === 'root' ? '<span class="gd-pin gd-here">You are here</span>' : n.id === lw ? '<span class="gd-pin">Last visited</span>' : '') + '</div>'
+  $('#gmCard').innerHTML = '<button type="button" class="gm-cx" aria-label="Hide this card">\u00d7</button><div class="gd-tl"><b class="' + (n.dy ? 'gm-dt gm-dtc' : 'gd-t') + '">' + gdEsc(n.t) + '</b>' + (n.id === 'root' ? '<span class="gd-pin gd-here">You are here</span>' : n.id === lw ? '<span class="gd-pin">Last visited</span>' : '')
+    + (n.id === 'root' || n.id === 'guide' ? '' : '<button type="button" class="gm-goB" data-gd="' + n.id + '">Go there</button>') + '</div>'   /* v561 (Mike): Go there up beside the name, like the You are here pin */
     + (n.p ? '<span class="gd-path">' + gdEsc(gdPath(n)) + '</span>' : '') + '<span class="gd-h">' + gdMark(n.h, q) + '</span>'
-    + (ks.length ? '<span class="gd-kw">On this page: ' + ks.map(k => gdMark(k.length > 90 ? k.slice(0, 88) + '\u2026' : k, q)).join(' \u00b7 ') + '</span>' : '')
-    + (n.id === 'root' || n.id === 'guide' ? '' : '<button type="button" class="gm-goB" data-gd="' + n.id + '">Go there</button>');
+    + (ks.length ? '<span class="gd-kw">On this page: ' + ks.map(k => gdMark(k.length > 90 ? k.slice(0, 88) + '\u2026' : k, q)).join(' \u00b7 ') + '</span>' : '');
 }
 function gmShow() {
   const map = GM.view === 'map'; $('#gmWrap').hidden = !map; $('#guideList').hidden = map;
