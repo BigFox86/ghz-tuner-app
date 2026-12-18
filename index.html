@@ -125,6 +125,7 @@
 <!-- v394 (Mike): minimize underscore fixed: Vintage-1 title-bar buttons are a drawn picture (no font glyphs), underscore 8 px wide, centred; Vintage-A underscore 9 px, centred, 1 px higher. -->
 <!-- v393 (Mike): window close X (car menus + Sync/Share) pinned dead centre in its button. -->
 <!-- v392 (Mike): desktop title-bar tabs (Ghz Tuner App / Visualizer / Sync/Share) fit inside the row before the window buttons: shrinkable, tighter padding, row clipped so nothing hangs over minimize. -->
+<!-- v556 (Mike): Visualizer + Sync/Share tabs on the Analog and Digital faces (on/off + screen edge per face, owned by one desktop player at a time); face visualizer opens full screen with a tiny lit face as its corner button; Visualizer page Analog/Digital buttons (portrait: extra row), Sync/Share window Analog & Digital tab. -->
 <!-- v391 (Mike): Shared tab has a people dropdown (st.sync.with names, Not named, Everyone) above the list; picking one lists the stations shared with them (openShare.who). -->
 <!-- v390 (Mike): Sunset Cruise car menu: padlock sits beside Change ride; the clock button is now day/night options and slides out
      a freeze button (clock with a pause sign) and a 24 hr button (crOpt.clk: the cruise's day follows the real clock, sunrise and sunset
@@ -1911,11 +1912,11 @@ body.win-open { overflow: hidden; }
 :root[data-skin="w98"][data-dview="vis"] .dvis { display: flex; }
 :root[data-skin="w98"][data-dview="vis"] .du > :not(.dtabs):not(.dvis) { visibility: hidden; }
 .dvis-scr { position: relative; flex: 1; min-height: 0; background: #000; padding: 2px; box-shadow: inset 1px 1px 0 #808080, inset -1px -1px 0 #fff, inset 2px 2px 0 #404040, inset -2px -2px 0 #dfdfdf; }
-:root[data-xp] .dvis-scr { padding: 1px; border-radius: 3px; background: #020a1e; box-shadow: 0 0 0 1px #7f9db9, inset 0 1px 3px rgba(0,0,0,.6); }
+:root:is([data-xp], [data-fxp]) .dvis-scr { padding: 1px; border-radius: 3px; background: #020a1e; box-shadow: 0 0 0 1px #7f9db9, inset 0 1px 3px rgba(0,0,0,.6); }
 .dvis-off { position: absolute; left: 0; right: 0; text-align: center; font-family: Tahoma, Verdana, sans-serif; line-height: 1; opacity: .55; pointer-events: none; z-index: 1; }
 .dvis-off[hidden] { display: none; }
 .dvis-scr canvas { display: block; width: 100%; height: 100%; cursor: pointer; touch-action: manipulation; }
-:root:not([data-xp]) .dvis-scr canvas { image-rendering: pixelated; }
+:root:not([data-xp]):not([data-fxp]) .dvis-scr canvas { image-rendering: pixelated; }
 /* v289 (Mike): the garage ("Choose the ride") and saved crews ("Choose the crew") windows, Windows 98 look; the XP look follows */
 .crw-ov { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: rgba(0,0,0,.35); -webkit-tap-highlight-color: transparent; }
 .crw-ov[hidden] { display: none; }
@@ -1973,33 +1974,33 @@ body.win-open { overflow: hidden; }
   .crw-tab { padding: 6px 10px; } .crw-b { padding: 0 9px; }
 }
 /* Vintage-A: the later desktop's look */
-:root[data-xp] .crw { padding: 0 3px 3px; background: #ece9d8; border-radius: 8px 8px 0 0; font-family: Tahoma, "Segoe UI", Verdana, sans-serif;
+:root:is([data-xp], [data-fxp]) .crw { padding: 0 3px 3px; background: #ece9d8; border-radius: 8px 8px 0 0; font-family: Tahoma, "Segoe UI", Verdana, sans-serif;
   box-shadow: inset 3px 0 0 #0054e3, inset -3px 0 0 #0054e3, inset 0 -3px 0 #0054e3, 0 8px 26px rgba(0,0,0,.5); }
-:root[data-xp] .crw-t { height: 30px; margin: 0 -3px; padding: 0 5px 0 9px; border-radius: 8px 8px 0 0; font: 700 15px/30px "Trebuchet MS", Tahoma, sans-serif; text-shadow: 1px 1px 0 #0f1089;
+:root:is([data-xp], [data-fxp]) .crw-t { height: 30px; margin: 0 -3px; padding: 0 5px 0 9px; border-radius: 8px 8px 0 0; font: 700 15px/30px "Trebuchet MS", Tahoma, sans-serif; text-shadow: 1px 1px 0 #0f1089;
   background: linear-gradient(180deg, #0997ff 0%, #0053ee 8%, #0050ee 40%, #06f 88%, #06f 93%, #005bff 95%, #003dd7 96%, #003dd7 100%); }
-:root[data-xp] .crw-x { width: 22px; min-height: 22px; border: 1px solid #fff; border-radius: 3px; color: #fff; background: linear-gradient(180deg, #e8a08a, #d5552f 45%, #c4391b); box-shadow: none; }
-:root[data-xp] .crw-b:not(.crw-x) { border: 1px solid #003c74; border-radius: 3px; background: linear-gradient(180deg, #fff, #ecebe6 86%, #d6d0c5); box-shadow: inset 0 -1px 0 rgba(0,0,0,.06); }
-:root[data-xp] .crw-b:not(.crw-x):active { background: linear-gradient(180deg, #cdcac3, #e3e3db 8%, #e5e5de 94%, #f2f2f1); }
-:root[data-xp] .crw-b.dflt { outline: 0; box-shadow: inset 0 0 0 1px #9dc0f6, inset 0 0 0 2px #6d9fe8; }
-:root[data-xp] .crw-b:disabled { color: #a19f97; text-shadow: none; border-color: #c9c7ba; }
-:root[data-xp] .crw-tab { background: linear-gradient(180deg, #fff, #ecebe5 80%, #dad7cc); border: 1px solid #919b9c; border-bottom: 0; border-radius: 3px 3px 0 0; box-shadow: none; }
-:root[data-xp] .crw-tab.on { background: #fcfcfe; border-top: 2px solid #ffc83c; }
-:root[data-xp] .crw-main { background: #fcfcfe; border: 1px solid #919b9c; box-shadow: none; }
-:root[data-xp] .crw-list { background: #fff; border: 1px solid #7f9db9; box-shadow: none; }
-:root[data-xp] .crw-car, :root[data-xp] .crw-crew { background: #f4f3ee; border: 1px solid #c9c7ba; border-radius: 3px; box-shadow: none; }
-:root[data-xp] .crw-pic, :root[data-xp] .crw-scars { background: #fff; box-shadow: none; border-radius: 2px; }
-:root[data-xp] .crw-car.sel, :root[data-xp] .crw-crew.sel { background: #316ac5; border-color: #1d4fa6; }
-:root[data-xp] .crw-car.sel::after { background: #316ac5; }
-:root[data-xp] .crw-sh { box-shadow: none; border-bottom: 1px solid #c9c7ba; color: #003399; }
-:root[data-xp] .crw-side input[type=text] { border: 1px solid #7f9db9; box-shadow: none; }
-:root[data-xp] .crw-chk input { accent-color: #21a121; }
+:root:is([data-xp], [data-fxp]) .crw-x { width: 22px; min-height: 22px; border: 1px solid #fff; border-radius: 3px; color: #fff; background: linear-gradient(180deg, #e8a08a, #d5552f 45%, #c4391b); box-shadow: none; }
+:root:is([data-xp], [data-fxp]) .crw-b:not(.crw-x) { border: 1px solid #003c74; border-radius: 3px; background: linear-gradient(180deg, #fff, #ecebe6 86%, #d6d0c5); box-shadow: inset 0 -1px 0 rgba(0,0,0,.06); }
+:root:is([data-xp], [data-fxp]) .crw-b:not(.crw-x):active { background: linear-gradient(180deg, #cdcac3, #e3e3db 8%, #e5e5de 94%, #f2f2f1); }
+:root:is([data-xp], [data-fxp]) .crw-b.dflt { outline: 0; box-shadow: inset 0 0 0 1px #9dc0f6, inset 0 0 0 2px #6d9fe8; }
+:root:is([data-xp], [data-fxp]) .crw-b:disabled { color: #a19f97; text-shadow: none; border-color: #c9c7ba; }
+:root:is([data-xp], [data-fxp]) .crw-tab { background: linear-gradient(180deg, #fff, #ecebe5 80%, #dad7cc); border: 1px solid #919b9c; border-bottom: 0; border-radius: 3px 3px 0 0; box-shadow: none; }
+:root:is([data-xp], [data-fxp]) .crw-tab.on { background: #fcfcfe; border-top: 2px solid #ffc83c; }
+:root:is([data-xp], [data-fxp]) .crw-main { background: #fcfcfe; border: 1px solid #919b9c; box-shadow: none; }
+:root:is([data-xp], [data-fxp]) .crw-list { background: #fff; border: 1px solid #7f9db9; box-shadow: none; }
+:root:is([data-xp], [data-fxp]) .crw-car, :root:is([data-xp], [data-fxp]) .crw-crew { background: #f4f3ee; border: 1px solid #c9c7ba; border-radius: 3px; box-shadow: none; }
+:root:is([data-xp], [data-fxp]) .crw-pic, :root:is([data-xp], [data-fxp]) .crw-scars { background: #fff; box-shadow: none; border-radius: 2px; }
+:root:is([data-xp], [data-fxp]) .crw-car.sel, :root:is([data-xp], [data-fxp]) .crw-crew.sel { background: #316ac5; border-color: #1d4fa6; }
+:root:is([data-xp], [data-fxp]) .crw-car.sel::after { background: #316ac5; }
+:root:is([data-xp], [data-fxp]) .crw-sh { box-shadow: none; border-bottom: 1px solid #c9c7ba; color: #003399; }
+:root:is([data-xp], [data-fxp]) .crw-side input[type=text] { border: 1px solid #7f9db9; box-shadow: none; }
+:root:is([data-xp], [data-fxp]) .crw-chk input { accent-color: #21a121; }
 .crw-cols { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0 2px 2px; } .crw-cols[hidden] { display: none; }
 .crw-sws { display: flex; flex-wrap: wrap; gap: 6px; }
 .crw-sw { width: 26px; height: 22px; padding: 0; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; box-shadow: inset 1px 1px #808080, inset -1px -1px #fff, 0 0 0 1px #0a0a0a; }
 .crw-sw.on { outline: 2px solid #000080; outline-offset: 2px; }
 .crw-car .crw-nc { position: absolute; top: 7px; left: 8px; min-width: 18px; height: 16px; padding: 0 3px; display: grid; place-items: center; font-size: 10px; font-weight: 700; color: #fff; background: rgba(0,0,0,.55); border-radius: 8px; }
 .crw-car .crw-fv + .crw-nc { left: 26px; }
-:root[data-xp] .crw-sw { border-radius: 3px; box-shadow: 0 0 0 1px #7f9db9; } :root[data-xp] .crw-sw.on { outline-color: #316ac5; }
+:root:is([data-xp], [data-fxp]) .crw-sw { border-radius: 3px; box-shadow: 0 0 0 1px #7f9db9; } :root:is([data-xp], [data-fxp]) .crw-sw.on { outline-color: #316ac5; }
 /* v298 (Mike): landscape phones - the Current crew box was clipped to slivers; cars now sit 2 x 2, smaller, and the window chrome is tighter */
 @media (min-width: 521px) and (max-height: 520px) {
   .crw { height: calc(100dvh - 10px); } .crw-tabs { padding-top: 4px; } .crw-tab { padding: 4px 12px; } .crw-tab.on { padding-bottom: 6px; }
@@ -2090,7 +2091,7 @@ body.win-open { overflow: hidden; }
 .dvis-bar .key { flex: none; width: 34px; height: 28px; padding: 0; font: 400 11px/1 Tahoma, Verdana, Arial, sans-serif; display: grid; place-items: center; }
 .dvis-name { flex: 1; min-width: 0; height: 22px; box-sizing: border-box; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font: 400 12px/22px Tahoma, Verdana, Arial, sans-serif; color: #000; background: #fff; box-shadow: inset 1px 1px 0 #808080, inset -1px -1px 0 #fff, inset 2px 2px 0 #404040, inset -2px -2px 0 #dfdfdf; }
-:root[data-xp] .dvis-name { border-radius: 2px; box-shadow: inset 0 0 0 1px #7f9db9; font-family: Tahoma, "Segoe UI", Verdana, sans-serif; }
+:root:is([data-xp], [data-fxp]) .dvis-name { border-radius: 2px; box-shadow: inset 0 0 0 1px #7f9db9; font-family: Tahoma, "Segoe UI", Verdana, sans-serif; }
 .dvis-name small { color: #606060; margin-left: 6px; }
 /* v385 Share window: the car-menu window look, with a plain list of stations and lineups */
 .shw-list { background: #fff !important; padding: 2px !important; }
@@ -2122,17 +2123,17 @@ body.win-open { overflow: hidden; }
 .shw-recv p { margin: 0; line-height: 1.45; }
 .shw-recv .crw-b { align-self: flex-start; display: inline-flex; align-items: center; }
 .shw-in { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-:root[data-xp] .shw-row.sel { background: #316ac5; outline: 0; }
-:root[data-xp] .shw-grp { border: 1px solid #d0d0bf; border-radius: 4px; box-shadow: none; }
+:root:is([data-xp], [data-fxp]) .shw-row.sel { background: #316ac5; outline: 0; }
+:root:is([data-xp], [data-fxp]) .shw-grp { border: 1px solid #d0d0bf; border-radius: 4px; box-shadow: none; }
 .shw-col { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
 .shw-col .crw-list { flex: 1; }
 .shw-who { flex: none; width: 100%; height: 28px; font: inherit; color: #000; background: #fff; border: 0; border-radius: 0; padding: 0 6px; cursor: pointer;
   box-shadow: inset 1px 1px #808080, inset -1px -1px #fff, inset 2px 2px #0a0a0a, inset -2px -2px #dfdfdf; }
-:root[data-xp] .shw-who { border: 1px solid #7f9db9; border-radius: 2px; box-shadow: none; }
+:root:is([data-xp], [data-fxp]) .shw-who { border: 1px solid #7f9db9; border-radius: 2px; box-shadow: none; }
 @media (max-width: 520px) { .crw-main.cr2 .shw-col { flex: 1 1 40%; min-height: 140px; } }
-:root[data-xp] .shw-lg { color: #0046d5; }
-:root[data-xp] .shw-prog { border: 1px solid #7f9db9; border-radius: 3px; box-shadow: none; }
-:root[data-xp] .shw-prog i { background: repeating-linear-gradient(90deg, #2fc83a 0 7px, transparent 7px 9px); }
+:root:is([data-xp], [data-fxp]) .shw-lg { color: #0046d5; }
+:root:is([data-xp], [data-fxp]) .shw-prog { border: 1px solid #7f9db9; border-radius: 3px; box-shadow: none; }
+:root:is([data-xp], [data-fxp]) .shw-prog i { background: repeating-linear-gradient(90deg, #2fc83a 0 7px, transparent 7px 9px); }
 @media (max-width: 520px) { .shw-side { max-height: 56%; } .crw-main.cr2 .shw-side { flex: 1 1 auto; } .crw-main.cr2 .crw-list { flex: 1 1 40%; min-height: 96px; } }
 
 /* ===== v455 menu themes (Mike): roles from his III / VC / SA swatch tables ===== */
@@ -2489,6 +2490,59 @@ body.win-open { overflow: hidden; }
 :root[data-mt="iii"] :is(.box-h, .sec-h, .pls-h, .lu-ph, .pl-sub, .lrow-h > div:first-child) { font-size: 17px; }
 :root[data-mt="vc"] :is(.box-h, .sec-h, .pls-h, .lu-ph, .pl-sub, .lrow-h > div:first-child) { font-size: 19px; }
 .thm.mt-vc .thm-demo .t-sec { font-size: 19px; }
+/* v556 (Mike): Visualizer + Sync/Share tabs on the Analog and Digital faces (#ftabs, one tab per feature on the chosen screen edge),
+   the Analog / Digital buttons on the desktop players' Visualizer page and their options window, the tiny face button in full screen */
+.dvis-fo { flex: 1 1 0; min-width: 0; display: flex; gap: 6px; }
+.dvis-bar .dvis-fo .key.dvf { flex: 1 1 0; width: auto; min-width: 0; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; overflow: hidden; white-space: nowrap; }
+.dvf i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #5a1010; box-shadow: inset 1px 1px 0 rgba(0,0,0,.45); }
+.dvf.on i { background: #2fe03a; box-shadow: 0 0 3px #39ff5a, inset -1px -1px 0 rgba(0,0,0,.25); }
+.dvis-bar .key.dvf { text-transform: none; letter-spacing: 0; }
+.dvf.on { font-weight: 700 !important; }
+@media (max-width: 600px) {
+  :root[data-skin="w98"][data-dview="vis"] .du { padding-bottom: calc(92px + 40px + var(--dvc)); }   /* portrait: the window reaches one row further down */
+  .dvis-bar { height: 90px; display: grid; grid-template-columns: 34px minmax(0, 1fr) 34px; grid-template-rows: 40px 50px; column-gap: 6px; row-gap: 0; align-items: center; }
+  .dvis-bar .dvis-fo { grid-row: 1; grid-column: 1 / -1; }
+  .dvis-bar #dvisPrev { grid-row: 2; grid-column: 1; } .dvis-bar .dvis-name { grid-row: 2; grid-column: 2; } .dvis-bar #dvisNext { grid-row: 2; grid-column: 3; }
+}
+#ftabs { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
+#ftabs[hidden] { display: none; }
+.ftg { position: absolute; display: flex; gap: 8px; }
+.ftg[data-e="top"] { top: env(safe-area-inset-top, 0px); left: 50%; transform: translateX(-50%); }
+.ftg[data-e="bottom"] { bottom: env(safe-area-inset-bottom, 0px); left: 50%; transform: translateX(-50%); }
+.ftg[data-e="left"] { left: env(safe-area-inset-left, 0px); top: 50%; transform: translateY(-50%); flex-direction: column; }
+.ftg[data-e="right"] { right: env(safe-area-inset-right, 0px); top: 50%; transform: translateY(-50%); flex-direction: column; }
+.ftab { pointer-events: auto; flex: none; box-sizing: border-box; height: 28px; width: auto; min-width: 0; margin: 0; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center;
+  white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+.pb.ftab { font: 700 11px/1 var(--display); letter-spacing: .16em; text-transform: uppercase; }
+.key.ftab { font: 700 10.5px/1 "Saira", "Arial Narrow", Arial, sans-serif; letter-spacing: .12em; text-transform: uppercase; }
+:root[data-tod="night"][data-power="off"] .key.ftab { color: #4a4d53; text-shadow: none; }
+.ftg[data-e="top"] .ftab { border-radius: 0 0 7px 7px; }
+.ftg[data-e="bottom"] .ftab { border-radius: 7px 7px 0 0; box-shadow: 0 -2px 0 rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.3); }
+.ftg[data-e="left"] .ftab, .ftg[data-e="right"] .ftab { writing-mode: vertical-rl; height: auto; width: 28px; padding: 16px 0; }
+.ftg[data-e="left"] .ftab { transform: rotate(180deg); border-radius: 7px 0 0 7px; }   /* reads bottom to top; turned, so its rounded side faces the middle */
+.ftg[data-e="right"] .ftab { border-radius: 7px 0 0 7px; }
+.ftg .ftab:active { filter: brightness(1.25); }
+.ftg[data-e="top"] .ftab:active, .ftg[data-e="bottom"] .ftab:active, .ftg[data-e="right"] .ftab:active { transform: none; }
+.ftg[data-e="left"] .ftab:active { transform: rotate(180deg); }
+.vfx-fsb.fvb { background-image: none !important; border-radius: 5px; box-shadow: 0 1px 4px rgba(0,0,0,.6); overflow: hidden; }
+.vfx-fsb.fvb svg { display: block; width: 100%; height: 100%; }
+#dvisScr.vfs-on { background: #000; }
+:root[data-fxp] #dvisScr.vfs-on { background: #020a1e; }
+.crw.ftw { width: min(380px, calc(100vw - 24px)); height: auto; max-height: calc(100dvh - 24px); }
+.ftw .crw-main, .crw-main .ft-pg { flex-direction: column; gap: 10px; overflow-y: auto; }
+.ftw .crw-main { padding: 12px; margin-top: 8px; }
+.crw-main .ft-pg { flex: 1; min-width: 0; display: flex; }
+.ft-grp { display: flex; flex-direction: column; gap: 10px; padding: 10px; box-shadow: inset 1px 1px #808080, inset -1px -1px #fff, inset 2px 2px #fff, inset -2px -2px #808080; }
+.ftw .ft-grp { padding: 4px 2px; box-shadow: none; } .ftw .ft-lg { display: none; }
+.ft-lg { font-weight: 700; }
+.ft-edge { display: flex; align-items: center; gap: 10px; }
+.ft-sel { font: inherit; height: 28px; min-width: 120px; color: #000; background: #fff; border: 0; border-radius: 0; padding: 0 4px; cursor: pointer;
+  box-shadow: inset 1px 1px #808080, inset -1px -1px #fff, inset 2px 2px #0a0a0a, inset -2px -2px #dfdfdf; }
+.ft-note { margin: 0; color: #333; font-size: 12.5px; line-height: 1.4; }
+:root:is([data-xp], [data-fxp]) .ft-grp { border: 1px solid #d0d0bf; border-radius: 4px; box-shadow: none; }
+:root:is([data-xp], [data-fxp]) .ftw .ft-grp { border: 0; }
+:root:is([data-xp], [data-fxp]) .ft-lg { color: #0046d5; }
+:root:is([data-xp], [data-fxp]) .ft-sel { border: 1px solid #7f9db9; border-radius: 2px; box-shadow: none; }
 </style>
 
 <div class="app">
@@ -2553,6 +2607,7 @@ body.win-open { overflow: hidden; }
           <button class="key" id="dvisPrev" aria-label="Previous visualizer">◀</button>
           <span class="dvis-name" id="dvisName" aria-live="polite"></span>
           <button class="key" id="dvisNext" aria-label="Next visualizer">▶</button>
+          <div class="dvis-fo" role="group" aria-label="Visualizer tab on the radio faces"><button class="key dvf" data-f="classic" aria-pressed="false" aria-haspopup="dialog"><i aria-hidden="true"></i>Analog</button><button class="key dvf" data-f="90s" aria-pressed="false" aria-haspopup="dialog"><i aria-hidden="true"></i>Digital</button></div>
         </div>
       </div>
       <div class="du-knob">
@@ -5625,7 +5680,7 @@ const mb = n => (n >= 1048576 ? (n / 1048576).toFixed(n >= 104857600 ? 0 : 1) + 
 async function sizeOf(tracks) { let a = 0; const seen = new Set(); for (const t of tracks) { if (!t.fileId || seen.has(t.fileId)) continue; seen.add(t.fileId); const b = await trkBlob(t); if (b) a += b.size; } return a; }
 
 // the Share window, opened from the desktop players' Share tab; same window look as the Sunset cruise car menus
-function openShare(startTab) {
+function openShare(startTab, fromFace) {
   let ov = openShare.ov;
   if (!ov) {
     ov = openShare.ov = document.createElement('div'); ov.className = 'crw-ov'; ov.hidden = true; document.body.appendChild(ov);
@@ -5633,11 +5688,11 @@ function openShare(startTab) {
     ov.addEventListener('pointerdown', e => { if (e.target === ov && !openShare.busy) close(); });
     document.addEventListener('keydown', e => { if (!ov.hidden && e.key === 'Escape' && !openShare.busy) close(); });
   }
-  function close() { ov.hidden = true; ov.innerHTML = ''; }
+  function close() { ov.hidden = true; ov.innerHTML = ''; if (openShare.fx) { openShare.fx = false; delete root.dataset.fxp; } }
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const ico = '<svg viewBox="0 0 26 18" aria-hidden="true"><circle cx="7" cy="9" r="3" fill="#fff"/><circle cx="19" cy="4" r="3" fill="#fff"/><circle cx="19" cy="14" r="3" fill="#fff"/><path d="M7 9L19 4M7 9l12 5" stroke="#fff" stroke-width="1.6"/></svg>';
   ov.innerHTML = `<div class="crw" role="dialog" aria-label="Sync/Share"><div class="crw-t">${ico}<b>Sync/Share</b><button type="button" class="crw-b crw-x" aria-label="Close"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg></button></div>
-    <div class="crw-tabs" role="tablist"><button type="button" class="crw-tab" data-t="send">Send</button><button type="button" class="crw-tab" data-t="recv">Receive</button><button type="button" class="crw-tab" data-t="cast">Broadcast</button><button type="button" class="crw-tab" data-t="shr">Shared</button></div>
+    <div class="crw-tabs" role="tablist"><button type="button" class="crw-tab" data-t="send">Send</button><button type="button" class="crw-tab" data-t="recv">Receive</button><button type="button" class="crw-tab" data-t="cast">Broadcast</button><button type="button" class="crw-tab" data-t="shr">Shared</button>${fromFace ? '' : '<button type="button" class="crw-tab" data-t="fd">Analog &amp; Digital</button>'}</div>
     <div class="crw-main cr2"></div>
     <div class="shw-anim" style="display:none;justify-content:center;align-items:center;padding:8px 0 4px;min-height:64px"><img alt="" style="max-width:90%;height:auto;image-rendering:pixelated"></div><div class="crw-foot shw-foot"><span class="shw-st" aria-live="polite"></span><button type="button" class="crw-b shw-close">Close</button><button type="button" class="crw-b dflt shw-go"></button></div>
     <div class="shw-prog" hidden><i></i></div></div>`;
@@ -5655,10 +5710,12 @@ function openShare(startTab) {
   const setGo = (label, fn, dis) => { go.hidden = !label; go.textContent = label || ''; goFn = fn; go.disabled = !!dis; };
   go.addEventListener('click', () => goFn && goFn());
   const rowsHtml = (items, empty) => items.length ? items.join('') : `<div class="crw-empty">${empty}</div>`;
+  openShare.fx = !!fromFace;
+  function fdTab() { main.innerHTML = '<div class="ft-pg"></div>'; ftOpts(main.firstChild, 'share', ['classic', '90s'], ftPlayer()); setGo(null); }   // v556 (Mike)
   function show(t) {
     tab = t; say(''); prog(null);
     W.querySelectorAll('.crw-tab').forEach(x => { x.classList.toggle('on', x.dataset.t === t); x.setAttribute('aria-selected', String(x.dataset.t === t)); });
-    if (t === 'send') sendTab(); else if (t === 'recv') recvTab(); else if (t === 'cast') castTab(); else sharedTab();
+    if (t === 'send') sendTab(); else if (t === 'recv') recvTab(); else if (t === 'cast') castTab(); else if (t === 'fd') fdTab(); else sharedTab();
   }
   W.querySelectorAll('.crw-tab').forEach(x => x.addEventListener('click', () => { if (!openShare.busy) show(x.dataset.t); }));
   // v386 (Mike): Send = a plain copy (station or lineup); Broadcast = a station kept in sync, with its play order
@@ -7932,6 +7989,7 @@ function setFace(f) {
   if (typeof refreshRows === 'function') refreshRows();
   if (typeof pcSync === 'function') pcSync();
   if (typeof visSync === 'function') visSync();
+  try { ftPaint(); } catch (e) {}   /* v556 */
 }
 document.querySelectorAll('.face-opt').forEach(b => b.addEventListener('click', () => { setFace(b.dataset.face); renderCurFace(); closeWin(false); }));   // v382: back to the radio
 document.querySelectorAll('.face-set').forEach(b => b.addEventListener('click', () => { setFace(b.dataset.face); renderCurFace(); openWin('fset'); }));   // v374
@@ -8413,7 +8471,7 @@ function vfxFull() {
     document.head.appendChild(st);
     B = vfxFull.b = document.createElement('button'); B.type = 'button'; B.className = 'vfx-fsb'; scr.appendChild(B);
     const paint = () => { const on = scr.classList.contains('vfs-on'); B.style.backgroundImage = `url(${VFS_ART[on ? 'off' : 'on']})`; B.title = on ? 'Exit full screen' : 'Full screen'; B.setAttribute('aria-label', B.title); B.setAttribute('aria-pressed', on); };
-    const set = on => { scr.classList.toggle('vfs-on', on); paint(); vfxFull.k = null; };
+    const set = on => { scr.classList.toggle('vfs-on', on); paint(); vfxFull.k = null; if (!on) ftVisClose(); };   /* v556: leaving full screen from a face goes back to the face */
     B.addEventListener('click', e => { e.stopPropagation(); vfxFull.used = performance.now();
       const on = !scr.classList.contains('vfs-on');
       if (on) { set(true); try { const p = scr.requestFullscreen ? scr.requestFullscreen({ navigationUI: 'hide' }) : scr.webkitRequestFullscreen && scr.webkitRequestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e2) {} }
@@ -8422,12 +8480,12 @@ function vfxFull() {
     const fc = () => { const fe = document.fullscreenElement || document.webkitFullscreenElement; if (!fe && scr.classList.contains('vfs-on') && vfxFull.was) set(false); vfxFull.was = !!fe; };
     document.addEventListener('fullscreenchange', fc); document.addEventListener('webkitfullscreenchange', fc);
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && scr.classList.contains('vfs-on')) set(false); });
-    vfxFull.used = performance.now(); paint();
+    vfxFull.used = performance.now(); paint(); vfxFull.paint = paint;
   }
   const cv = document.getElementById('dvisCv'); if (!cv) return; const f = cv.clientWidth / Math.max(1, cv.width); if (!(f > 0) || cv.clientWidth < 60) { B.hidden = true; return; }
   const r = Math.max(5.4, Math.min(11.7, cv.height * .0342)) * f, d = Math.max(26, Math.min(Math.round(Math.max(32, r * 3.3)), 44)), top = Math.round(cv.offsetTop + r * .6 + 4), left = Math.round(cv.offsetLeft + r * .4 + 2);
-  const key = d + ':' + top + ':' + left; if (vfxFull.k !== key) { vfxFull.k = key; B.style.width = d + 'px'; B.style.height = Math.round(d * .895) + 'px'; B.style.top = top + 'px'; B.style.left = left + 'px'; }
-  B.hidden = false; B.classList.toggle('idle', performance.now() - (vfxFull.used || 0) > 250);
+  const fv = root.dataset.fvis && ftV.face, key = d + ':' + top + ':' + left + ':' + fv; if (vfxFull.k !== key) { vfxFull.k = key; B.style.width = (fv ? Math.round(d * .8 * (fv === 'classic' ? 3 : 2.6)) : d) + 'px'; B.style.height = Math.round(d * (fv ? .8 : .895)) + 'px'; B.style.top = top + 'px'; B.style.left = left + 'px'; }
+  B.hidden = false; ftMini(B, fv); B.classList.toggle('idle', performance.now() - (vfxFull.used || 0) > 250);
   { const fsOn = scr.classList.contains('vfs-on');   // (Mike, 2026-12-17): the cruise's ride / crew windows live in the page body; in full screen they move into the screen so they still show
     for (const ov of [typeof crMenu !== 'undefined' && crMenu.ov]) { if (!ov) continue; if (fsOn && ov.parentNode !== scr) scr.appendChild(ov); else if (!fsOn && ov.parentNode === scr) document.body.appendChild(ov); } }
 }
@@ -8461,8 +8519,8 @@ function visTap(node) {
   node.connect(anM); node.connect(sp); sp.connect(anL, 0); sp.connect(anR, 1);
   anM.connect(sink); anL.connect(sink); anR.connect(sink); sink.connect(ctx.destination);   // keeps them running everywhere
 }
-function visKey() { return root.dataset.xp ? 'xp' : 'w98'; }
-function visOn() { return root.dataset.skin === 'w98' && root.dataset.dview === 'vis' && !document.hidden; }
+function visKey() { return root.dataset.fvis ? root.dataset.fvis : root.dataset.xp ? 'xp' : 'w98'; }   /* v556: fvis = opened from a radio face, in that player's look */
+function visOn() { return (!!root.dataset.fvis || (root.dataset.skin === 'w98' && root.dataset.dview === 'vis')) && !document.hidden; }
 function visName() { const l = VIS[visKey()], v = l[visPick[visKey()] % l.length]; let tail = ''; try { tail = vfxNameTail(v[0]); } catch (e) {} $('#dvisName').innerHTML = `<span class="dvn-t">${v[1]}<small>${(visPick[visKey()] % l.length) + 1}/${l.length}</small></span>` + tail; }
 function visStep(d) { const k = visKey(), n = VIS[k].length; visPick[k] = ((visPick[k] || 0) + d + n) % n; store.set('vis3', visPick); visName(); visClear(); try { vfxCycReset(); } catch (e) {} }
 function visClear() { vg.setTransform(1, 0, 0, 1, 0, 0); vg.globalCompositeOperation = 'source-over'; vg.globalAlpha = 1; vg.fillStyle = visKey() === 'xp' ? '#020a1e' : '#000'; vg.fillRect(0, 0, dvisCv.width, dvisCv.height); vf.peaks.fill(0); }
@@ -8489,6 +8547,142 @@ $('#dtabRadio').addEventListener('click', () => { sfx('keyDown'); setDView('radi
 $('#dtabVis').addEventListener('click', () => { sfx('keyDown'); setDView('vis'); });
 $('#dvisPrev').addEventListener('click', () => visStep(-1));
 $('#dvisNext').addEventListener('click', () => visStep(1));
+/* v556 (Mike): the Visualizer and Sync/Share tabs can also sit on the Analog and Digital faces, as a tab on the screen edge the
+   user picks (the edge of the screen as it is shown, so it goes with the screen when it turns). One desktop player owns a face's
+   tab at a time (FT[kind][face].by = 'w98' | 'xp'): turning it on in the other player takes it over, and the first player's
+   buttons show it off. The visualizer opens straight into full screen with the owning player's list and look; its corner
+   button is a tiny copy of the face, lit in that face's colours, and takes you back to the face (the desktop player's
+   Visualizer page is never shown). Sync/Share opens its window over the face in the owning player's look. */
+const FT = (() => { const s = store.get('ftab', {}) || {}, o = {};
+  for (const k of ['vis', 'share']) { o[k] = {}; for (const f of ['classic', '90s']) { const v = Object.assign({ by: null, edge: 'bottom' }, s[k] && s[k][f]);
+    if (v.by !== 'w98' && v.by !== 'xp') v.by = null; if (!['top', 'bottom', 'left', 'right'].includes(v.edge)) v.edge = 'bottom'; o[k][f] = { by: v.by, edge: v.edge }; } }
+  return o; })();
+const FT_FACE = { classic: 'Analog', '90s': 'Digital' }, FT_PL = { w98: 'Vintage-1', xp: 'Vintage-A' }, FT_KIND = { vis: 'Visualizer', share: 'Sync/Share' };
+const ftV = { face: null };
+const ftPlayer = () => root.dataset.xp ? 'xp' : 'w98';
+function ftSave() { store.set('ftab', FT); ftPaint(); }
+function ftPaint() {
+  let box = document.getElementById('ftabs');
+  if (!box) { box = document.createElement('div'); box.id = 'ftabs'; box.hidden = true; document.body.appendChild(box); }
+  const face = root.dataset.skin ? null : S.face, sig = face ? [face, FT.vis[face].by && FT.vis[face].edge, FT.share[face].by && FT.share[face].edge].join() : '';
+  if (box._sig !== sig) { box._sig = sig; box.textContent = '';
+    if (face) for (const k of ['vis', 'share']) { const v = FT[k][face]; if (!v.by) continue;
+      let g = box.querySelector(`.ftg[data-e="${v.edge}"]`); if (!g) { g = document.createElement('div'); g.className = 'ftg'; g.dataset.e = v.edge; box.appendChild(g); }
+      const b = document.createElement('button'); b.type = 'button'; b.className = (face === 'classic' ? 'pb' : 'key') + ' ftab'; b.dataset.k = k; b.textContent = FT_KIND[k];
+      b.setAttribute('aria-label', k === 'vis' ? 'Visualizer, full screen' : 'Sync/Share'); if (k === 'share') b.setAttribute('aria-haspopup', 'dialog');
+      b.addEventListener('click', e => { e.stopPropagation(); sfx('keyDown'); if (k === 'vis') ftVisOpen(face); else ftShareOpen(face); });
+      g.appendChild(b); } }
+  box.hidden = !box.children.length;
+  document.querySelectorAll('.dvf').forEach(b => { const on = FT.vis[b.dataset.f].by === ftPlayer(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+}
+// the options for one or both faces: a tick to show the tab, and the screen edge it sits on
+function ftOpts(box, kind, faces, pl) {
+  const what = FT_KIND[kind], cap = e => e[0].toUpperCase() + e.slice(1);
+  box.innerHTML = faces.map(f => `<div class="ft-grp" data-f="${f}"><div class="ft-lg">${FT_FACE[f]} face</div>
+    <label class="crw-chk"><input type="checkbox" class="ft-on"> Show the ${what} tab on the ${FT_FACE[f]} face</label>
+    <label class="ft-edge">Screen edge <select class="ft-sel">${['top', 'bottom', 'left', 'right'].map(e => `<option value="${e}">${cap(e)}</option>`).join('')}</select></label>
+    <p class="ft-note"></p></div>`).join('');
+  const sync = () => box.querySelectorAll('.ft-grp').forEach(g => { const f = g.dataset.f, v = FT[kind][f];
+    g.querySelector('.ft-on').checked = v.by === pl; g.querySelector('.ft-sel').value = v.edge;
+    g.querySelector('.ft-note').textContent = v.by && v.by !== pl ? `${FT_PL[v.by]} has this tab on the ${FT_FACE[f]} face now. Ticking it here moves it to ${FT_PL[pl]}.`
+      : v.by ? (kind === 'vis' ? `Tap the tab on the ${FT_FACE[f]} face to open the visualizer full screen.` : `Tap the tab on the ${FT_FACE[f]} face to open Sync/Share over the radio.`)
+      : `The tab sits on the ${v.edge} edge of the screen and stays on that edge when the screen turns.`; });
+  box.querySelectorAll('.ft-grp').forEach(g => { const v = FT[kind][g.dataset.f];
+    g.querySelector('.ft-on').addEventListener('change', e => { v.by = e.target.checked ? pl : null; sfx('keyDown'); ftSave(); sync(); });
+    g.querySelector('.ft-sel').addEventListener('change', e => { v.edge = e.target.value; sfx('keyDown'); ftSave(); sync(); }); });
+  sync();
+}
+// the Visualizer page's Analog / Digital buttons: a small window in the player's own look
+function ftDlg(face) {
+  let ov = ftDlg.ov;
+  if (!ov) { ov = ftDlg.ov = document.createElement('div'); ov.className = 'crw-ov'; ov.hidden = true; document.body.appendChild(ov);
+    for (const ev of ['click', 'pointerdown', 'pointerup', 'dblclick', 'keydown']) ov.addEventListener(ev, e => e.stopPropagation());
+    ov.addEventListener('pointerdown', e => { if (e.target === ov) ftDlg.close(); });
+    document.addEventListener('keydown', e => { if (!ov.hidden && e.key === 'Escape') ftDlg.close(); });
+    ftDlg.close = () => { ov.hidden = true; ov.innerHTML = ''; }; }
+  ov.innerHTML = `<div class="crw ftw" role="dialog" aria-label="${FT_FACE[face]} face"><div class="crw-t"><b>${FT_FACE[face]} face</b><button type="button" class="crw-b crw-x" aria-label="Close"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg></button></div>
+    <div class="crw-main"></div><div class="crw-foot"><span class="sp"></span><button type="button" class="crw-b dflt ft-ok">OK</button></div></div>`;
+  ov.hidden = false; const W = ov.firstChild;
+  ftOpts(W.querySelector('.crw-main'), 'vis', [face], ftPlayer());
+  W.querySelector('.crw-x').addEventListener('click', () => ftDlg.close());
+  W.querySelector('.ft-ok').addEventListener('click', () => { sfx('keyDown'); ftDlg.close(); });
+}
+document.querySelectorAll('.dvf').forEach(b => b.addEventListener('click', () => { sfx('keyDown'); ftDlg(b.dataset.f); }));
+// from a face: the visualizer screen leaves the desktop window and fills the screen
+function ftVisOpen(face) {
+  const by = FT.vis[face].by; if (!by) return; const scr = $('#dvisScr');
+  ftV.face = face; root.dataset.fvis = by; if (by === 'xp') root.dataset.fxp = '1'; else delete root.dataset.fxp;
+  document.body.appendChild(scr); vfxFull();   // its corner button and full screen listeners exist before going full screen
+  scr.classList.add('vfs-on'); vfxFull.k = null; vfxFull.used = performance.now();
+  try { const p = scr.requestFullscreen ? scr.requestFullscreen({ navigationUI: 'hide' }) : scr.webkitRequestFullscreen && scr.webkitRequestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  visSync();
+}
+function ftVisClose() {
+  if (!root.dataset.fvis) return; const scr = $('#dvisScr');
+  delete root.dataset.fvis; delete root.dataset.fxp; ftV.face = null; scr.classList.remove('vfs-on');
+  try { const fe = document.fullscreenElement || document.webkitFullscreenElement; if (fe) { const p = (document.exitFullscreen || document.webkitExitFullscreen).call(document); if (p && p.catch) p.catch(() => {}); } } catch (e) {}
+  const dv = $('#dvis'); if (scr.parentNode !== dv) dv.insertBefore(scr, dv.firstChild);
+  const B = vfxFull.b; if (B) { B.classList.remove('fvb'); B.textContent = ''; B._fk = null; } if (vfxFull.paint) vfxFull.paint(); vfxFull.k = null;
+  visSync();
+}
+function ftShareOpen(face) {
+  const by = FT.share[face].by; if (!by) return;
+  if (by === 'xp') root.dataset.fxp = '1'; else delete root.dataset.fxp;
+  openShare(null, face);
+}
+// the tiny face in the visualizer's corner, in the face's own light colours (dim while the radio is off)
+function ftMini(B, fv) {
+  if (!fv) { if (B._fk) { B._fk = null; B.classList.remove('fvb'); B.textContent = ''; if (vfxFull.paint) vfxFull.paint(); } return; }
+  const t = performance.now(); if (B._fk && t - (B._ft || 0) < 400) return; B._ft = t;
+  const L = S.light[fv], on = root.dataset.power === 'on';
+  let fr; try { fr = fv === 'classic' ? fx(S.freq) : BANDS[S.band].fmt(S.freq); } catch (e) { fr = fv === 'classic' ? 50 : '94.1'; }
+  const k = [fv, on, JSON.stringify(L), fr].join('|'); if (B._fk === k) return; B._fk = k;
+  B.classList.add('fvb'); B.innerHTML = ftMiniSvg(fv, L, on, fr);
+  B.title = 'Back to the ' + FT_FACE[fv] + ' face'; B.setAttribute('aria-label', B.title); B.removeAttribute('aria-pressed');
+}
+function ftMiniSvg(f, L, on, fr) {
+  const c = (n, i) => { const v = String(lightRGB(n)).split(/\s+/).map(Number), k = on ? .6 + .4 * Math.min(1, i == null ? 1 : i) : .14;
+    return `rgb(${v.map(x => Math.round(x * k + (on ? 0 : 16))).join(',')})`; };
+  const face = c(L.face, L.faceInt), key = c(L.key || L.face, L.keyInt == null ? L.faceInt : L.keyInt), star = c(L.star || L.face, L.starInt == null ? L.faceInt : L.starInt);
+  const led = on ? c(L.led, L.ledInt) : '#3a1410', glow = on ? '<filter id="fvG" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.1"/></filter>' : '';
+  const lit = s => on ? `<g filter="url(#fvG)" opacity=".85">${s}</g>${s}` : s;
+  if (f === 'classic') {
+    let tk = '', pr = '', pk = '';
+    for (let i = 0; i < 16; i++) { const x = (41 + i * 4.53).toFixed(1); tk += `<line x1="${x}" y1="${i % 2 ? 16.5 : 14.5}" x2="${x}" y2="20" stroke="${face}" stroke-width=".9"/>`; }
+    const nums = (y, list) => list.map((n, i) => `<text x="${(43 + i * 12.8).toFixed(1)}" y="${y}" font-size="5" text-anchor="middle" font-family="Arial Narrow, Arial, sans-serif" font-weight="700" fill="${face}">${n}</text>`).join('');
+    for (let i = 0; i < 6; i++) { const x = 37 + i * 12.9; pr += `<rect x="${x.toFixed(1)}" y="35" width="11" height="9" rx="1.6" fill="#3d3731" stroke="#0b0a09" stroke-width=".6"/>`; pk += `<rect x="${(x + 4.3).toFixed(1)}" y="38.8" width="2.4" height="1.4" fill="${key}"/>`; }
+    const nx = (40 + Math.max(0, Math.min(100, +fr || 50)) * .7).toFixed(1), ndl = L.needle ? c(L.needle, L.needleInt) : on ? '#ff6a1a' : '#5a2a14';
+    return `<svg viewBox="0 0 150 50" preserveAspectRatio="none" aria-hidden="true"><defs>
+<linearGradient id="fvA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a453f"/><stop offset=".14" stop-color="#26221e"/><stop offset="1" stop-color="#100d0b"/></linearGradient>
+<radialGradient id="fvK" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#7a746c"/><stop offset=".55" stop-color="#2e2a26"/><stop offset="1" stop-color="#0c0b0a"/></radialGradient>${glow}</defs>
+<rect x="1" y="1" width="148" height="48" rx="7" fill="url(#fvA)" stroke="#8a847b" stroke-width="1.6"/>
+<circle cx="19" cy="21" r="12" fill="url(#fvK)" stroke="#000"/><circle cx="131" cy="21" r="12" fill="url(#fvK)" stroke="#000"/>
+${lit(`<line x1="19" y1="21" x2="26" y2="14" stroke="${key}" stroke-width="2" stroke-linecap="round"/><line x1="131" y1="21" x2="131" y2="11" stroke="${key}" stroke-width="2" stroke-linecap="round"/>`)}
+<circle cx="19" cy="41" r="1.8" fill="${led}"/>
+<rect x="37" y="5" width="76" height="27" rx="3" fill="#160d06" stroke="#000"/>${on ? `<rect x="38" y="6" width="74" height="25" rx="2.5" fill="${face}" opacity=".1"/>` : ''}
+${lit(nums(12, [88, 92, 96, 100, 104, 108]) + tk + `<line x1="40" y1="20" x2="110" y2="20" stroke="${face}" stroke-width=".7"/>` + nums(28.5, [600, 800, 1000, 1200, 1400, 1600]))}
+<line x1="${nx}" y1="6.5" x2="${nx}" y2="30.5" stroke="${ndl}" stroke-width="1.5"/>
+${pr}${lit(pk)}<rect x="68" y="45.6" width="14" height="1.4" rx=".7" fill="${star}" opacity="${on ? .9 : .5}"/></svg>`;
+  }
+  let pr = '', pk = '', fn = '', sl = '';
+  for (let i = 0; i < 6; i++) { const x = 30 + i * 11.8; pr += `<rect x="${x.toFixed(1)}" y="32" width="10" height="7" rx="1.5" fill="#2b2c31" stroke="#0a0a0b" stroke-width=".5"/>`; pk += `<rect x="${(x + 4).toFixed(1)}" y="35" width="2" height="1.2" fill="${key}"/>`; }
+  for (let i = 0; i < 4; i++) fn += `<rect x="${(30 + i * 17.7).toFixed(1)}" y="41.5" width="16" height="4.6" rx="2.3" fill="#27282c" stroke="#0a0a0b" stroke-width=".5"/>`;
+  for (let i = 0; i < 3; i++) { const y = 34 + i * 5.2; sl += `<line x1="104" y1="${y}" x2="126" y2="${y}" stroke="#050506" stroke-width="1.2"/><rect x="${113 + (i - 1) * 2}" y="${y - 1.8}" width="2.6" height="3.6" rx=".6" fill="#a7aab0"/>`; }
+  const ar = (x, y, d) => `<path d="M${x} ${y - 2}l${d * 3} 2l${-d * 3} 2z" fill="${key}"/>`;
+  let st = ''; for (let i = 0; i < 6; i++) st += `<circle cx="${(53 + i * 5).toFixed(1)}" cy="8.6" r=".95" fill="${star}"/>`;
+  return `<svg viewBox="0 0 130 50" preserveAspectRatio="none" aria-hidden="true"><defs>
+<linearGradient id="fvD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#303135"/><stop offset=".5" stop-color="#202124"/><stop offset="1" stop-color="#141517"/></linearGradient>
+<radialGradient id="fvS" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#f2f3f5"/><stop offset=".5" stop-color="#a3a6ad"/><stop offset="1" stop-color="#4a4d53"/></radialGradient>${glow}</defs>
+<rect x="1" y="1" width="128" height="48" rx="6" fill="url(#fvD)" stroke="#45464c" stroke-width="1.4"/>
+<circle cx="15" cy="17" r="10" fill="url(#fvS)" stroke="#0a0a0a"/><circle cx="19" cy="13.5" r="1.4" fill="#c8262b"/>
+<rect x="30" y="5" width="70" height="24" rx="2" fill="#040908" stroke="#000"/>${on ? `<rect x="31" y="6" width="68" height="22" rx="1.6" fill="${face}" opacity=".07"/>` : ''}
+${lit(`<text x="33" y="15" font-size="3.8" font-family="Arial, sans-serif" font-weight="700" fill="${face}">${S.band === 'am' ? 'AM' : 'FM'}</text><text x="68" y="25.5" font-size="13.5" text-anchor="middle" font-family="'Courier New', monospace" font-weight="700" fill="${face}">${fr}</text>` + st)}
+<rect x="103" y="5" width="11" height="10" rx="3" fill="#2b2c31" stroke="#0a0a0b" stroke-width=".5"/><rect x="115.5" y="5" width="11" height="10" rx="3" fill="#2b2c31" stroke="#0a0a0b" stroke-width=".5"/>
+<rect x="103" y="18" width="11" height="10" rx="3" fill="#2b2c31" stroke="#0a0a0b" stroke-width=".5"/><rect x="115.5" y="18" width="11" height="10" rx="3" fill="#2b2c31" stroke="#0a0a0b" stroke-width=".5"/>
+${pr}${fn}${sl}${lit(pk + ar(110, 10, -1) + ar(119.5, 10, 1) + ar(110, 23, -1) + ar(119.5, 23, 1))}</svg>`;
+}
+ftPaint();
+
 dvisCv.addEventListener('click', e => {   // v254 (Mike): double-tap the left half for the previous visualizer, the right half for the next
   const r = dvisCv.getBoundingClientRect(), side = e.clientX - r.left < r.width / 2 ? -1 : 1, t = performance.now(), L = dvisCv.lastTap;
   if (L && t - L.t < 420 && L.side === side) { dvisCv.lastTap = null; visStep(side); } else dvisCv.lastTap = { t, side }; });
@@ -8511,6 +8705,7 @@ function visRead() {
 }
 const bandAvg = (a, b) => { let s = 0; for (let i = a; i < b; i++) s += vf.bands[i]; return s / (b - a); };
 function visColour() {   // the desktop face's chosen display colour
+  if (root.dataset.fvis) { const k = root.dataset.fvis, dd = S.light[k] && S.light[k].disp; return dd ? lightRGB(dd) : DSTAR_READOUT[k]; }   /* v556: the owning player's display colour */
   const t = performance.now(); if (t - visColT < 1000) return visCol; visColT = t;
   const c = getComputedStyle($('#vfd')).color.match(/[\d.]+/g); if (c) visCol = c.slice(0, 3).join(' '); return visCol;
 }
