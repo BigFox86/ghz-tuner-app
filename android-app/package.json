@@ -1,0 +1,17 @@
+{
+  "name": "ghz-tuner-app-android",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Native Android wrapper (Capacitor) around the Ghz Tuner App web files in the repository root",
+  "scripts": {
+    "prepare-www": "node scripts/prepare-www.mjs",
+    "sync": "npm run prepare-www && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  }
+}
