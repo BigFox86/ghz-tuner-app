@@ -1,0 +1,10 @@
+{
+  "appId": "app.ghztuner.radio",
+  "appName": "Ghz Tuner",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": false
+  }
+}
