@@ -125,6 +125,7 @@
 <!-- v394 (Mike): minimize underscore fixed: Vintage-1 title-bar buttons are a drawn picture (no font glyphs), underscore 8 px wide, centred; Vintage-A underscore 9 px, centred, 1 px higher. -->
 <!-- v393 (Mike): window close X (car menus + Sync/Share) pinned dead centre in its button. -->
 <!-- v392 (Mike): desktop title-bar tabs (Ghz Tuner App / Visualizer / Sync/Share) fit inside the row before the window buttons: shrinkable, tighter padding, row clipped so nothing hangs over minimize. -->
+<!-- v560 (Mike): App Guide map fills the window (no page scrolling under the map), page card floats over the map with a hide x; landscape search + Map/List on one row. -->
 <!-- v559 (Mike): face tabs (#ftabs) sit on the radio's first screen and scroll with the page instead of staying fixed over the settings. -->
 <!-- v556 (Mike): Visualizer + Sync/Share tabs on the Analog and Digital faces (on/off + screen edge per face, owned by one desktop player at a time); face visualizer opens full screen with a tiny lit face as its corner button; Visualizer page Analog/Digital buttons (portrait: extra row), Sync/Share window Analog & Digital tab. -->
 <!-- v391 (Mike): Shared tab has a people dropdown (st.sync.with names, Not named, Everyone) above the list; picking one lists the stations shared with them (openShare.who). -->
@@ -2381,6 +2382,23 @@ body.win-open { overflow: hidden; }
 .gm-goB { margin-top: 10px; min-height: 40px; padding: 6px 16px; border-radius: 10px; border: 1px solid var(--m-pri); background: var(--m-pri); color: var(--m-prifg); font: inherit; cursor: pointer; }
 .gm-hint { font-size: 12px; color: var(--m-soft); margin: 6px 0 0; font-variant-caps: normal; }
 @media (orientation: landscape) and (max-height: 560px) { .gm-box { height: calc(100dvh - 190px); min-height: 180px; } }
+/* v560 (Mike): the guide page no longer scrolls under the map - the window is a fixed height, the map fills what's left,
+   and the page card floats over the bottom of the map (hide it with x; tapping a circle brings it back) */
+#win-guide { height: min(88dvh, 760px); }
+#win-guide #guideB { overflow: hidden; flex: 1 1 auto; min-height: 0; }
+#win-guide #guideB:has(#gmWrap:not([hidden])) { display: flex; flex-direction: column; }
+#win-guide #guideList { overflow: auto; }
+#win-guide #guideB:has(#guideList:not([hidden])) { overflow: auto; }
+#gmWrap:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+#gmWrap .gm-box { flex: 1 1 auto; height: auto; min-height: 160px; }
+#win-guide .gd-q { margin-bottom: 8px; } #win-guide .gd-seg { margin-bottom: 8px; } #win-guide .gd-seg button { min-height: 34px; }
+#gmWrap .gm-card { position: absolute; left: 8px; right: 56px; bottom: 8px; margin: 0; max-height: 46%; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; cursor: auto; z-index: 3;
+  -webkit-user-select: text; user-select: text; box-shadow: 0 6px 18px rgba(0,0,0,.45); padding-right: 40px; }
+#gmWrap .gm-card .gm-goB { margin-top: 8px; }
+.gm-cx { position: absolute; right: 4px; top: 4px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: transparent; color: var(--m-fg); font: 20px/1 sans-serif; cursor: pointer; }
+@media (orientation: landscape) and (max-height: 560px) { #win-guide { height: calc(100dvh - 16px); } #gmWrap .gm-card { right: auto; width: min(340px, 42%); max-height: calc(100% - 16px); } #win-guide .gm-hint { display: none; } #win-guide #guideB { padding-block: 10px 10px; }
+  #win-guide #guideB:has(#gmWrap:not([hidden])) { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; column-gap: 10px; }
+  #win-guide #guideB:has(#gmWrap:not([hidden])) > #gmWrap { grid-column: 1 / -1; } }
 .gm-n.gm-dy { width: 104px; margin-left: -52px; margin-top: -11px; }
 .gm-n.gm-dy > i { width: 22px; height: 22px; border-width: 2px; box-shadow: 0 0 0 3px var(--m-card); }
 .gm-dt { font-family: var(--mf-bank); font-weight: 400; font-size: 10.5px; line-height: 1.15; text-align: center; color: var(--m-fg); padding: 1px 4px; border-radius: 5px; background: color-mix(in srgb, var(--m-card) 82%, transparent);
@@ -2883,9 +2901,9 @@ body.win-open { overflow: hidden; }
   <div class="win-b" id="guideB">
     <input type="search" class="det-in gd-q" id="guideQ" placeholder="Search the app, like static or stars" aria-label="Search the app" autocomplete="off">
     <div class="gd-seg" id="gdSeg" role="group" aria-label="View"><button type="button" data-v="map">Map</button><button type="button" data-v="list">List</button></div>
-    <div id="gmWrap"><div class="gm-box" id="gmBox"><div class="gm-stage" id="gmStage"></div><div class="gm-zoom"><button type="button" id="gmIn" aria-label="Zoom in">+</button><button type="button" id="gmOut" aria-label="Zoom out">−</button><button type="button" class="gm-fit" id="gmFitB" aria-label="Show the whole map">All</button></div></div>
-      <p class="gm-hint">Drag to move around, pinch or use + and − to zoom. Tap a circle to read about that page.</p>
+    <div id="gmWrap"><div class="gm-box" id="gmBox"><div class="gm-stage" id="gmStage"></div><div class="gm-zoom"><button type="button" id="gmIn" aria-label="Zoom in">+</button><button type="button" id="gmOut" aria-label="Zoom out">−</button><button type="button" class="gm-fit" id="gmFitB" aria-label="Show the whole map">All</button></div>
       <div class="gm-card" id="gmCard" aria-live="polite"></div></div>
+      <p class="gm-hint">Drag the map to move around, pinch or use + and − to zoom. Tap a circle to read about that page.</p></div>
     <div id="guideList" hidden></div>
   </div>
 </div>
@@ -7061,7 +7079,8 @@ function gmMarks() {
 function gmCard() {
   const n = GD_N[GM.sel] || GD_N.root, lw = GD.last && (GD.last.startsWith('light') ? 'light' : GD.last), q = GD.q.trim().toLowerCase();
   const ks = q ? (gdKw()[n.id] || []).filter(k => k.toLowerCase().includes(q)).slice(0, 3) : [];
-  $('#gmCard').innerHTML = '<div class="gd-tl"><b class="' + (n.dy ? 'gm-dt gm-dtc' : 'gd-t') + '">' + gdEsc(n.t) + '</b>' + (n.id === 'root' ? '<span class="gd-pin gd-here">You are here</span>' : n.id === lw ? '<span class="gd-pin">Last visited</span>' : '') + '</div>'
+  $('#gmCard').hidden = false;   /* v560 */
+  $('#gmCard').innerHTML = '<button type="button" class="gm-cx" aria-label="Hide this card">\u00d7</button><div class="gd-tl"><b class="' + (n.dy ? 'gm-dt gm-dtc' : 'gd-t') + '">' + gdEsc(n.t) + '</b>' + (n.id === 'root' ? '<span class="gd-pin gd-here">You are here</span>' : n.id === lw ? '<span class="gd-pin">Last visited</span>' : '') + '</div>'
     + (n.p ? '<span class="gd-path">' + gdEsc(gdPath(n)) + '</span>' : '') + '<span class="gd-h">' + gdMark(n.h, q) + '</span>'
     + (ks.length ? '<span class="gd-kw">On this page: ' + ks.map(k => gdMark(k.length > 90 ? k.slice(0, 88) + '\u2026' : k, q)).join(' \u00b7 ') + '</span>' : '')
     + (n.id === 'root' || n.id === 'guide' ? '' : '<button type="button" class="gm-goB" data-gd="' + n.id + '">Go there</button>');
@@ -7075,7 +7094,7 @@ function gmShow() {
 }
 {
   const box = $('#gmBox'), P = new Map(); let st = null, moved = 0;
-  box.addEventListener('pointerdown', e => { if (e.target.closest('.gm-zoom')) return; box.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]); moved = P.size > 1 ? 99 : 0;
+  box.addEventListener('pointerdown', e => { if (e.target.closest('.gm-zoom, .gm-card')) return; box.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]); moved = P.size > 1 ? 99 : 0;
     st = { x: GM.x, y: GM.y, s: GM.s, p: [...P.values()].map(v => v.slice()) }; });
   box.addEventListener('pointermove', e => { if (!P.has(e.pointerId)) return; P.set(e.pointerId, [e.clientX, e.clientY]); const v = [...P.values()], r = box.getBoundingClientRect();
     if (v.length === 1 && st.p.length === 1) { const dx = v[0][0] - st.p[0][0], dy = v[0][1] - st.p[0][1]; moved = Math.max(moved, Math.hypot(dx, dy)); if (moved > 6) { GM.x = st.x + dx; GM.y = st.y + dy; gmApply(); } }
@@ -7089,8 +7108,8 @@ function gmShow() {
   box.addEventListener('wheel', e => { e.preventDefault(); const r = box.getBoundingClientRect(); gmZoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
   box.addEventListener('keydown', e => { const n = e.target.closest && e.target.closest('.gm-n'); if (n && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); GM.sel = n.dataset.gd; gmMarks(); gmCard(); } });
   $('#gmIn').addEventListener('click', () => gmZoom(1.3)); $('#gmOut').addEventListener('click', () => gmZoom(1 / 1.3)); $('#gmFitB').addEventListener('click', () => gmFit());
-  $('#gmBox').addEventListener('pointerdown', () => { GM.moved = true; });
-  $('#gmCard').addEventListener('click', e => { const b = e.target.closest('.gm-goB'); if (b) gdGo(GD_N[b.dataset.gd]); });
+  $('#gmBox').addEventListener('pointerdown', e => { if (!e.target.closest('.gm-card')) GM.moved = true; });
+  $('#gmCard').addEventListener('click', e => { if (e.target.closest('.gm-cx')) { $('#gmCard').hidden = true; return; } const b = e.target.closest('.gm-goB'); if (b) gdGo(GD_N[b.dataset.gd]); });
   $('#gdSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; GM.view = b.dataset.v; store.set('gdView', GM.view); gmShow(); });
   addEventListener('resize', () => { if (openWinId === 'guide' && GM.view === 'map') gmHome(); });
 }
