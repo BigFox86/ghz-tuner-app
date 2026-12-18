@@ -1699,8 +1699,8 @@ body.win-open { overflow: hidden; }
 .du-brand b { font-weight: 700; color: var(--du-print); transition: color .6s, text-shadow .6s; }   /* its own colour, not inherited: inheriting a fading colour made it flicker at startup */
 :root[data-power="on"] .du-brand { color: #eef1f4; text-shadow: 0 0 3px rgba(255,255,255,.4), 0 0 8px rgba(255,255,255,.15); }
 :root[data-power="on"][data-tod="night"] .du-brand { text-shadow: 0 0 4px rgba(255,255,255,.722), 0 0 10px rgba(255,255,255,.406), 0 0 20px rgba(255,255,255,.199); }   /* night bloom: 90% of the original */
-:root[data-power="on"] .du-brand b { color: rgb(var(--face-rgb)); text-shadow: 0 0 4px rgb(var(--face-rgb) / .55); }
-:root[data-power="on"][data-tod="night"] .du-brand b { text-shadow: 0 0 5px rgb(var(--face-rgb) / .857), 0 0 12px rgb(var(--face-rgb) / .542), 0 0 22px rgb(var(--face-rgb) / .271); }
+:root[data-power="on"] .du-brand b { color: color-mix(in srgb, rgb(var(--brand-rgb)) calc(45% + 55% * min(1, var(--brand-int))), #000); text-shadow: 0 0 calc(4px * var(--brand-int)) rgb(var(--brand-rgb) / calc(.55 * var(--brand-int))); }
+:root[data-power="on"][data-tod="night"] .du-brand b { text-shadow: 0 0 calc(5px * var(--brand-int)) rgb(var(--brand-rgb) / calc(.857 * var(--brand-int))), 0 0 calc(12px * var(--brand-int)) rgb(var(--brand-rgb) / calc(.542 * var(--brand-int))), 0 0 calc(22px * var(--brand-int)) rgb(var(--brand-rgb) / calc(.271 * var(--brand-int))); }
 .key.reset { height: 22px; border-radius: 11px; font-size: 10px; letter-spacing: .16em; width: 100%; }
 @media (max-width: 600px) {
   .du-sl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 0; }
@@ -3322,7 +3322,8 @@ const S = {
     for (const f of ['classic', '90s']) if (!L[f].key) { L[f].key = L[f].face; L[f].keyInt = L[f].faceInt; }   /* button lights used to follow the glow */
     for (const f of ['classic', '90s']) if (!L[f].fab) { L[f].fab = L[f].key; L[f].fabInt = L[f].keyInt; }   /* v383: the corner settings buttons start out matching the button lights */
     for (const f of ['classic', '90s']) if (!L[f].star) { L[f].star = f === 'classic' ? L[f].key : L[f].face; L[f].starInt = f === 'classic' ? L[f].keyInt : L[f].faceInt; }   /* star lights used to follow the buttons (classic) or the display ('90s) */
-    for (const f of ['classic', '90s']) for (const k of ['face', 'led', 'key', 'star', 'fab']) if (L[f][k] === 'amberyellow') L[f][k] = 'amber';   /* Amber yellow was retired */
+    if (!L['90s'].brand) { L['90s'].brand = L['90s'].face; L['90s'].brandInt = L['90s'].faceInt; }   /* v557: the logo used to follow the display glow */
+    for (const f of ['classic', '90s']) for (const k of ['face', 'led', 'key', 'star', 'fab', 'brand']) if (L[f][k] === 'amberyellow') L[f][k] = 'amber';   /* Amber yellow was retired */
     for (const f of ['w98', 'xp']) for (const k of ['disp', 'star']) {   /* the desktop players' list swapped lime for their own green, and digital blue for a plain blue */
       if (L[f][k] === 'lime') L[f][k] = 'dgreen';
       if (L[f][k] === 'blue') L[f][k] = 'tblue';
@@ -6850,7 +6851,7 @@ const GD = { last: null, kw: null, q: '' };
 const GD_T = ['root', 'Settings', 'The main menu, opened with the settings button in the corner of the radio. Everything below starts here.', [
   ['face', 'Radio face', 'Pick how the radio looks: Analog Classic, Digital Classic, Desktop Vintage-1 or Desktop Vintage-A. Tap a face to switch to it, or the button under a face for its own settings.', [
     ['fset', 'Face settings', 'Settings for the face you are using: its lighting, the station dots on the Analog Classic dial, or where the star rating sits on the Digital Classic display.', [
-      ['light', 'Lighting', 'The colours of the glow, buttons, settings buttons, stars and power LED (and the needle on Analog Classic). The radio stays in view while you pick, by day or by night.']]]]],
+      ['light', 'Lighting', 'The colours of the glow, buttons, settings buttons, stars and power LED (and the needle on Analog Classic, the app logo on Digital Classic). The radio stays in view while you pick, by day or by night.']]]]],
   ['stations', 'Stations', 'Your stations, on FM and AM tabs. Add an empty station or one straight from music files. Tap a station to rename it, move it on the dial, rate it with stars, pick its main lineup and add extra lineups with their own times. On the map, each of your stations is a dot branching off this one.'],
   ['lineups', 'Lineups', 'The track lists your stations play. Make a new one, make one from files, combine lineups, or build a new one by picking tracks from all of them. Tap a lineup to edit its tracks or put it on a station. On the map, each of your lineups is a dot branching off this one.'],
   ['sound', 'Options', 'All of the app’s options, in three groups.', [
@@ -7675,7 +7676,8 @@ for (const id of ['#w98Vol', '#dvVol']) $(id).addEventListener('input', e => {
 /* lighting: each face has its own glow colour/intensity and LED colour/intensity */
 const LIGHTS = [
   ['red', 'Red', '255 74 58'], ['amber', 'Amber', '255 181 77'], ['orange', 'Orange', '255 138 42'],
-  ['lime', 'Digital lime green', '150 255 70'], ['yg', 'Yellow-green', '205 255 60'], ['blue', 'Digital blue', '90 190 255'], ['aqua', 'Aqua', '125 255 228']
+  ['lime', 'Digital lime green', '150 255 70'], ['yg', 'Yellow-green', '205 255 60'], ['blue', 'Digital blue', '90 190 255'], ['aqua', 'Aqua', '125 255 228'],
+  ['white', 'White', '246 248 255']   /* v557 (Mike): white at the right end of every colour list */
 ];
 // the desktop players' list: their own green where digital lime green sits, and a plain blue for digital blue
 const DESK_LIGHTS = LIGHTS.map(l => l[0] === 'lime' ? ['dgreen', 'Green', '57 255 90'] : l[0] === 'blue' ? ['tblue', 'Blue', '45 105 255'] : l);
@@ -7686,6 +7688,7 @@ function applyLight() {
   root.style.setProperty('--led-rgb', lightRGB(L.led)); root.style.setProperty('--led-int', String(L.ledInt));
   root.style.setProperty('--key-rgb', lightRGB(L.key || L.face)); root.style.setProperty('--key-int', String(L.keyInt ?? L.faceInt));
   root.style.setProperty('--fab-rgb', lightRGB(L.fab || L.key || L.face)); root.style.setProperty('--fab-int', String(L.fabInt ?? L.keyInt ?? L.faceInt));   /* v383: corner settings buttons */
+  root.style.setProperty('--brand-rgb', lightRGB(L.brand || L.face)); root.style.setProperty('--brand-int', String(L.brandInt ?? L.faceInt));   /* v557: Digital Classic's corner logo has its own light */
   root.style.setProperty('--star-rgb', lightRGB(L.star || L.face)); root.style.setProperty('--star-int', String(L.starInt ?? L.faceInt));
   const dk = root.dataset.skin === 'w98' ? (root.dataset.xp ? 'xp' : 'w98') : null, ds = dk && S.light[dk].star;
   if (dk) { root.style.setProperty('--dstar-rgb', ds ? lightRGB(ds) : DSTAR_READOUT[dk]); root.dataset.dstar = '1'; } else delete root.dataset.dstar;   /* fallback only: every desktop colour has a pick now */
@@ -7754,6 +7757,7 @@ function buildLightUI() {
     box.append(row('Settings buttons', 'fab', 'fabInt'));   // v383: the three corner buttons
     box.append(row('Star lights', 'star', 'starInt'));
     box.append(row('Power LED', 'led', 'ledInt'));
+    if (face === '90s') box.append(row('App logo', 'brand', 'brandInt'));   // v557 (Mike): the Ghz Tuner App logo bottom left
   });
   buildLightUI.mark = () => refreshRows();
 }
@@ -7782,7 +7786,7 @@ function refreshRows() {
   { const D = S.light[root.dataset.xp ? 'xp' : 'w98']; set('lightDesk', lightName(D.disp) + ' display · ' + lightName(D.star) + ' stars'); }
   for (const [k, f] of [['lightClassic', 'classic'], ['light90s', '90s']]) {
     const L = S.light[f];
-    set(k, `${lightName(L.face)} glow · ` + (f === 'classic' ? `${L.needle ? lightName(L.needle) : 'Original'} needle · ` : '') + `${lightName(L.key)} buttons · ` + `${lightName(L.star)} stars · ` + `${lightName(L.led)} LED` + (S.face === f ? ' · <span class="use">In use</span>' : ''));
+    set(k, `${lightName(L.face)} glow · ` + (f === 'classic' ? `${L.needle ? lightName(L.needle) : 'Original'} needle · ` : '') + `${lightName(L.key)} buttons · ` + `${lightName(L.star)} stars · ` + `${lightName(L.led)} LED` + (f === '90s' ? ` · ${lightName(L.brand)} logo` : '') + (S.face === f ? ' · <span class="use">In use</span>' : ''));
   }
   set('sound', `Static: constant ${Math.round(S.bed * 100)}, bursts ${Math.round(S.intensity * 100)} · ${S.xfOn ? 'Crossfade ' + S.xfLen.toFixed(1) + ' s' : 'No crossfade'}${S.amReal ? ' · Realistic AM' : ''}${S.motionOn ? ' · Movement static on' : ''}${store.get('rotBtn', false) ? ' · Rotate button on' : ''}${S.pcOn ? ' · Computer sounds on' : ''}`);
   { const sv = document.getElementById('sv-sound'); if (sv) { set('immersive', sv.innerHTML.replace(/ · (Crossfade [\d.]+ s|No crossfade|Rotate button on)/g, '').replace(/^(Crossfade [\d.]+ s|No crossfade) · /, '')); sv.textContent = 'Basic and immersive'; }
@@ -10412,7 +10416,7 @@ function crTrailIm(sp) {
     x.putImageData(d, 0, 0); const c2 = document.createElement('canvas'); c2.width = c.width; c2.height = c.height; c2.getContext('2d').drawImage(c, 0, 0); sp.trail = c2;   /* v390: worked on a CPU-side canvas (no GPU read-back stall on phones), kept as a normal one */ } catch (e) { sp.trail = null; }
   return sp.trail || im; }
 // v359: the radio tower's marquee neon (one letter after another, in the desktop display colour) and its red lights, evenings and nights
-function crNeonRGB(o) { const n = (o.moon && o.moon.n) || 0; return DESK_LIGHTS[n % DESK_LIGHTS.length][2].split(' ').join(','); }   // v362 (Mike): the marquee steps through the display colours in order, one per play (play count shared with the moon)
+function crNeonRGB(o) { const n = (o.moon && o.moon.n) || 0; const NL = DESK_LIGHTS.filter(l => l[0] !== 'white'); return NL[n % NL.length][2].split(' ').join(','); }   // v362 (Mike): the marquee steps through the display colours in order, one per play (play count shared with the moon)
 // v367 (Mike): a very light lens flare + bloom: soft round bloom, a thin horizontal streak and a shorter vertical one, all additive
 function crFlare(g, cx, cy, k, f, c1, c2, sz) {
   if (k <= .01) return; const pc = g.globalCompositeOperation; g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1;
