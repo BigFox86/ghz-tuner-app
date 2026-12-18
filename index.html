@@ -49,6 +49,7 @@
 <!-- v472 (Mike): VC splash 'App' raised 13% of the TUNER letter height (same size). -->
 <!-- v471 (Mike): splash 'App' centred under Ghz/Tuner by its ink on VC + SA; VC word 22% bigger. -->
 <!-- v470 (Mike): splash = logo only on black (city scene pictures dropped for now; music kept). Logo follows the menu theme: III (and the very first start) = original, VC = 'App' in pink Rage Italic, SA = 'App' in black Pirata One with a white edge, both raised into TUNER. Files splash/logo/iii|vc|sa.webp (same size). -->
+<!-- v567 (Mike): Fox credit climbs in one smooth move (no hold) from .5 s after the roll-off starts until it leaves the top at the same time as before. -->
 <!-- v566 (Mike): startup credits read Programming Claude / Illustrations ChatGPT / Original Music Suno; new 4th credit Composed by Fox fades in the same way, then lags behind the roll-off, rides above the splash logo for ~2 s and slides up out of frame (sequence 1.3 s longer). -->
 <!-- v466 (Mike): faded buttons end more see-through (opacity .24, was .38). -->
 <!-- v465 (Mike): options + full screen buttons start fading as soon as they are left alone: grey 0-4.4 s, then see-through 3.2-8 s. -->
@@ -420,8 +421,8 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
       bk.classList.toggle('on', !!c && t < c[0] + 1.7 && riseT == null); }   /* v529 (Mike): ending or skipping takes the credits away with it */
     /* v566: Fox fades in like the others, stays put while the sky starts rolling (dragging behind), drifts up above the logo, holds, then slides out of the top */
     { const on = t >= FOX && (riseT == null ? true : riseT >= FOX + .6); fox.classList.toggle('on', on);
-      if (on && riseT != null) { const u = t - riseT, sm = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x), up = sm((u - .5) / 2.3), out = Math.min(1, Math.max(0, (u - 5) / 1.3)),
-          y0 = .4 * H, yt = .015 * H, y = y0 + (yt - y0) * up - out * out * (yt + 160), k = 1 - .22 * up;
+      if (on && riseT != null) { const u = t - riseT, p = Math.min(1, Math.max(0, (u - .5) / 5.8)), f = .25 * p + .75 * p * p,   /* v567 (Mike): one climb that never stops - same start (.5 s) and exit (6.3 s), speeding up as it goes */
+          y0 = .4 * H, y = y0 - f * (y0 + 150), k = 1 - .22 * Math.min(1, p * 1.6);
         fox.style.transform = 'translateY(' + (y - y0).toFixed(1) + 'px) scale(' + k.toFixed(3) + ')'; } }
     if (riseT != null && !document.getElementById('spl')) { el.remove(); fox.remove(); return; }
     { const p = spE(); if (p && p.classList.contains('lift')) { el.classList.add('lift'); fox.classList.add('lift'); } }   /* v552: the splash lifting off the radio takes the sky with it */   /* v529: splash already gone - don't roll stars over the radio */
