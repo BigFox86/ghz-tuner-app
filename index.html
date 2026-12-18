@@ -125,6 +125,7 @@
 <!-- v394 (Mike): minimize underscore fixed: Vintage-1 title-bar buttons are a drawn picture (no font glyphs), underscore 8 px wide, centred; Vintage-A underscore 9 px, centred, 1 px higher. -->
 <!-- v393 (Mike): window close X (car menus + Sync/Share) pinned dead centre in its button. -->
 <!-- v392 (Mike): desktop title-bar tabs (Ghz Tuner App / Visualizer / Sync/Share) fit inside the row before the window buttons: shrinkable, tighter padding, row clipped so nothing hangs over minimize. -->
+<!-- v559 (Mike): face tabs (#ftabs) sit on the radio's first screen and scroll with the page instead of staying fixed over the settings. -->
 <!-- v556 (Mike): Visualizer + Sync/Share tabs on the Analog and Digital faces (on/off + screen edge per face, owned by one desktop player at a time); face visualizer opens full screen with a tiny lit face as its corner button; Visualizer page Analog/Digital buttons (portrait: extra row), Sync/Share window Analog & Digital tab. -->
 <!-- v391 (Mike): Shared tab has a people dropdown (st.sync.with names, Not named, Everyone) above the list; picking one lists the stations shared with them (openShare.who). -->
 <!-- v390 (Mike): Sunset Cruise car menu: padlock sits beside Change ride; the clock button is now day/night options and slides out
@@ -2511,8 +2512,9 @@ body.win-open { overflow: hidden; }
   .dvis-bar .dvis-fo { grid-row: 1; grid-column: 1 / -1; }
   .dvis-bar #dvisPrev { grid-row: 2; grid-column: 1; } .dvis-bar .dvis-name { grid-row: 2; grid-column: 2; } .dvis-bar #dvisNext { grid-row: 2; grid-column: 3; }
 }
-#ftabs { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
+#ftabs { position: absolute; top: 0; left: 0; right: 0; height: 100vh; height: 100dvh; z-index: 30; pointer-events: none; }   /* v559 (Mike): on the first screen with the radio, so the tabs scroll away with it when the settings are scrolled to */
 #ftabs[hidden] { display: none; }
+#pSettings:not([hidden]) { position: relative; z-index: 31; }   /* v559: the settings list covers a face tab it scrolls over */
 .ftg { position: absolute; display: flex; gap: 8px; }
 .ftg[data-e="top"] { top: env(safe-area-inset-top, 0px); left: 50%; transform: translateX(-50%); }
 .ftg[data-e="bottom"] { bottom: env(safe-area-inset-bottom, 0px); left: 50%; transform: translateX(-50%); }
