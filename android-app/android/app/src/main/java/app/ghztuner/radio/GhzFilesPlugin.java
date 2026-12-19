@@ -88,14 +88,15 @@ public class GhzFilesPlugin extends Plugin {
         String type = cr.getType(u);
         String path = pathOf(u);
         String src;
+        String alt = null;
+        try { cr.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION); alt = u.toString(); } catch (Exception e) { /* this session only */ }
         if (path != null && new File(path).canRead()) {
             src = path;
             File f = new File(path);
             if (name == null) name = f.getName();
             size = f.length();
         } else {
-            src = u.toString();
-            try { cr.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception e) { /* works for this session only */ }
+            src = u.toString(); alt = null;
             if (size < 0) { try (ParcelFileDescriptor fd = cr.openFileDescriptor(u, "r")) { if (fd != null) size = fd.getStatSize(); } catch (Exception e) { /* unknown */ } }
         }
         if (name == null) name = "Track";
@@ -105,7 +106,7 @@ public class GhzFilesPlugin extends Plugin {
             if (t != null) type = t;
         }
         JSObject o = new JSObject();
-        o.put("u", src); o.put("name", name); o.put("size", size); o.put("type", type == null ? "" : type);
+        o.put("u", src); if (alt != null) o.put("c", alt); o.put("name", name); o.put("size", size); o.put("type", type == null ? "" : type);
         return o;
     }
 
@@ -142,6 +143,17 @@ public class GhzFilesPlugin extends Plugin {
             if (c != null && c.moveToFirst() && !c.isNull(0)) return c.getString(0);
         } catch (Exception e) { /* none */ }
         return null;
+    }
+
+    /** Ask once for permission to read music files where they are (Android 13+: music; older: storage). */
+    @PluginMethod
+    public void ensureRead(PluginCall call) {
+        String perm = android.os.Build.VERSION.SDK_INT >= 33 ? "android.permission.READ_MEDIA_AUDIO" : android.Manifest.permission.READ_EXTERNAL_STORAGE;
+        boolean has = androidx.core.content.ContextCompat.checkSelfPermission(getContext(), perm) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        if (!has) androidx.core.app.ActivityCompat.requestPermissions(getActivity(), new String[] { perm }, 4712);
+        JSObject r = new JSObject();
+        r.put("granted", has);
+        call.resolve(r);
     }
 
     /** Keep a received share or backup zip in Documents/Ghz Tuner (moved there when it can be, otherwise copied). */
