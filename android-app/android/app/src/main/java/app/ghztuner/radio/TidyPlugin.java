@@ -84,7 +84,7 @@ public class TidyPlugin extends Plugin {
                     File to = freeName(dir, f.getName());
                     if (!f.renameTo(to)) { copy(f, to); if (to.length() == f.length()) f.delete(); else { to.delete(); continue; } }
                     scan.add(f.getAbsolutePath()); scan.add(to.getAbsolutePath());
-                    JSObject m = new JSObject(); m.put("name", to.getName()); m.put("from", f.getParent()); m.put("to", sub); moved.put(m);
+                    JSObject m = new JSObject(); m.put("name", to.getName()); m.put("from", f.getParent()); m.put("to", sub); m.put("src", f.getAbsolutePath()); m.put("dst", to.getAbsolutePath()); moved.put(m);
                 }
                 if (!scan.isEmpty()) MediaScannerConnection.scanFile(getContext(), scan.toArray(new String[0]), null, null);
                 JSObject r = new JSObject(); r.put("moved", moved); r.put("looked", found.size());
@@ -114,7 +114,7 @@ public class TidyPlugin extends Plugin {
     }
 
     /** Which Ghz Tuner folder a file belongs in, or null if it isn't one of ours. */
-    private String kindOf(File f) {
+    static String kindOf(File f) {
         try {
             if (f.getName().toLowerCase().endsWith(".json")) {
                 JSONObject j = new JSONObject(readAll(new FileInputStream(f)));
@@ -145,7 +145,7 @@ public class TidyPlugin extends Plugin {
         }
     }
 
-    private static File freeName(File dir, String name) {
+    static File freeName(File dir, String name) {
         File t = new File(dir, name);
         if (!t.exists()) return t;
         int d = name.lastIndexOf('.');
@@ -153,7 +153,7 @@ public class TidyPlugin extends Plugin {
         for (int i = 2; ; i++) { t = new File(dir, base + " (" + i + ")" + ext); if (!t.exists()) return t; }
     }
 
-    private static void copy(File a, File b) throws Exception {
+    static void copy(File a, File b) throws Exception {
         try (InputStream in = new FileInputStream(a); OutputStream out = new FileOutputStream(b)) {
             byte[] buf = new byte[1 << 20]; int n;
             while ((n = in.read(buf)) > 0) out.write(buf, 0, n);

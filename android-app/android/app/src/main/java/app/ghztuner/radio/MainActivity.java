@@ -14,7 +14,10 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(MediaScanPlugin.class);
         registerPlugin(TidyPlugin.class);
+        registerPlugin(GhzFilesPlugin.class);
         super.onCreate(savedInstanceState);
+        // tracks play straight from where they are on the phone (see GhzWebViewClient)
+        if (getBridge() != null) getBridge().setWebViewClient(new GhzWebViewClient(getBridge()));
         EdgeToEdge.enable(this);
         keepPhoneDarkModeOff();
         keepTextSizeFixed();
