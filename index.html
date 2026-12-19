@@ -276,6 +276,7 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
 <!-- v550 (Mike): the beep example stations are gone; a fresh install gets "Demo Station" in the middle of FM with the Starter Lineup = the three intro tracks, played from the app's own splash files (fileId bi:*, nothing stored). Deleting the station or lineup never touches the intros/credits. Basic options shows "Restore Starter Lineup" (win-bstarter) while that lineup is gone. SA intro track = Mike's new Orange Grove (?v550). -->
 <!-- v549 (Mike): adding-tracks card wider, stacked: 'Keep the app open' on top, animation, count below. -->
 <!-- v548 (Mike): while tracks are being read and saved, a card at the bottom shows the file-to-file paper animation (sync-share/sharing.gif) with a count and 'keep the app open'. -->
+<!-- v571 (Mike: backup made but no folder in Files): native app asks Android to index each file it saves to Documents/Ghz Tuner (MediaScan plugin). -->
 <!-- v570 (Mike): Basic options > Backups - Back up now / with tracks / Restore (relinks music files by file name); the native app saves to Documents/Ghz Tuner and keeps an automatic backup there; Sync/Share .zips save there too. -->
 <!-- v570 (Mike, native app lost all stations/lineups mid-save with 'database connection is closing'): track audio saved in the app's private file folder (OPFS) instead of the database, picked files read fully before saving, station + lineup records copied to localStorage and rebuilt from it if the database comes back empty, database reopened after a forced close, clearer 'couldn't read' messages. -->
 <!-- v547: storage log also notes when the app is closed or hidden while track audio is still being saved, and failed track saves. -->
@@ -5750,6 +5751,8 @@ async function folderSave(blob, name, prog) {
       if (p === 0) await FS.writeFile({ path, data, directory: 'DOCUMENTS', recursive: true }); else await FS.appendFile({ path, data, directory: 'DOCUMENTS' });
       prog && prog(Math.min(1, (p + CH) / (blob.size || 1)));
     }
+    /* v571 (Mike: no folder in Files): tell Android about the new file, or the Files app doesn't list it */
+    try { const u = await FS.getUri({ path, directory: 'DOCUMENTS' }), MS = Capacitor.Plugins.MediaScan; if (MS && u && u.uri) await MS.scan({ path: u.uri }); } catch (e) {}
     return nm; };
   try { return await write(name); }
   catch (e) {   // a file left by an earlier install can't be overwritten: save beside it under a new name
