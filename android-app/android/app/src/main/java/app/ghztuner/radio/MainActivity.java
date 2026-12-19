@@ -15,6 +15,14 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         keepPhoneDarkModeOff();
+        keepTextSizeFixed();
+    }
+
+    /** The phone's font size setting must not enlarge the app's text: the radio faces are fixed layouts
+     *  and bigger text pushes their labels and buttons out of place. */
+    private void keepTextSizeFixed() {
+        if (getBridge() == null || getBridge().getWebView() == null) return;
+        getBridge().getWebView().getSettings().setTextZoom(100);
     }
 
     /** Phone dark mode must never grey out the radio faces: turn off every kind of WebView darkening. */
