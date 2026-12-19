@@ -276,6 +276,7 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
 <!-- v550 (Mike): the beep example stations are gone; a fresh install gets "Demo Station" in the middle of FM with the Starter Lineup = the three intro tracks, played from the app's own splash files (fileId bi:*, nothing stored). Deleting the station or lineup never touches the intros/credits. Basic options shows "Restore Starter Lineup" (win-bstarter) while that lineup is gone. SA intro track = Mike's new Orange Grove (?v550). -->
 <!-- v549 (Mike): adding-tracks card wider, stacked: 'Keep the app open' on top, animation, count below. -->
 <!-- v548 (Mike): while tracks are being read and saved, a card at the bottom shows the file-to-file paper animation (sync-share/sharing.gif) with a count and 'keep the app open'. -->
+<!-- v574 (Mike): Backups > Find and move Ghz Tuner files - native Tidy plugin (All files access) finds share/backup files anywhere (Quick Share -> Downloads) and moves them into Documents/Ghz Tuner; runs by itself on open/return once allowed. -->
 <!-- v573 (Mike): sends/broadcasts go in Documents/Ghz Tuner/Sync & Share/{Stations,Lineups,Broadcasts}; native app starting empty offers the automatic backup (one tap). -->
 <!-- v572 (Mike): Documents/Ghz Tuner has folders: Backups, Stations, Lineups, Synced stations. -->
 <!-- v571 (Mike: backup made but no folder in Files): native app asks Android to index each file it saves to Documents/Ghz Tuner (MediaScan plugin). -->
@@ -3027,6 +3028,11 @@ body.win-open { overflow: hidden; }
           <button class="icon-btn" id="bkPick" type="button" hidden>Pick your music files</button>
           <button class="icon-btn" id="bkGo" type="button" hidden>Restart the app</button>
           <small class="msg" id="bkMsg" role="status"></small>
+      </div>
+      <div class="group" id="tdGrp" hidden>
+          <small class="gnote">Quick Share always saves what it receives in Downloads. The app can find Ghz Tuner stations, lineups, broadcasts and backups anywhere on this phone and move them into Documents › Ghz Tuner (Sync &amp; Share or Backups). Android asks you once to allow "All files access" for this. After that it also tidies up by itself whenever you open the app.</small>
+          <button class="icon-btn" id="tdGo" type="button">Find and move Ghz Tuner files</button>
+          <small class="msg" id="tdMsg" role="status"></small>
       </div>
   </div>
 </div>
@@ -5887,6 +5893,28 @@ async function bkRelink(need, files, say) {
       say('Found ' + got + ' of the music files.' + (need.size ? ' ' + need.size + ' still missing: pick more, or restart the app without them.' : ' All tracks have their music. Restart the app to finish.'));
     }));
     go.addEventListener('click', () => location.reload());
+    /* v574 (Mike): Quick Share can't be pointed at our folder, so the app finds its own files anywhere on the phone and moves them in */
+    const T = NATIVE && Capacitor.Plugins.Tidy, tg = $('#tdGrp'), tb = $('#tdGo'), tm = $('#tdMsg');
+    if (T && tg && tb && tm) {
+      tg.hidden = false; let tBusy = false, waiting = false;
+      const tSay = (t, err) => { tm.className = err ? 'msg err' : 'msg'; tm.textContent = t || ''; };
+      const tidy = async quiet => { if (tBusy) return; tBusy = true;
+        try { if (!quiet) tSay('Looking through the phone…');
+          const r = await T.scan(), mv = (r && r.moved) || [];
+          if (mv.length) { window.__dfmLog('moved ' + mv.length + ' Ghz Tuner file(s) into Documents/Ghz Tuner'); tSay('Moved ' + mv.length + (mv.length === 1 ? ' file' : ' files') + ' into Documents › Ghz Tuner: ' + mv.map(m => m.name + ' → ' + m.to.replace('Sync & Share/', 'Sync & Share › ')).join('; ') + '.'); }
+          else if (!quiet) tSay('Nothing to move: every Ghz Tuner file is already in Documents › Ghz Tuner.');
+        } catch (e) { if (!quiet) tSay('Couldn\'t look through the phone (' + ((e && e.message) || e) + ')', true); }
+        tBusy = false; };
+      tb.addEventListener('click', async () => {
+        let ok = false; try { ok = (await T.has()).granted; } catch (e) {}
+        if (ok) return tidy(false);
+        waiting = true; tSay('Turn on "Allow access to manage all files" for Ghz Tuner on the next screen, then come back here.');
+        try { await T.request(); } catch (e) { tSay((e && e.message) || String(e), true); }
+      });
+      const auto = async () => { let ok = false; try { ok = (await T.has()).granted; } catch (e) {} if (ok) tidy(!waiting); else if (waiting) tSay('All files access is still off, so the app can\'t move the files yet.', true); waiting = false; };
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(auto, 800); });
+      setTimeout(auto, 6000);
+    }
     /* v573 (Mike: the app must never just lose everything): if the app starts with no stations or lineups but the automatic
        backup in Documents/Ghz Tuner/Backups has some, open Backups with that backup ready to restore (one tap) */
     if (NATIVE && !window.__dfmFresh) (async () => {
