@@ -254,7 +254,8 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
    everything back exactly as it was and throws the fresh session's data away. */
 (() => {
   const L = localStorage, mine = k => k && k.startsWith('dfm') && !k.startsWith('dfm-fresh') && k !== 'dfm-slog', keys = () => { const a = []; for (let i = 0; i < L.length; i++) { const k = L.key(i); if (mine(k)) a.push(k); } return a; };
-  const dropDb = () => { try { indexedDB.deleteDatabase('dashfm-fresh'); indexedDB.deleteDatabase('dfm-media-fresh'); } catch (e) {} };
+  const dropDb = () => { try { indexedDB.deleteDatabase('dashfm-fresh'); indexedDB.deleteDatabase('dfm-media-fresh'); } catch (e) {}
+    try { navigator.storage.getDirectory().then(r => r.removeEntry('tracks-fresh', { recursive: true })).catch(() => {}); } catch (e) {} };   /* v570 */
   let F = null; try { F = L.getItem('dfm-fresh'); } catch (e) { return; }
   if (F) window.__dfmLog(F === 'go' ? 'fresh-install start begins (your things set aside)' : F === 'on' ? 'fresh-install start ends (your things put back)' : 'fresh-install state ' + F);
   if (F === 'go') {
@@ -275,6 +276,7 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
 <!-- v550 (Mike): the beep example stations are gone; a fresh install gets "Demo Station" in the middle of FM with the Starter Lineup = the three intro tracks, played from the app's own splash files (fileId bi:*, nothing stored). Deleting the station or lineup never touches the intros/credits. Basic options shows "Restore Starter Lineup" (win-bstarter) while that lineup is gone. SA intro track = Mike's new Orange Grove (?v550). -->
 <!-- v549 (Mike): adding-tracks card wider, stacked: 'Keep the app open' on top, animation, count below. -->
 <!-- v548 (Mike): while tracks are being read and saved, a card at the bottom shows the file-to-file paper animation (sync-share/sharing.gif) with a count and 'keep the app open'. -->
+<!-- v570 (Mike, native app lost all stations/lineups mid-save with 'database connection is closing'): track audio saved in the app's private file folder (OPFS) instead of the database, picked files read fully before saving, station + lineup records copied to localStorage and rebuilt from it if the database comes back empty, database reopened after a forced close, clearer 'couldn't read' messages. -->
 <!-- v547: storage log also notes when the app is closed or hidden while track audio is still being saved, and failed track saves. -->
 <!-- v546 (Mike, stations vanished on the installed app too): Debugging keeps a storage log (localStorage dfm-slog, kept through fresh-install starts): what was saved at each start and every delete, so the next loss shows when and how. -->
 <!-- v531 (Mike): storage report wraps inside its box, one line per fact. -->
@@ -3411,20 +3413,55 @@ const idb = (() => {
       r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
     } catch (e) { rej(e); }
   }));
-  const tx = async (name, mode, fn) => { const db = await open(); return new Promise((res, rej) => {
+  /* v570 (Mike, native app lost everything mid-save: 'database connection is closing'): when the browser closes the
+     database by force, forget it so the next save opens it again */
+  const open2 = async () => { const db = await open(); if (!db.__w) { db.__w = 1; db.onclose = () => { if (p) { p = null; window.__dfmLog('database was closed by the phone - reopening'); } }; db.onversionchange = () => { try { db.close(); } catch (e) {} p = null; }; } return db; };
+  const tx1 = async (name, mode, fn) => { const db = await open2(); return new Promise((res, rej) => {
     const t = db.transaction(name, mode); const req = fn(t.objectStore(name));
     t.oncomplete = () => res(req && req.result);
     t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('Saving was cancelled')); }); };
+  const tx = (name, mode, fn) => tx1(name, mode, fn).catch(e => { if (e && e.name === 'InvalidStateError') { p = null; return tx1(name, mode, fn); } throw e; });
+  /* v570: track audio lives in the app's private file folder (not inside the database), so a database the phone throws
+     away can't take the audio with it; older tracks stay readable from the database */
+  const dir = (async () => { try { if (!navigator.storage || !navigator.storage.getDirectory) return null;
+    const r = await navigator.storage.getDirectory(), d = await r.getDirectoryHandle(window.__dfmFresh ? 'tracks-fresh' : 'tracks', { create: true });
+    const h = await d.getFileHandle('.probe', { create: true }); if (!h.createWritable) return null; const w = await h.createWritable(); await w.write('ok'); await w.close(); return d; }
+    catch (e) { window.__dfmLog('track folder not available (' + (e && e.name) + '), using the database'); return null; } })();
+  const fPut = async (id, data, type) => { const d = await dir; if (!d) return false;
+    try { const h = await d.getFileHandle(id, { create: true }), w = await h.createWritable(); await w.write(new Blob([data], { type: type || '' })); await w.close(); return true; }
+    catch (e) { try { await d.removeEntry(id); } catch (e2) {} if (e && e.name === 'QuotaExceededError') throw e; window.__dfmLog('track folder save failed (' + (e && e.name) + '), using the database'); return false; } };
+  const fGet = async id => { const d = await dir; if (!d) return null; try { return await (await d.getFileHandle(id)).getFile(); } catch (e) { return null; } };
+  /* v570: copies of the station + lineup records (no audio) in localStorage; rebuilt from if the database comes back empty */
+  const MK = window.__dfmFresh ? null : { st: 'dfm-mir-st', lu: 'dfm-mir-lu' }, mir = {}, mT = {};
+  const mGet = k => { if (!MK) return {}; if (!mir[k]) { try { mir[k] = JSON.parse(localStorage.getItem(MK[k]) || '{}') || {}; } catch (e) { mir[k] = {}; } } return mir[k]; };
+  const mFlush = k => { clearTimeout(mT[k]); mT[k] = 0; if (!MK || !mir[k]) return; try { localStorage.setItem(MK[k], JSON.stringify(mir[k])); } catch (e) { window.__dfmLogN('backup copy too big for this phone'); } };
+  const mSet = (k, id, v) => { if (!MK) return; const m = mGet(k); if (v) m[id] = JSON.parse(JSON.stringify(v)); else delete m[id]; clearTimeout(mT[k]); mT[k] = setTimeout(() => mFlush(k), 300); };
+  addEventListener('pagehide', () => { mFlush('st'); mFlush('lu'); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { mFlush('st'); mFlush('lu'); } });
+  const allOf = async (k, store) => { const got = (await tx(store, 'readonly', s => s.getAll())) || [], m = mGet(k), ids = Object.keys(m);
+    if (!MK) return got;
+    if (!ids.length) { if (got.length) { got.forEach(r => { m[r.id] = JSON.parse(JSON.stringify(r)); }); mFlush(k); } return got; }   // first start with v570: make the copy
+    const have = new Set(got.map(r => r && r.id)), back = ids.filter(id => !have.has(id)).map(id => m[id]);
+    if (back.length) {   // the database lost records the copy still has (deletes are taken off the copy too): put them back
+      window.__dfmLog('database was missing ' + back.length + (k === 'st' ? ' stations' : ' lineups') + ' - rebuilt from the backup copy');
+      try { await tx(store, 'readwrite', s => { back.forEach(r => s.put(r)); }); } catch (e) { window.__dfmLog('rebuild save failed (' + (e && e.name) + ')'); }
+    }
+    return got.concat(JSON.parse(JSON.stringify(back))); };
   return {
-    all: () => tx('stations', 'readonly', s => s.getAll()),
-    put: st => tx('stations', 'readwrite', s => s.put(st)),
-    del: id => tx('stations', 'readwrite', s => s.delete(id)),
-    getFile: id => tx('files', 'readonly', s => s.get(id)).then(r => r && r.blob),
-    putFile: (id, blob) => tx('files', 'readwrite', s => s.put({ id, blob })),
-    delFile: id => tx('files', 'readwrite', s => s.delete(id)).catch(() => {}),
-    luAll: () => tx('lineups', 'readonly', s => s.getAll()),
-    luPut: lu => tx('lineups', 'readwrite', s => s.put(lu)),
-    luDel: id => tx('lineups', 'readwrite', s => s.delete(id))
+    all: () => allOf('st', 'stations'),
+    put: st => { mSet('st', st.id, st); return tx('stations', 'readwrite', s => s.put(st)); },
+    del: id => { mSet('st', id, null); return tx('stations', 'readwrite', s => s.delete(id)); },
+    getFile: async id => (await fGet(id)) || tx('files', 'readonly', s => s.get(id)).then(r => r && r.blob),
+    putFile: async (id, blob) => {
+      let data; try { data = await blob.arrayBuffer(); }   // read the picked file fully first: a file the phone can't read never reaches storage
+      catch (e) { const er = new Error('the phone wouldn\'t let the app read this file (' + (e && e.name) + ')'); er.name = 'NotReadableError'; throw er; }
+      if (await fPut(id, data, blob.type)) return;
+      return tx('files', 'readwrite', s => s.put({ id, blob: new Blob([data], { type: blob.type || '' }) }));
+    },
+    delFile: id => { dir.then(d => d && d.removeEntry(id)).catch(() => {}); return tx('files', 'readwrite', s => s.delete(id)).catch(() => {}); },
+    luAll: () => allOf('lu', 'lineups'),
+    luPut: lu => { mSet('lu', lu.id, lu); return tx('lineups', 'readwrite', s => s.put(lu)); },
+    luDel: id => { mSet('lu', id, null); return tx('lineups', 'readwrite', s => s.delete(id)); },
+    fileDir: () => dir
   };
 })();
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
@@ -3458,6 +3495,7 @@ async function saveTrackFile(t) {
     showError(e && e.name === 'QuotaExceededError'
       ? 'Your phone ran out of room for saved audio. ' + t.name + ' will play now but won\'t be kept. Free up space or remove a station, then add it again.'
       : 'Couldn\'t save ' + t.name + ' on this device', e);
+    window.__dfmLog('track save failed: ' + t.name + ' (' + (e && (e.name + ': ' + e.message)) + ')');
     addBusy.saved(); return false;
   }
 }
@@ -4897,7 +4935,11 @@ async function readTracks(files, msg = $('#msg')) { msg.className = 'msg'; msg.t
     else out.push({ name: f.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim().slice(0, 200), duration: dur, blob: f });
   }
   msg.className = bad.length ? 'msg err' : 'msg';
-  msg.textContent = bad.length ? `Couldn't read ${bad.join(', ')}. Try an MP3, M4A or OGG copy.` : '';
+  /* v570 (Mike: 'couldn't read x.mp3, try an MP3'): say whether the file wouldn't open or the phone can't play it */
+  const noOpen = [], noPlay = [];
+  for (const n of bad) { const f = files.find(x => x.name === n); let ok = false; try { await f.slice(0, 4096).arrayBuffer(); ok = true; } catch (e) {} (ok ? noPlay : noOpen).push(n); }
+  msg.textContent = !bad.length ? '' : [noOpen.length ? `Couldn't open ${noOpen.join(', ')}. The phone wouldn't let the app read ${noOpen.length > 1 ? 'them' : 'it'}; if ${noOpen.length > 1 ? 'they are' : 'it is'} in the cloud or on a memory card, copy ${noOpen.length > 1 ? 'them' : 'it'} to the phone first.` : '',
+    noPlay.length ? `This phone couldn't play ${noPlay.join(', ')}. The file may be damaged or in an unusual format; re-saving ${noPlay.length > 1 ? 'them' : 'it'} with a converter app usually fixes it.` : ''].filter(Boolean).join(' ');
   addBusy.expect(out.length);
   return out;
 }
@@ -12429,6 +12471,7 @@ try { localStorage.removeItem('dfm.wear'); localStorage.removeItem('dfm.wearData
       const t = db.transaction(have, 'readonly'), o = {}; for (const n of have) { const c = t.objectStore(n).count(); c.onsuccess = () => { o[n] = c.result; }; }
       t.oncomplete = () => { db.close(); res((o.stations || 0) + ' stations, ' + (o.lineups || 0) + ' lineups, ' + (o.files || 0) + ' track files'); }; t.onerror = () => res('count failed'); }; } catch (e) { res('count failed'); } });
   let mb = ''; try { const e = await navigator.storage.estimate(); mb = ', ' + ((e.usage || 0) / 1048576).toFixed(1) + ' MB used'; } catch (e) {}
+  try { const r = await navigator.storage.getDirectory(), d = await r.getDirectoryHandle(window.__dfmFresh ? 'tracks-fresh' : 'tracks'); let n = 0; for await (const k of d.keys()) if (k !== '.probe') n++; mb += ', ' + n + ' in track folder'; } catch (e) {}   /* v570 */
   window.__dfmLog('start' + (window.__dfmFresh ? ' (fresh-install test)' : '') + ': ' + cnt + mb);
   const lg = document.getElementById('stoLog'); if (lg) { let a = []; try { a = JSON.parse(localStorage.getItem('dfm-slog') || '[]'); } catch (e) {} lg.textContent = 'Storage log (newest last):\n' + (a.slice(-25).join('\n') || 'nothing yet'); }
   const cb = document.getElementById('stoCopy'); if (cb) cb.addEventListener('click', () => { let a = []; try { a = JSON.parse(localStorage.getItem('dfm-slog') || '[]'); } catch (e) {} const t = a.join('\n');
