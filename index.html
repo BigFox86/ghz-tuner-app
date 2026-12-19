@@ -2157,6 +2157,7 @@ body.win-open { overflow: hidden; }
 .shw-prog i { display: block; height: 100%; width: 0; background: repeating-linear-gradient(90deg, #000080 0 8px, transparent 8px 10px); }
 .shw-recv { flex: 1; display: flex; flex-direction: column; gap: 10px; min-width: 0; overflow-y: auto; }
 .shw-recv p { margin: 0; line-height: 1.45; }
+.shw-recv .shw-tdm.err { color: #a00000; }
 .shw-recv .crw-b { align-self: flex-start; display: inline-flex; align-items: center; }
 .shw-in { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 :root:is([data-xp], [data-fxp]) .shw-row.sel { background: #316ac5; outline: 0; }
@@ -5959,8 +5960,10 @@ async function bkRelink(need, files, say) {
     /* v574 (Mike): Quick Share can't be pointed at our folder, so the app finds its own files anywhere on the phone and moves them in */
     const T = NATIVE && Capacitor.Plugins.Tidy, tg = $('#tdGrp'), tb = $('#tdGo'), tm = $('#tdMsg');
     if (T && tg && tb && tm) {
-      tg.hidden = false; let tBusy = false, waiting = false;
-      const tSay = (t, err) => { tm.className = err ? 'msg err' : 'msg'; tm.textContent = t || ''; };
+      /* v576 (Mike): the button lives in Sync/Share > Search now (tdGrp stays hidden in Backups and keeps the logic) */
+      let tBusy = false, waiting = false, sink = null;
+      const tSay = (t, err) => { tm.className = err ? 'msg err' : 'msg'; tm.textContent = t || ''; if (sink && sink.isConnected) { sink.classList.toggle('err', !!err); sink.textContent = t || ''; } };
+      window.__tidyTab = el => { sink = el; el.textContent = tm.textContent; el.classList.toggle('err', tm.classList.contains('err')); return () => tb.click(); };
       const tidy = async quiet => { if (tBusy) return; tBusy = true;
         try { if (!quiet) tSay('Looking through the phone…');
           const r = await T.scan(), mv = (r && r.moved) || []; exMoved(mv);
@@ -6084,7 +6087,7 @@ function openShare(startTab, fromFace) {
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const ico = '<svg viewBox="0 0 26 18" aria-hidden="true"><circle cx="7" cy="9" r="3" fill="#fff"/><circle cx="19" cy="4" r="3" fill="#fff"/><circle cx="19" cy="14" r="3" fill="#fff"/><path d="M7 9L19 4M7 9l12 5" stroke="#fff" stroke-width="1.6"/></svg>';
   ov.innerHTML = `<div class="crw" role="dialog" aria-label="Sync/Share"><div class="crw-t">${ico}<b>Sync/Share</b><button type="button" class="crw-b crw-x" aria-label="Close"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg></button></div>
-    <div class="crw-tabs" role="tablist"><button type="button" class="crw-tab" data-t="send">Send</button><button type="button" class="crw-tab" data-t="recv">Receive</button><button type="button" class="crw-tab" data-t="cast">Broadcast</button><button type="button" class="crw-tab" data-t="shr">Shared</button>${fromFace ? '' : '<button type="button" class="crw-tab" data-t="fd">Analog &amp; Digital</button>'}</div>
+    <div class="crw-tabs" role="tablist"><button type="button" class="crw-tab" data-t="send">Send</button><button type="button" class="crw-tab" data-t="recv">Receive</button><button type="button" class="crw-tab" data-t="cast">Broadcast</button><button type="button" class="crw-tab" data-t="shr">Shared</button>${window.__tidyTab ? '<button type="button" class="crw-tab" data-t="srch">Search</button>' : ''}${fromFace ? '' : '<button type="button" class="crw-tab" data-t="fd">Analog &amp; Digital</button>'}</div>
     <div class="crw-main cr2"></div>
     <div class="shw-anim" style="display:none;justify-content:center;align-items:center;padding:8px 0 4px;min-height:64px"><img alt="" style="max-width:90%;height:auto;image-rendering:pixelated"></div><div class="crw-foot shw-foot"><span class="shw-st" aria-live="polite"></span><button type="button" class="crw-b shw-close">Close</button><button type="button" class="crw-b dflt shw-go"></button></div>
     <div class="shw-prog" hidden><i></i></div></div>`;
@@ -6107,7 +6110,7 @@ function openShare(startTab, fromFace) {
   function show(t) {
     tab = t; say(''); prog(null);
     W.querySelectorAll('.crw-tab').forEach(x => { x.classList.toggle('on', x.dataset.t === t); x.setAttribute('aria-selected', String(x.dataset.t === t)); });
-    if (t === 'send') sendTab(); else if (t === 'recv') recvTab(); else if (t === 'cast') castTab(); else if (t === 'fd') fdTab(); else sharedTab();
+    if (t === 'send') sendTab(); else if (t === 'recv') recvTab(); else if (t === 'cast') castTab(); else if (t === 'fd') fdTab(); else if (t === 'srch') srchTab(); else sharedTab();
   }
   W.querySelectorAll('.crw-tab').forEach(x => x.addEventListener('click', () => { if (!openShare.busy) show(x.dataset.t); }));
   // v386 (Mike): Send = a plain copy (station or lineup); Broadcast = a station kept in sync, with its play order
@@ -6150,6 +6153,14 @@ function openShare(startTab, fromFace) {
       const sz = sd.querySelector('.shw-sz'); sizeOf(tracks).then(n => { sz.textContent = mb(n); }).catch(() => { sz.textContent = '?'; });
       setGo('Make share file', async () => { try { const m = await makeFile(x, isSt, false); sendTab(); say(m); } catch (e) { say('Couldn\'t make the share file: ' + ((e && e.message) || e), true); } });
     }
+  }
+  function srchTab() {   // v576 (Mike): find Ghz Tuner files anywhere on the phone (Android app only)
+    main.innerHTML = `<div class="shw-recv"><p>Quick Share always saves what it receives in Downloads. Search finds Ghz Tuner stations, lineups, broadcasts and backups anywhere on this phone and moves them into Documents › Ghz Tuner (Sync &amp; Share or Backups).</p>
+      <p>Android asks you once to allow "All files access" for this. After that the app also tidies up by itself whenever you open it.</p>
+      <button type="button" class="crw-b dflt shw-pick shw-td">Find and move Ghz Tuner files</button><p class="shw-tdm" role="status" aria-live="polite"></p></div>`;
+    setGo('', null);
+    const run = window.__tidyTab(main.querySelector('.shw-tdm'));
+    main.querySelector('.shw-td').addEventListener('click', run);
   }
   function recvTab() {
     main.innerHTML = `<div class="shw-recv"><p>Got a file from someone (by Quick Share, Bluetooth, email or a cloud drive)? Open it here. Its station or lineup and all its music are added to this phone. A new station goes on its band at a free spot, away from your other stations; you can change its frequency later.</p>
