@@ -52,11 +52,16 @@ public class GhzWebViewClient extends BridgeWebViewClient {
         try { return s == null || s.isEmpty() ? def : Long.parseLong(s); } catch (Exception e) { return def; }
     }
 
-    private WebResourceResponse fail(int code, String why) {
+    private WebResourceResponse fail(int code, String why) { return fail(code, why, why); }
+
+    /** The body says what went wrong (the app shows it), e.g. "open failed: EACCES (Permission denied)". */
+    private WebResourceResponse fail(int code, String why, String detail) {
         Map<String, String> h = new HashMap<>();
         h.put("Access-Control-Allow-Origin", "*");
         h.put("Cache-Control", "no-store");
-        return new WebResourceResponse("text/plain", "utf-8", code, why, h, new java.io.ByteArrayInputStream(why.getBytes()));
+        String d = detail == null ? why : detail;
+        android.util.Log.w("GhzFiles", "serve failed " + code + ": " + d);
+        return new WebResourceResponse("text/plain", "utf-8", code, why, h, new java.io.ByteArrayInputStream(d.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
     }
 
     private WebResourceResponse serve(WebResourceRequest req) {
@@ -70,13 +75,29 @@ public class GhzWebViewClient extends BridgeWebViewClient {
             if (type == null) type = "application/octet-stream";
         }
         ParcelFileDescriptor fd;
-        try { fd = open(ctx, src); } catch (Exception e) { return fail(404, "Not Found"); }
+        try { fd = open(ctx, src); }
+        catch (Exception e) {   // the path can't be read (no permission): use the picker's lasting permission instead
+            String alt = url.getQueryParameter("c");
+            try { if (alt == null || alt.isEmpty()) throw e; fd = open(ctx, alt); }
+            catch (Exception e2) { return fail(404, "Not Found", String.valueOf(e.getMessage())); }
+        }
         try {
             long size = fd.getStatSize();
             long off = Math.max(0, num(url.getQueryParameter("o"), 0));
             long len = num(url.getQueryParameter("l"), -1);
             if (size >= 0) { if (off > size) off = size; if (len < 0 || off + len > size) len = size - off; }
-            if (len < 0) { fd.close(); return fail(500, "Unknown size"); }
+            if (len < 0) {   // some providers can't say how big a file is: send it whole (or from the asked byte on), no ranges
+                long from = 0;
+                String rq = null;
+                for (Map.Entry<String, String> e : req.getRequestHeaders().entrySet()) if ("range".equalsIgnoreCase(e.getKey())) rq = e.getValue();
+                if (rq != null && rq.startsWith("bytes=")) { int d = rq.indexOf('-'); if (d > 6) from = num(rq.substring(6, d).trim(), 0); }
+                FileInputStream in = new ParcelFileDescriptor.AutoCloseInputStream(fd);
+                long left = off + from; while (left > 0) { long sk = in.skip(left); if (sk <= 0) break; left -= sk; }
+                Map<String, String> h0 = new HashMap<>();
+                h0.put("Access-Control-Allow-Origin", "*");
+                h0.put("Cache-Control", "no-store");
+                return new WebResourceResponse(type, null, 200, "OK", h0, in);
+            }
             long a = 0, b = len - 1;
             boolean part = false;
             String range = null;
@@ -110,7 +131,7 @@ public class GhzWebViewClient extends BridgeWebViewClient {
             return new WebResourceResponse(type, null, part ? 206 : 200, part ? "Partial Content" : "OK", h, new Bounded(in, count));
         } catch (Exception e) {
             try { fd.close(); } catch (Exception e2) { /* gone */ }
-            return fail(500, "Read failed");
+            return fail(500, "Read failed", String.valueOf(e.getMessage()));
         }
     }
 

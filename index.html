@@ -3514,10 +3514,10 @@ const idb = (() => {
    Documents/Ghz Tuner/Sync & Share). The app only remembers where each one is (localStorage dfm-ex: fileId -> {u path or
    content uri, o offset, l length, s size, t type, n name}); the native side serves https://localhost/_ghz/f with byte ranges. */
 const GF = (() => { try { return (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.Plugins && Capacitor.Plugins.GhzFiles) || null; } catch (e) { return null; } })();
-const exUrl = s => '/_ghz/f?u=' + encodeURIComponent(s.u) + (s.o ? '&o=' + s.o : '') + (s.l != null ? '&l=' + s.l : '') + (s.t ? '&t=' + encodeURIComponent(s.t) : '');
+const exUrl = s => '/_ghz/f?u=' + encodeURIComponent(s.u) + (s.o ? '&o=' + s.o : '') + (s.l != null ? '&l=' + s.l : '') + (s.t ? '&t=' + encodeURIComponent(s.t) : '') + (s.c ? '&c=' + encodeURIComponent(s.c) : '');
 function exFile(s, name) {   // a File-like stand-in: no bytes in memory, reads go to the phone file
   const len = s.l != null ? s.l : Math.max(0, +s.s || 0), f = new File([], name || s.n || 'Track', { type: s.t || '' });
-  const get = (a, b) => fetch(exUrl({ u: s.u, o: (s.o || 0) + a, l: b - a, t: s.t })).then(r => { if (r.ok) return r;
+  const get = (a, b) => fetch(exUrl({ u: s.u, c: s.c, o: (s.o || 0) + a, l: b - a, t: s.t })).then(r => { if (r.ok) return r;
     const e = new Error(r.status === 404 ? 'the file is no longer on this phone (moved, renamed or deleted)' : 'couldn\'t read the file'); e.name = 'NotReadableError'; throw e; });
   const at = (v, d) => v == null ? d : v < 0 ? Math.max(0, len + v) : Math.min(v, len);
   Object.defineProperty(f, 'size', { value: len });
@@ -3526,13 +3526,16 @@ function exFile(s, name) {   // a File-like stand-in: no bytes in memory, reads 
   f.arrayBuffer = () => get(0, len).then(r => r.arrayBuffer());
   f.text = () => get(0, len).then(r => r.text());
   f.stream = () => { const ts = new TransformStream(); get(0, len).then(r => r.body.pipeTo(ts.writable)).catch(e => ts.writable.abort(e).catch(() => {})); return ts.readable; };
-  f.slice = (a, b, t) => { const x = at(a, 0), y = Math.max(x, at(b, len)); return exFile({ u: s.u, o: (s.o || 0) + x, l: y - x, t: t || s.t, n: s.n }, f.name); };
+  f.slice = (a, b, t) => { const x = at(a, 0), y = Math.max(x, at(b, len)); return exFile({ u: s.u, c: s.c, o: (s.o || 0) + x, l: y - x, t: t || s.t, n: s.n }, f.name); };
   return f;
 }
 const exL = { m: null,
   get() { if (!this.m) { try { this.m = JSON.parse(localStorage.getItem('dfm-ex') || '{}') || {}; } catch (e) { this.m = {}; } } return this.m; },
   save() { try { localStorage.setItem('dfm-ex', JSON.stringify(this.m || {})); } catch (e) { window.__dfmLog('could not keep the list of track places'); } } };
-const exKeep = s => { const o = { u: s.u, t: s.t || '' }; if (s.o) o.o = s.o; if (s.l != null) o.l = s.l; if (s.s != null && s.l == null) o.s = s.s; if (s.n) o.n = s.n; return o; };
+const exMagic = u => { const a = String.fromCharCode(...u.slice(0, 4)), h = [...u.slice(0, 4)].map(x => x.toString(16).padStart(2, '0')).join(' ');
+  return a.startsWith('ID3') || (u[0] === 0xff && (u[1] & 0xe0) === 0xe0) ? 'MP3' : String.fromCharCode(...u.slice(4, 8)) === 'ftyp' ? 'M4A/MP4' : a === 'OggS' ? 'OGG' : a === 'RIFF' ? 'WAV' : a === 'fLaC' ? 'FLAC'
+    : h === '30 26 b2 75' ? 'WMA' : a.slice(0, 2) === 'PK' ? 'ZIP (not audio)' : 'unknown (' + h + ')'; };
+const exKeep = s => { const o = { u: s.u, t: s.t || '' }; if (s.c) o.c = s.c; if (s.o) o.o = s.o; if (s.l != null) o.l = s.l; if (s.s != null && s.l == null) o.s = s.s; if (s.n) o.n = s.n; return o; };
 function exMoved(mv) {   // Tidy moved files: follow them
   const m = exL.get(); let n = 0;
   for (const x of mv || []) if (x && x.src && x.dst) for (const id in m) if (m[id].u === x.src) { m[id].u = x.dst; n++; }
@@ -3555,7 +3558,7 @@ if (GF) {
     if (picking) return; picking = true; let r = null;
     try { r = await GF.pick({ mimes: MIME(inp.accept), multiple: !!inp.multiple }); } catch (e) { r = null; }
     picking = false;
-    const files = ((r && r.files) || []).map(x => exFile({ u: x.u, s: x.size, t: x.type || '', n: x.name }, x.name));
+    const files = ((r && r.files) || []).map(x => exFile({ u: x.u, c: x.c || undefined, s: x.size, t: x.type || '', n: x.name }, x.name));
     if (!files.length) { inp.dispatchEvent(new Event('cancel')); return; }
     Object.defineProperty(inp, 'files', { configurable: true, get: () => files });
     inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true }));
@@ -3890,9 +3893,26 @@ function makeDeck(r) {
     if (d === r.deck && r.waitStart) { const s = (performance.now() - r.waitStart) / 1000; if (s > 0.4) diag(`${r.st.name}: stalled ${s.toFixed(1)}s while buffering`); r.waitStart = 0; }
   });
   el.addEventListener('ended', () => { if (d === r.deck && r.playing && !r.xf) nextTrack(r, 'track ended'); });
-  el.addEventListener('error', () => {
+  el.addEventListener('error', async () => {
     if (!d.url) return;
-    const t = allT(r.st)[d.idx];
+    const t = allT(r.st)[d.idx], url = d.url;
+    /* v578 (Mike: many tracks 'couldn't play' in the Android app): for a track read from the phone's files, find out why
+       (file gone, not allowed, or a format this phone can't play), say so, and try once more first */
+    if (!url.startsWith('blob:')) {
+      const nm = t ? t.name : 'a track', er = el.error, s = t && t.blob && t.blob.__src;
+      let st = 0, body = '', head = '';
+      try { const q = await fetch(url, { headers: { Range: 'bytes=0-15' } }); st = q.status; if (q.ok) head = exMagic(new Uint8Array(await q.arrayBuffer())); else body = (await q.text()).slice(0, 200); } catch (e) { body = String(e && e.message || e); }
+      const info = 'error ' + (er ? er.code + ' ' + (er.message || '') : '?') + '; read ' + st + (body ? ' ' + body : '') + (head ? '; file looks like ' + head : '') + (s ? '; ' + s.u + (s.o ? ' at ' + s.o : '') : '');
+      window.__dfmLog('play failed: ' + nm + ' on ' + r.st.name + ' (' + info + ')'); diag('Play failed: ' + nm + ' (' + info + ')');
+      if (d.url !== url) return;
+      if (!d.retry && st >= 200 && st < 300) { d.retry = 1; el.src = url; if (d === r.deck && r.playing) el.play().catch(() => {}); return; }
+      const deny = /EACCES|denied|Permission/i.test(body), gone = /ENOENT|No such file|not found|FileNotFound/i.test(body) && !deny;
+      showError(deny ? 'The app isn\'t allowed to read ' + nm + ' (' + r.st.name + ') where it is on the phone. Turn on "All files access" for Ghz Tuner (Sync/Share › Search shows how) and open the app again.'
+        : gone ? nm + ' (' + r.st.name + ') isn\'t on the phone any more where it was added from. It was moved, renamed or deleted in the Files app.'
+        : st >= 200 && st < 300 ? 'This phone couldn\'t play ' + nm + ' on ' + r.st.name + (head ? ' (a ' + head + ' file)' : '') + '. Try an MP3 or M4A copy of that file.'
+        : 'Couldn\'t read ' + nm + ' on ' + r.st.name + ' from the phone (' + (st || 'no answer') + (body ? ': ' + body : '') + ').');
+      return;
+    }
     showError('Couldn\'t play ' + (t ? t.name : 'a track') + ' on ' + r.st.name + '. Try an MP3 or M4A copy of that file.');
   });
   return d;
@@ -3914,7 +3934,7 @@ function runtime(st) {
 }
 function deckLoad(d, st, idx) {
   if (d.url && d.url.startsWith('blob:')) URL.revokeObjectURL(d.url);
-  const b = allT(st)[idx].blob; d.idx = idx; d.url = b.__url || URL.createObjectURL(b); d.el.src = d.url;   /* v575: phone files play in place */
+  const b = allT(st)[idx].blob; d.idx = idx; d.retry = 0; d.url = b.__url || URL.createObjectURL(b); d.el.src = d.url;   /* v575: phone files play in place */
 }
 function deckClear(d) {
   d.el.pause(); d.el.removeAttribute('src'); try { d.el.load(); } catch (e) {}
@@ -5780,7 +5800,7 @@ async function zipBuild(entries, prog) {   // entries [{ name, blob }] -> one .z
 }
 async function zipRead(file) {
   if (GF && file && file.__src && !file.__src.o) { try { const r = await GF.adopt({ u: file.__src.u, name: file.name });   /* v575 */
-    if (r && r.u && r.u !== file.__src.u) { file.__src.u = r.u; if (r.name) file.__src.n = r.name; window.__dfmLog('kept ' + (r.name || file.name) + ' in Documents/Ghz Tuner/' + (r.to || '')); } } catch (e) {} }
+    if (r && r.u && r.u !== file.__src.u) { file.__src.u = r.u; delete file.__src.c; if (r.name) file.__src.n = r.name; window.__dfmLog('kept ' + (r.name || file.name) + ' in Documents/Ghz Tuner/' + (r.to || '')); } } catch (e) {} }
   const tn = Math.min(file.size, 65557), tail = new DataView(await file.slice(file.size - tn).arrayBuffer()), MX = 0xFFFFFFFF;
   let e = -1; for (let i = tn - 22; i >= 0; i--) if (tail.getUint32(i, true) === 0x06054b50) { e = i; break; }
   if (e < 0) throw new Error('This file isn\'t a share file (not a zip)');
@@ -6077,6 +6097,7 @@ async function bkRelink(need, files, say) {
     /* v575: tell the person when tracks they added were moved or deleted in the phone's files */
     if (GF) (async () => {
       await new Promise(r => { if (window.__dfmReady) r(); else addEventListener('dfm-ready', r, { once: true }); });
+      if (Object.keys(exL.get()).length && GF.ensureRead) { try { await GF.ensureRead(); } catch (e) {} }   /* v578: Android asks once to let the app read music where it is */
       await new Promise(r => setTimeout(r, 4000));
       const m = exL.get(), us = [...new Set(Object.values(m).map(x => x.u))]; if (!us.length) return;
       let r; try { r = await GF.exists({ list: us }); } catch (e) { return; }
