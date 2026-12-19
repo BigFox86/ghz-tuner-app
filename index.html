@@ -276,6 +276,7 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
 <!-- v550 (Mike): the beep example stations are gone; a fresh install gets "Demo Station" in the middle of FM with the Starter Lineup = the three intro tracks, played from the app's own splash files (fileId bi:*, nothing stored). Deleting the station or lineup never touches the intros/credits. Basic options shows "Restore Starter Lineup" (win-bstarter) while that lineup is gone. SA intro track = Mike's new Orange Grove (?v550). -->
 <!-- v549 (Mike): adding-tracks card wider, stacked: 'Keep the app open' on top, animation, count below. -->
 <!-- v548 (Mike): while tracks are being read and saved, a card at the bottom shows the file-to-file paper animation (sync-share/sharing.gif) with a count and 'keep the app open'. -->
+<!-- v573 (Mike): sends/broadcasts go in Documents/Ghz Tuner/Sync & Share/{Stations,Lineups,Broadcasts}; native app starting empty offers the automatic backup (one tap). -->
 <!-- v572 (Mike): Documents/Ghz Tuner has folders: Backups, Stations, Lineups, Synced stations. -->
 <!-- v571 (Mike: backup made but no folder in Files): native app asks Android to index each file it saves to Documents/Ghz Tuner (MediaScan plugin). -->
 <!-- v570 (Mike): Basic options > Backups - Back up now / with tracks / Restore (relinks music files by file name); the native app saves to Documents/Ghz Tuner and keeps an automatic backup there; Sync/Share .zips save there too. -->
@@ -5791,12 +5792,15 @@ function bkRow() {
   const at = bkAt(), t = at ? new Date(at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
   const v = document.getElementById('sv-bbak'); if (v) v.textContent = at ? 'Last backup ' + t : NATIVE ? 'Saved automatically' : 'No backup yet';
   const n = document.getElementById('bkNote'); if (n) n.textContent = NATIVE
-    ? 'The app keeps a small backup of your stations, lineups and settings (no audio) in Documents › Ghz Tuner › Backups, updated by itself after changes. Shared stations, lineups and synced stations go in their own folders beside it. You can see it in the Files app and copy it to your computer or Drive.' + (at ? ' Last saved ' + t + '.' : '')
+    ? 'The app keeps a small backup of your stations, lineups and settings (no audio) in Documents › Ghz Tuner › Backups, updated by itself after changes. Stations, lineups and broadcasts you send from Sync/Share go in Sync & Share beside it. You can see it in the Files app and copy it to your computer or Drive.' + (at ? ' Last saved ' + t + '.' : '')
     : 'Saves a small file with your stations, lineups and settings (no audio) to your Downloads.' + (at ? ' Last backup ' + t + '.' : '');
 }
 /* automatic backup (native app only): 20 s after the last change, when the app goes to the background, and once a minute after each start */
 const bkAuto = (() => { let t = 0, dirty = false, busy = false;
-  const run = async () => { clearTimeout(t); t = 0; if (!NATIVE || busy || window.__bkLock || window.__dfmFresh || !luReady) return; busy = true; dirty = false;
+  const run = async () => { clearTimeout(t); t = 0; if (!NATIVE || busy || window.__bkLock || window.__dfmFresh || !luReady) return;
+    /* v573: an empty app never overwrites the last real automatic backup (it is what a lost app gets restored from) */
+    if (!(stations.concat(idle).filter(x => !x.demo && x.lu !== STARTER_LU).length + lineups.filter(l => l.id !== STARTER_LU).length)) return;
+    busy = true; dirty = false;
     try { await folderSave(await bkBuild(false), BK_AUTO, null, 'Backups'); localStorage.setItem('dfm-bk-at', String(Date.now())); bkRow(); }
     catch (e) { dirty = true; window.__dfmLogN('automatic backup failed'); } busy = false; };
   document.addEventListener('visibilitychange', () => { if (document.hidden && dirty) run(); });
@@ -5883,6 +5887,23 @@ async function bkRelink(need, files, say) {
       say('Found ' + got + ' of the music files.' + (need.size ? ' ' + need.size + ' still missing: pick more, or restart the app without them.' : ' All tracks have their music. Restart the app to finish.'));
     }));
     go.addEventListener('click', () => location.reload());
+    /* v573 (Mike: the app must never just lose everything): if the app starts with no stations or lineups but the automatic
+       backup in Documents/Ghz Tuner/Backups has some, open Backups with that backup ready to restore (one tap) */
+    if (NATIVE && !window.__dfmFresh) (async () => {
+      await new Promise(r => { if (window.__dfmReady) r(); else addEventListener('dfm-ready', r, { once: true }); });
+      await new Promise(r => setTimeout(r, 1500));
+      const mine = stations.concat(idle).filter(x => !x.demo && x.lu !== STARTER_LU).length + lineups.filter(l => l.id !== STARTER_LU).length;
+      if (mine) return;
+      let M = null;
+      try { const f = await Capacitor.Plugins.Filesystem.readFile({ path: BK_DIR + '/Backups/' + BK_AUTO, directory: 'DOCUMENTS', encoding: 'utf8' }); M = JSON.parse(f.data); } catch (e) { return; }
+      if (!M || M.app !== 'ghz-tuner' || M.kind !== 'backup') return;
+      const nS = (M.stations || []).filter(x => x.lu !== STARTER_LU).length, nL = (M.lineups || []).filter(l => l.id !== STARTER_LU).length;
+      if (!nS && !nL) return;
+      window.__dfmLog('started empty - offering the automatic backup from ' + new Date(M.made).toLocaleString());
+      armed = { M, z: null }; res.textContent = 'Restore my stations and lineups';
+      try { openWin('bbak'); } catch (e) {}
+      say('Your stations and lineups are missing, but the automatic backup from ' + new Date(M.made).toLocaleString() + ' has ' + nS + ' stations and ' + nL + ' lineups. Tap "Restore my stations and lineups" to bring them back.');
+    })();
   }
 }
 async function shareImport(file, say, prog) {
@@ -5995,7 +6016,7 @@ function openShare(startTab, fromFace) {
       const blob = await sharePack(isSt ? 'station' : 'lineup', x, k => { prog(k); say('Packing the music… ' + Math.round(k * 100) + '%'); }, sync);
       prog(1); say('Saving ' + mb(blob.size) + '…');
       const name = fileSafe(x.name) + (isSt ? (sync ? ' (Ghz Tuner broadcast)' : ' (Ghz Tuner station)') : ' (Ghz Tuner lineup)') + '.zip';
-      const r = await shareSave(blob, name, isSt ? (sync ? 'Synced stations' : 'Stations') : 'Lineups');
+      const r = await shareSave(blob, name, 'Sync & Share/' + (isSt ? (sync ? 'Broadcasts' : 'Stations') : 'Lineups'));   /* v573 (Mike) */
       if (String(r).startsWith('folder:')) return 'Saved to Documents › Ghz Tuner › ' + r.slice(7) + '. Send it with Quick Share from the Files app; the other phone opens it under Receive.';
       return r === 'declined' ? 'Not saved.' : r === 'shared' ? 'Sent to the share sheet.' : 'Saved ' + name + '. Send it with Quick Share from your Files or Downloads; the other phone opens it under Receive.';
     } catch (e) { diag('Share failed: ' + ((e && e.message) || e)); throw e; }
