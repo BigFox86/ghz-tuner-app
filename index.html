@@ -276,6 +276,7 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
 <!-- v550 (Mike): the beep example stations are gone; a fresh install gets "Demo Station" in the middle of FM with the Starter Lineup = the three intro tracks, played from the app's own splash files (fileId bi:*, nothing stored). Deleting the station or lineup never touches the intros/credits. Basic options shows "Restore Starter Lineup" (win-bstarter) while that lineup is gone. SA intro track = Mike's new Orange Grove (?v550). -->
 <!-- v549 (Mike): adding-tracks card wider, stacked: 'Keep the app open' on top, animation, count below. -->
 <!-- v548 (Mike): while tracks are being read and saved, a card at the bottom shows the file-to-file paper animation (sync-share/sharing.gif) with a count and 'keep the app open'. -->
+<!-- v570 (Mike): Basic options > Backups - Back up now / with tracks / Restore (relinks music files by file name); the native app saves to Documents/Ghz Tuner and keeps an automatic backup there; Sync/Share .zips save there too. -->
 <!-- v570 (Mike, native app lost all stations/lineups mid-save with 'database connection is closing'): track audio saved in the app's private file folder (OPFS) instead of the database, picked files read fully before saving, station + lineup records copied to localStorage and rebuilt from it if the database comes back empty, database reopened after a forced close, clearer 'couldn't read' messages. -->
 <!-- v547: storage log also notes when the app is closed or hidden while track audio is still being saved, and failed track saves. -->
 <!-- v546 (Mike, stations vanished on the installed app too): Debugging keeps a storage log (localStorage dfm-slog, kept through fresh-install starts): what was saved at each start and every delete, so the next loss shows when and how. -->
@@ -2986,6 +2987,7 @@ body.win-open { overflow: hidden; }
       <button class="lt-btn" data-win="brot"><span class="srow-t"><b>Rotate</b><span class="srow-v" id="sv-brot"></span></span></button>
       <button class="lt-btn" data-win="bscan"><span class="srow-t"><b>Scanning/stars</b><span class="srow-v" id="sv-bscan"></span></span></button>
       <button class="lt-btn" data-win="bmenu"><span class="srow-t"><b>Menu Theme Options</b><span class="srow-v" id="sv-bmenu"></span></span></button>
+      <button class="lt-btn" data-win="bbak"><span class="srow-t"><b>Backups</b><span class="srow-v" id="sv-bbak"></span></span></button>
       <button class="lt-btn" data-win="bstarter" id="bStarter" hidden><span class="srow-t"><b>Restore Starter Lineup</b></span></button>
       <button class="lt-btn" data-win="idiag"><span class="srow-t"><b>Debugging</b><span class="srow-v" id="sv-idiag"></span></span></button>
       <small class="gnote">Each button opens that group of settings.</small>
@@ -3003,6 +3005,25 @@ body.win-open { overflow: hidden; }
           <button class="icon-btn" id="starterGo" type="button">Restore the Starter Lineup</button>
           <button class="icon-btn" id="starterOpen" type="button" hidden>Open it in Lineups</button>
           <small class="msg" id="starterMsg" role="status"></small>
+      </div>
+  </div>
+</div>
+<div class="win sub-set" id="win-bbak" data-parent="basic" role="dialog" aria-labelledby="wt-bbak" hidden>
+  <div class="win-h">
+    <button class="win-x back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <h3 id="wt-bbak">Backups</h3>
+    <button class="win-x close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  </div>
+  <div class="win-b">
+      <div class="group">
+          <small class="gnote" id="bkNote"></small>
+          <button class="icon-btn" id="bkNow" type="button">Back up now</button>
+          <button class="icon-btn" id="bkAll" type="button">Back up with tracks</button>
+          <small class="gnote">"Back up with tracks" also packs every track's audio, so it can be a very big file.</small>
+          <button class="icon-btn" id="bkRes" type="button">Restore from a backup</button>
+          <button class="icon-btn" id="bkPick" type="button" hidden>Pick your music files</button>
+          <button class="icon-btn" id="bkGo" type="button" hidden>Restart the app</button>
+          <small class="msg" id="bkMsg" role="status"></small>
       </div>
   </div>
 </div>
@@ -3478,6 +3499,7 @@ const meta = st => ({ id: st.id, name: st.name, lu: st.lu || null, band: bandOf(
     segAdj: a.segAdj || null, tracks: a.tracks.map(trackMeta) })) });
 const trackMeta = t => ({ name: t.name, duration: t.duration, fileId: t.fileId, measured: !!t.measured, stars: tStars(t), grp: t.grp || null });
 function persist(st) {
+  if (window.__bkLock) return Promise.resolve();   /* v570: restoring a backup */
   schedVer++;
   if (st.sync) syncStamp(st);
   if (st.demo) return Promise.resolve();
@@ -5006,7 +5028,7 @@ function luCopy(from, to) {
   to.tracks = from.tracks.map(luClone); to.shuffle = !!from.shuffle;
   to.grpStars = JSON.parse(JSON.stringify(from.grpStars || {})); to._plan = null;
 }
-function luPut(lu) { lu.made = lu.made || Date.now(); idb.luPut(luMeta(lu)).catch(e => showError('Couldn\'t save the lineup ' + lu.name, e)); }
+function luPut(lu) { if (window.__bkLock) return; lu.made = lu.made || Date.now(); idb.luPut(luMeta(lu)).catch(e => showError('Couldn\'t save the lineup ' + lu.name, e)); }
 function luUses(id) {   // every station list showing this lineup
   const out = [];
   for (const s of stations.concat(idle)) if (!s.demo) listsOf(s).forEach((l, li) => { if (l.lu === id) out.push({ st: s, l, li, main: l === s }); });
@@ -5697,6 +5719,7 @@ async function sharePack(kind, item, prog, sync) {
 }
 const dlCap = () => dlCap.p || (dlCap.p = (async () => { try { return window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) { return null; } })());
 async function shareSave(blob, filename) {
+  if (NATIVE) return 'folder:' + await folderSave(blob, filename);   /* v570: native app - Documents/Ghz Tuner */
   const dl = await dlCap();
   if (dl) {
     try { await dl.save({ filename, data: blob }); return 'saved'; }
@@ -5706,11 +5729,157 @@ async function shareSave(blob, filename) {
       if (c === 'host_unavailable') throw new Error('This app can\'t save files. Open the radio in a phone browser (Chrome) to make share files');
       if (c === 'rate_limited') throw new Error('A save is already waiting for you. Finish that one first'); }
   }
-  const f = new File([blob], filename, { type: 'application/zip' });
+  const f = new File([blob], filename, { type: blob.type || 'application/zip' });
   try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: filename }); return 'shared'; } }
   catch (e) { if (e && e.name === 'AbortError') return 'declined'; }
   const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(u), 120000); return 'saved';
+}
+/* v570 (Mike): Backups. The native app writes them to Documents/Ghz Tuner (seen in the Files app, kept after an uninstall)
+   and keeps a small automatic one there; the web version downloads them. Restoring a backup without audio asks for the
+   music files and matches them to the tracks by file name. */
+const NATIVE = (() => { try { return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.Plugins && Capacitor.Plugins.Filesystem); } catch (e) { return false; } })();
+const BK_DIR = 'Ghz Tuner', BK_AUTO = 'Ghz Tuner backup.json';
+const b64 = u => { let x = ''; for (let i = 0; i < u.length; i += 32768) x += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(x); };
+async function folderSave(blob, name, prog) {
+  const FS = Capacitor.Plugins.Filesystem;
+  try { const p = await FS.checkPermissions(); if (p && p.publicStorage && p.publicStorage !== 'granted') await FS.requestPermissions(); } catch (e) {}
+  const write = async nm => { const path = BK_DIR + '/' + nm, CH = 3 * 1024 * 1024;   // a multiple of 3, so every piece is whole base64
+    for (let p = 0; p < Math.max(blob.size, 1); p += CH) {
+      const data = b64(new Uint8Array(await blob.slice(p, p + CH).arrayBuffer()));
+      if (p === 0) await FS.writeFile({ path, data, directory: 'DOCUMENTS', recursive: true }); else await FS.appendFile({ path, data, directory: 'DOCUMENTS' });
+      prog && prog(Math.min(1, (p + CH) / (blob.size || 1)));
+    }
+    return nm; };
+  try { return await write(name); }
+  catch (e) {   // a file left by an earlier install can't be overwritten: save beside it under a new name
+    const d = name.lastIndexOf('.'), alt = name.slice(0, d) + ' ' + new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-') + name.slice(d);
+    try { return await write(alt); } catch (e2) { throw new Error('Couldn\'t save to Documents › Ghz Tuner (' + ((e2 && e2.message) || e2) + ')'); } }
+}
+const bkSkip = k => !k || !k.startsWith('dfm') || k === 'dfm-slog' || k.startsWith('dfm-fresh') || k.startsWith('dfm-mir-') || k === 'dfm-born' || k === 'dfm-starts' || k === 'dfm-bk-at';
+function bkData() {
+  const ls = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!bkSkip(k)) ls[k] = localStorage.getItem(k); }
+  return { app: 'ghz-tuner', kind: 'backup', v: 1, made: Date.now(), ls, stations: stations.concat(idle).filter(x => !x.demo).map(meta), lineups: lineups.map(luMeta) };
+}
+async function bkBuild(withTracks, prog) {
+  const M = bkData(), head = () => new Blob([JSON.stringify(M)], { type: 'application/json' });
+  if (!withTracks) return head();
+  const ent = [], files = {}, seen = new Set(), all = []; let n = 0;
+  for (const x of stations.concat(idle)) if (!x.demo) all.push(...allT(x));
+  for (const l of lineups) all.push(...l.tracks);
+  for (const t of all) {
+    if (!t.fileId || seen.has(t.fileId) || String(t.fileId).startsWith('bi:')) continue; seen.add(t.fileId);
+    const b = await trkBlob(t); if (!b) continue;
+    const path = 'audio/' + String(++n).padStart(4, '0') + ' ' + fileSafe(t.name) + '.' + (AUD_EXT[(b.type || '').split(';')[0]] || 'audio');
+    files[t.fileId] = { path, type: b.type || '' }; ent.push({ name: path, blob: b });
+  }
+  M.files = files;
+  const z = await zipBuild([{ name: 'ghz-backup.json', blob: head() }, ...ent], prog);
+  return new Blob([z], { type: 'application/zip' });
+}
+const bkStamp = () => new Date().toISOString().slice(0, 10);
+async function bkSave(blob, name, prog) {
+  if (NATIVE) return 'Saved to Documents › Ghz Tuner › ' + await folderSave(blob, name, prog) + '.';
+  const r = await shareSave(blob, name); return r === 'declined' ? 'Not saved.' : r === 'shared' ? 'Sent to the share sheet.' : 'Saved ' + name + ' to your Downloads.';
+}
+const bkAt = () => { try { return +localStorage.getItem('dfm-bk-at') || 0; } catch (e) { return 0; } };
+function bkRow() {
+  const at = bkAt(), t = at ? new Date(at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+  const v = document.getElementById('sv-bbak'); if (v) v.textContent = at ? 'Last backup ' + t : NATIVE ? 'Saved automatically' : 'No backup yet';
+  const n = document.getElementById('bkNote'); if (n) n.textContent = NATIVE
+    ? 'The app keeps a small backup of your stations, lineups and settings (no audio) in Documents › Ghz Tuner, updated by itself after changes. You can see it in the Files app and copy it to your computer or Drive.' + (at ? ' Last saved ' + t + '.' : '')
+    : 'Saves a small file with your stations, lineups and settings (no audio) to your Downloads.' + (at ? ' Last backup ' + t + '.' : '');
+}
+/* automatic backup (native app only): 20 s after the last change, when the app goes to the background, and once a minute after each start */
+const bkAuto = (() => { let t = 0, dirty = false, busy = false;
+  const run = async () => { clearTimeout(t); t = 0; if (!NATIVE || busy || window.__bkLock || window.__dfmFresh || !luReady) return; busy = true; dirty = false;
+    try { await folderSave(await bkBuild(false), BK_AUTO); localStorage.setItem('dfm-bk-at', String(Date.now())); bkRow(); }
+    catch (e) { dirty = true; window.__dfmLogN('automatic backup failed'); } busy = false; };
+  document.addEventListener('visibilitychange', () => { if (document.hidden && dirty) run(); });
+  setTimeout(() => { dirty = true; run(); }, 60000);
+  return () => { if (!NATIVE || window.__bkLock) return; dirty = true; clearTimeout(t); t = setTimeout(run, 20000); };
+})();
+for (const k of ['put', 'del', 'luPut', 'luDel']) { const f = idb[k]; idb[k] = (...a) => { bkAuto(); return f(...a); }; }
+async function bkRead(file) {
+  let M, z = null;
+  if (/\.zip$/i.test(file.name) || /zip/.test(file.type || '')) {
+    z = await zipRead(file); const j = await z.get('ghz-backup.json', 'application/json');
+    if (!j) throw new Error('This zip isn\'t a Ghz Tuner backup'); M = JSON.parse(await j.text());
+  } else { try { M = JSON.parse(await file.text()); } catch (e) { throw new Error('This file isn\'t a Ghz Tuner backup'); } }
+  if (!M || M.app !== 'ghz-tuner' || M.kind !== 'backup') throw new Error('This file isn\'t a Ghz Tuner backup');
+  if (M.v > 1) throw new Error('This backup was made by a newer version of the app');
+  return { M, z };
+}
+async function bkMissing(M) {
+  const need = new Map(), add = t => { if (t && t.fileId && !String(t.fileId).startsWith('bi:') && !need.has(t.fileId)) need.set(t.fileId, { name: t.name, duration: +t.duration || 0 }); };
+  for (const x of M.stations || []) { (x.tracks || []).forEach(add); (x.alts || []).forEach(a => (a.tracks || []).forEach(add)); }
+  for (const l of M.lineups || []) (l.tracks || []).forEach(add);
+  for (const id of [...need.keys()]) { let b = null; try { b = await idb.getFile(id); } catch (e) {} if (b) need.delete(id); }
+  return need;
+}
+async function bkRestore(M, z, say) {
+  window.__bkLock = 1;
+  const ids = Object.keys(M.files || {}); let i = 0;
+  for (const id of ids) { say('Unpacking track ' + (++i) + ' of ' + ids.length + '…'); const f = M.files[id], b = z && await z.get(f.path, f.type); if (b) await idb.putFile(id, b); }
+  say('Putting your stations and lineups back…');
+  for (const x of stations.concat(idle)) if (!x.demo) await idb.del(x.id).catch(() => {});
+  for (const l of lineups) await idb.luDel(l.id).catch(() => {});
+  for (const x of M.stations || []) await idb.put(x);
+  for (const l of M.lineups || []) await idb.luPut(l);
+  for (const k of Object.keys(M.ls || {})) if (!bkSkip(k)) { try { localStorage.setItem(k, M.ls[k]); } catch (e) {} }
+  window.__dfmLog('restored a backup from ' + new Date(M.made).toLocaleString() + ': ' + (M.stations || []).length + ' stations, ' + (M.lineups || []).length + ' lineups');
+  return bkMissing(M);
+}
+async function bkRelink(need, files, say) {
+  const norm = n => String(n).toLowerCase().replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+  const byName = new Map(); for (const [id, t] of need) { const k = norm(t.name); if (!byName.has(k)) byName.set(k, []); byName.get(k).push(id); }
+  let got = 0, i = 0;
+  for (const f of files) {
+    say('Matching ' + (++i) + ' of ' + files.length + '…');
+    const ids = byName.get(norm(f.name)); if (!ids || !ids.length) continue;
+    let id = ids[0];
+    if (ids.length > 1) { const d = await getDuration(f); if (d) id = ids.reduce((a, b) => Math.abs(need.get(b).duration - d) < Math.abs(need.get(a).duration - d) ? b : a); }
+    try { await idb.putFile(id, f); } catch (e) { continue; }
+    ids.splice(ids.indexOf(id), 1); need.delete(id); got++;
+  }
+  return got;
+}
+{ const m = $('#bkMsg'), now = $('#bkNow'), all = $('#bkAll'), res = $('#bkRes'), pick = $('#bkPick'), go = $('#bkGo');
+  const say = (t, err) => { m.className = err ? 'msg err' : 'msg'; m.textContent = t || ''; };
+  const pickFile = (accept, multi) => new Promise(r => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.multiple = !!multi; i.hidden = true; document.body.appendChild(i);
+    i.addEventListener('change', () => { const f = [...i.files]; i.remove(); r(f); }, { once: true }); i.click(); });
+  let busy = false, armed = null, need = null;
+  const job = async (btn, fn) => { if (busy) return; busy = true; btn.disabled = true; try { await fn(); } catch (e) { say((e && e.message) || String(e), true); } busy = false; btn.disabled = false; };
+  if (m && now && all && res && pick && go) {
+    bkRow();
+    now.addEventListener('click', () => job(now, async () => { say('Saving…');
+      const r = await bkSave(await bkBuild(false), NATIVE ? BK_AUTO : 'Ghz Tuner backup ' + bkStamp() + '.json');
+      if (!/^Not/.test(r)) { localStorage.setItem('dfm-bk-at', String(Date.now())); bkRow(); } say(r); }));
+    all.addEventListener('click', () => job(all, async () => { say('Packing your tracks…');
+      const b = await bkBuild(true, f => say('Packing your tracks… ' + Math.round(f * 100) + '%'));
+      say('Saving ' + (b.size / 1048576).toFixed(0) + ' MB…');
+      const r = await bkSave(b, 'Ghz Tuner backup with tracks ' + bkStamp() + '.zip', f => say('Saving… ' + Math.round(f * 100) + '%'));
+      if (!/^Not/.test(r)) { localStorage.setItem('dfm-bk-at', String(Date.now())); bkRow(); } say(r); }));
+    res.addEventListener('click', () => job(res, async () => {
+      if (armed) { const { M, z } = armed; armed = null; res.textContent = 'Restore from a backup';
+        need = await bkRestore(M, z, say); res.hidden = true; now.hidden = all.hidden = true; go.hidden = false;
+        if (!need.size) { say('Restored. Restarting the app…'); setTimeout(() => location.reload(), 1200); return; }
+        pick.hidden = false;
+        say('Restored. ' + need.size + (need.size === 1 ? ' track needs its' : ' tracks need their') + ' music file. Tap "Pick your music files" and choose them (you can pick many at once): they are matched by file name. Then restart the app.');
+        return; }
+      const f = (await pickFile('.json,.zip,application/json,application/zip'))[0]; if (!f) return;
+      say('Reading the backup…'); const B = await bkRead(f), M = B.M;
+      const nT = Object.keys(M.files || {}).length;
+      armed = B; res.textContent = 'Replace everything with this backup';
+      say('Backup from ' + new Date(M.made).toLocaleString() + ': ' + (M.stations || []).length + ' stations, ' + (M.lineups || []).length + ' lineups' + (nT ? ', ' + nT + ' tracks of audio' : ', no audio') + '. Tap "Replace everything with this backup" to swap what is on this phone for it.');
+    }));
+    pick.addEventListener('click', () => job(pick, async () => {
+      const fs = await pickFile('audio/*', true); if (!fs.length) return;
+      const got = await bkRelink(need, fs, say);
+      say('Found ' + got + ' of the music files.' + (need.size ? ' ' + need.size + ' still missing: pick more, or restart the app without them.' : ' All tracks have their music. Restart the app to finish.'));
+    }));
+    go.addEventListener('click', () => location.reload());
+  }
 }
 async function shareImport(file, say, prog) {
   const z = await zipRead(file), mj = await z.get('ghz-share.json', 'application/json');
@@ -5823,6 +5992,7 @@ function openShare(startTab, fromFace) {
       prog(1); say('Saving ' + mb(blob.size) + '…');
       const name = fileSafe(x.name) + (isSt ? (sync ? ' (Ghz Tuner broadcast)' : ' (Ghz Tuner station)') : ' (Ghz Tuner lineup)') + '.zip';
       const r = await shareSave(blob, name);
+      if (String(r).startsWith('folder:')) return 'Saved to Documents › Ghz Tuner › ' + r.slice(7) + '. Send it with Quick Share from the Files app; the other phone opens it under Receive.';
       return r === 'declined' ? 'Not saved.' : r === 'shared' ? 'Sent to the share sheet.' : 'Saved ' + name + '. Send it with Quick Share from your Files or Downloads; the other phone opens it under Receive.';
     } catch (e) { diag('Share failed: ' + ((e && e.message) || e)); throw e; }
     finally { busy(false); prog(null); }
