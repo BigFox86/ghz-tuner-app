@@ -1,0 +1,226 @@
+package app.ghztuner.radio;
+
+import android.app.Activity;
+import android.content.ContentResolver;
+import android.content.ContentUris;
+import android.content.Context;
+import android.content.Intent;
+import android.database.Cursor;
+import android.media.MediaScannerConnection;
+import android.net.Uri;
+import android.os.Environment;
+import android.os.ParcelFileDescriptor;
+import android.provider.DocumentsContract;
+import android.provider.MediaStore;
+import android.provider.OpenableColumns;
+import android.webkit.MimeTypeMap;
+import androidx.activity.result.ActivityResult;
+import com.getcapacitor.JSArray;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import org.json.JSONArray;
+
+/**
+ * Tracks and share files stay where they are on the phone: pick() hands back where each picked file
+ * lives (a real path when the app can read it there, otherwise a lasting content:// permission),
+ * adopt() puts a received zip into Documents/Ghz Tuner/Sync & Share (or Backups) so it is kept with
+ * the rest, and exists() tells which remembered files are gone.
+ */
+@CapacitorPlugin(name = "GhzFiles")
+public class GhzFilesPlugin extends Plugin {
+
+    static File home() {
+        return new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "Ghz Tuner");
+    }
+
+    @PluginMethod
+    public void pick(PluginCall call) {
+        JSArray mimes = call.getArray("mimes");
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        try {
+            if (mimes != null && mimes.length() > 0) {
+                String[] m = new String[mimes.length()];
+                for (int k = 0; k < m.length; k++) m[k] = mimes.getString(k);
+                if (m.length == 1) i.setType(m[0]); else i.putExtra(Intent.EXTRA_MIME_TYPES, m);
+            }
+        } catch (Exception e) { /* any type */ }
+        i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, call.getBoolean("multiple", false));
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        startActivityForResult(call, i, "picked");
+    }
+
+    @ActivityCallback
+    private void picked(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        JSArray out = new JSArray();
+        Intent data = result.getData();
+        if (result.getResultCode() == Activity.RESULT_OK && data != null) {
+            java.util.List<Uri> uris = new java.util.ArrayList<>();
+            if (data.getClipData() != null) for (int k = 0; k < data.getClipData().getItemCount(); k++) uris.add(data.getClipData().getItemAt(k).getUri());
+            else if (data.getData() != null) uris.add(data.getData());
+            for (Uri u : uris) { JSObject o = describe(u); if (o != null) out.put(o); }
+        }
+        JSObject r = new JSObject();
+        r.put("files", out);
+        call.resolve(r);
+    }
+
+    private JSObject describe(Uri u) {
+        Context ctx = getContext();
+        ContentResolver cr = ctx.getContentResolver();
+        String name = null; long size = -1;
+        try (Cursor c = cr.query(u, new String[] { OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE }, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                if (!c.isNull(0)) name = c.getString(0);
+                if (!c.isNull(1)) size = c.getLong(1);
+            }
+        } catch (Exception e) { /* keep going */ }
+        String type = cr.getType(u);
+        String path = pathOf(u);
+        String src;
+        if (path != null && new File(path).canRead()) {
+            src = path;
+            File f = new File(path);
+            if (name == null) name = f.getName();
+            size = f.length();
+        } else {
+            src = u.toString();
+            try { cr.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception e) { /* works for this session only */ }
+            if (size < 0) { try (ParcelFileDescriptor fd = cr.openFileDescriptor(u, "r")) { if (fd != null) size = fd.getStatSize(); } catch (Exception e) { /* unknown */ } }
+        }
+        if (name == null) name = "Track";
+        if (type == null || type.equals("application/octet-stream")) {
+            int d = name.lastIndexOf('.');
+            String t = d > 0 ? MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substring(d + 1).toLowerCase()) : null;
+            if (t != null) type = t;
+        }
+        JSObject o = new JSObject();
+        o.put("u", src); o.put("name", name); o.put("size", size); o.put("type", type == null ? "" : type);
+        return o;
+    }
+
+    /** The real path behind a picker uri, when there is one. */
+    private String pathOf(Uri u) {
+        try {
+            if ("file".equals(u.getScheme())) return u.getPath();
+            if (!DocumentsContract.isDocumentUri(getContext(), u)) return null;
+            String id = DocumentsContract.getDocumentId(u), auth = u.getAuthority();
+            if ("com.android.externalstorage.documents".equals(auth)) {
+                int c = id.indexOf(':'); if (c < 0) return null;
+                String vol = id.substring(0, c), rest = id.substring(c + 1);
+                if ("primary".equalsIgnoreCase(vol)) return new File(Environment.getExternalStorageDirectory(), rest).getAbsolutePath();
+                return "/storage/" + vol + "/" + rest;
+            }
+            if ("com.android.providers.downloads.documents".equals(auth)) {
+                if (id.startsWith("raw:")) return id.substring(4);
+                if (id.startsWith("msf:")) return dataOf(ContentUris.withAppendedId(MediaStore.Files.getContentUri("external"), Long.parseLong(id.substring(4))));
+                return null;
+            }
+            if ("com.android.providers.media.documents".equals(auth)) {
+                String[] p = id.split(":");
+                if (p.length < 2) return null;
+                Uri base = "audio".equals(p[0]) ? MediaStore.Audio.Media.EXTERNAL_CONTENT_URI : MediaStore.Files.getContentUri("external");
+                return dataOf(ContentUris.withAppendedId(base, Long.parseLong(p[1])));
+            }
+        } catch (Exception e) { /* fall back to the uri */ }
+        return null;
+    }
+
+    @SuppressWarnings("deprecation")
+    private String dataOf(Uri u) {
+        try (Cursor c = getContext().getContentResolver().query(u, new String[] { MediaStore.MediaColumns.DATA }, null, null, null)) {
+            if (c != null && c.moveToFirst() && !c.isNull(0)) return c.getString(0);
+        } catch (Exception e) { /* none */ }
+        return null;
+    }
+
+    /** Keep a received share or backup zip in Documents/Ghz Tuner (moved there when it can be, otherwise copied). */
+    @PluginMethod
+    public void adopt(PluginCall call) {
+        String src = call.getString("u");
+        if (src == null) { call.reject("no file"); return; }
+        new Thread(() -> {
+            try {
+                File home = home();
+                String homeP = home.getCanonicalPath() + File.separator;
+                boolean isPath = !src.startsWith("content:");
+                File f = isPath ? new File(src.startsWith("file:") ? Uri.parse(src).getPath() : src) : null;
+                if (f != null && f.getCanonicalPath().startsWith(homeP)) { call.resolve(same(src, f.length())); return; }
+                File tmp = null;
+                String name = call.getString("name", f != null ? f.getName() : "Ghz Tuner share.zip");
+                String sub;
+                if (f != null && f.canRead()) sub = TidyPlugin.kindOf(f);
+                else {   // read it once into the folder, then sort it
+                    File dir = new File(home, "Sync & Share");
+                    if (!dir.isDirectory() && !dir.mkdirs()) { call.resolve(same(src, -1)); return; }
+                    tmp = TidyPlugin.freeName(dir, name);
+                    try (ParcelFileDescriptor fd = GhzWebViewClient.open(getContext(), src);
+                         InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(fd); OutputStream out = new FileOutputStream(tmp)) {
+                        byte[] buf = new byte[1 << 20]; int n;
+                        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    }
+                    sub = TidyPlugin.kindOf(tmp);
+                }
+                if (sub == null) {
+                    if (tmp != null) tmp.delete();
+                    call.resolve(same(src, f != null ? f.length() : -1)); return;
+                }
+                File dir = new File(home, sub);
+                if (!dir.isDirectory() && !dir.mkdirs()) { call.resolve(same(src, -1)); return; }
+                File to = TidyPlugin.freeName(dir, (f != null ? f : tmp).getName());
+                File from = f != null && f.canRead() ? f : tmp;
+                if (!from.renameTo(to)) {
+                    TidyPlugin.copy(from, to);
+                    if (to.length() != from.length()) { to.delete(); call.resolve(same(src, from.length())); return; }
+                    from.delete();   // if the phone won't let us, the original stays and the copy is used
+                }
+                MediaScannerConnection.scanFile(getContext(), new String[] { to.getAbsolutePath(), from.getAbsolutePath() }, null, null);
+                JSObject r = new JSObject();
+                r.put("u", to.getAbsolutePath()); r.put("size", to.length()); r.put("name", to.getName()); r.put("to", sub); r.put("moved", true);
+                call.resolve(r);
+            } catch (Exception e) {
+                call.resolve(same(src, -1));
+            }
+        }).start();
+    }
+
+    private static JSObject same(String src, long size) {
+        JSObject r = new JSObject();
+        r.put("u", src); r.put("size", size); r.put("moved", false);
+        return r;
+    }
+
+    /** Which of these remembered files can no longer be opened. */
+    @PluginMethod
+    public void exists(PluginCall call) {
+        JSArray list = call.getArray("list");
+        new Thread(() -> {
+            JSArray gone = new JSArray();
+            try {
+                JSONArray a = list == null ? new JSONArray() : list;
+                for (int k = 0; k < a.length(); k++) {
+                    String s = a.getString(k);
+                    boolean ok;
+                    if (s.startsWith("content:")) {
+                        try (ParcelFileDescriptor fd = getContext().getContentResolver().openFileDescriptor(Uri.parse(s), "r")) { ok = fd != null; }
+                        catch (Exception e) { ok = false; }
+                    } else ok = new File(s.startsWith("file:") ? Uri.parse(s).getPath() : s).isFile();
+                    if (!ok) gone.put(s);
+                }
+            } catch (Exception e) { /* report what we have */ }
+            JSObject r = new JSObject();
+            r.put("missing", gone);
+            call.resolve(r);
+        }).start();
+    }
+}
