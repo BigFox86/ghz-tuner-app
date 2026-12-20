@@ -133,6 +133,7 @@
 <!-- v588 (Mike): bottom face tabs touch the radio face's bottom edge (gap 0), portrait and landscape, both faces. -->
 <!-- v587 (Mike): face tabs on the bottom edge sit just under the radio face (same gap on Analog and Digital), not at the bottom of the screen; never lower than the screen bottom. -->
 <!-- v559 (Mike): face tabs (#ftabs) sit on the radio's first screen and scroll with the page instead of staying fixed over the settings. -->
+<!-- v600 (Mike): portrait Visualizer page keeps v556's taller window (names row one row lower), without the Analog/Digital buttons. -->
 <!-- v599 (Mike): face tab options moved to a new desktop title-bar tab "Radio Tabs" (both tabs, both faces); Visualizer page Analog/Digital buttons and the Sharing window's Analog & Digital tab removed; Sync/Share renamed Sharing (title-bar tab, window, face tab, help text; the Documents folder keeps its name); app-name tab set tighter. -->
 <!-- v556 (Mike): Visualizer + Sync/Share tabs on the Analog and Digital faces (on/off + screen edge per face, owned by one desktop player at a time); face visualizer opens full screen with a tiny lit face as its corner button; Visualizer page Analog/Digital buttons (portrait: extra row), Sync/Share window Analog & Digital tab. -->
 <!-- v391 (Mike): Shared tab has a people dropdown (st.sync.with names, Not named, Everyone) above the list; picking one lists the stations shared with them (openShare.who). -->
@@ -2576,6 +2577,10 @@ body.win-open { overflow: hidden; }
 .dvf.on i { background: #2fe03a; box-shadow: 0 0 3px #39ff5a, inset -1px -1px 0 rgba(0,0,0,.25); }
 .dvis-bar .key.dvf { text-transform: none; letter-spacing: 0; }
 .dvf.on { font-weight: 700 !important; }
+@media (max-width: 600px) {   /* v600 (Mike): portrait Visualizer page keeps the taller window from v556 - the names row sits one row lower, beside the corner buttons */
+  :root[data-skin="w98"][data-dview="vis"] .du { padding-bottom: calc(92px + 40px + var(--dvc)); }
+  .dvis-bar { height: 90px; display: grid; grid-template-columns: 34px minmax(0, 1fr) 34px; grid-template-rows: 40px 50px; column-gap: 6px; row-gap: 0; align-items: center; }
+  .dvis-bar #dvisPrev { grid-row: 2; grid-column: 1; } .dvis-bar .dvis-name { grid-row: 2; grid-column: 2; } .dvis-bar #dvisNext { grid-row: 2; grid-column: 3; }
 }
 #ftabs { position: absolute; top: 0; left: 0; right: 0; height: 100vh; height: 100dvh; z-index: 30; pointer-events: none; }   /* v559 (Mike): on the first screen with the radio, so the tabs scroll away with it when the settings are scrolled to */
 #ftabs[hidden] { display: none; }
