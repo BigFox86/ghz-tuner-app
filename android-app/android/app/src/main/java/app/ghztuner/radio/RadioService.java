@@ -163,8 +163,11 @@ public class RadioService extends Service {
         int layout = !big ? R.layout.notif_small : "desktop".equals(s.face) ? R.layout.notif_big_desktop : "digital".equals(s.face) ? R.layout.notif_big_digital : R.layout.notif_big_analog;
         RemoteViews v = new RemoteViews(c.getPackageName(), layout);
         int h = Math.round((big ? 128 : 48) * d);
-        float k = Math.min(1f, 1000f / w);
-        v.setImageViewBitmap(R.id.r_img, big ? RadioArt.big(s, Math.round(w * k), Math.round(h * k)) : RadioArt.strip(s, Math.round(w * k), Math.round(h * k)));
+        android.graphics.RectF f = RadioArt.box(w, h, big ? RadioArt.range(s.face) : RadioArt.ST);
+        float k = Math.min(1f, 900f / f.width());
+        int bw = Math.round(f.width() * k), bh = Math.round(f.height() * k);
+        v.setImageViewBitmap(R.id.r_img, big ? RadioArt.big(s, bw, bh) : RadioArt.strip(s, bw, bh));
+        v.setViewPadding(R.id.r_zones, Math.round(f.left), Math.round(f.top), Math.round(w - f.right), Math.round(h - f.bottom));
         RadioActionReceiver.wire(c, v);
         PendingIntent open = RadioWidget.openApp(c);
         v.setOnClickPendingIntent(R.id.r_open, open);

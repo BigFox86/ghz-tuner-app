@@ -17,7 +17,7 @@ import android.graphics.Typeface;
  * parts drawn here, so the zone fractions below must match the weights in the widget / notification layouts.
  *
  *  Analog:  top 66% = display (opens the app); bottom row 24 | 26 | 26 | 24 = power knob, seek left, seek right, tune knob (opens the app)
- *  Digital: 20 | 52 | 14 | 14 = power knob, display (opens the app), seek left, seek right
+ *  Digital: 16 | 60 | 12 | 12 = power knob, display (opens the app), seek left, seek right
  *  Desktop: top 64% = window and display (opens the app); bottom row 36 | 32 | 32 = Power, seek left, seek right
  *  Strip (collapsed notification): 16 | 52 | 16 | 16 = power, display (opens the app), seek left, seek right
  */
@@ -43,6 +43,19 @@ public final class RadioArt {
             needle = on ? n : RadioState.dim(n);
             ghost = alpha(i, on ? 26 : 14);
         }
+    }
+
+    /** Width:height each face keeps (narrowest, widest). Outside that range the face keeps its shape and sits centred. */
+    static final float[] AN = { 1.7f, 2.7f }, DG = { 2.8f, 5.2f }, DK = { 1.2f, 1.8f }, ST = { 4.5f, 9f };
+
+    static float[] range(String face) { return "desktop".equals(face) ? DK : "digital".equals(face) ? DG : AN; }
+
+    /** Where the face goes inside a w x h picture. The widget's buttons are padded by the same margins. */
+    static RectF box(int w, int h, float[] r) {
+        float a = (float) w / Math.max(1, h);
+        if (a > r[1]) { float fw = h * r[1]; return new RectF((w - fw) / 2, 0, (w + fw) / 2, h); }
+        if (a < r[0]) { float fh = w / r[0]; return new RectF(0, (h - fh) / 2, w, (h + fh) / 2); }
+        return new RectF(0, 0, w, h);
     }
 
     static Bitmap make(int w, int h) { return Bitmap.createBitmap(Math.max(8, w), Math.max(8, h), Bitmap.Config.ARGB_8888); }
@@ -226,7 +239,7 @@ public final class RadioArt {
         vgrad(gl, g.top, g.bottom, 0xFF211A13, 0xFF100D0A);
         c.drawRoundRect(g, u * 7, u * 7, gl);
         if (L.on) {
-            Paint glow = fill(0);
+            Paint glow = fill(0xFF000000);   // opaque: Android multiplies a shader by the paint's alpha
             glow.setShader(new RadialGradient(g.centerX(), g.centerY(), g.width() * .6f, new int[] { alpha(L.ink, 34), alpha(L.ink, 0) }, new float[] { 0f, 1f }, Shader.TileMode.CLAMP));
             c.drawRoundRect(g, u * 7, u * 7, glow);
         }
@@ -242,16 +255,23 @@ public final class RadioArt {
             glowText(c, "Stereo", gx + gw * .045f, g.top + u * 15, st, stereo);
             bars(c, g.right - gw * .03f, g.top + u * 15, u * 11, s.power ? s.sig : 0, L.ink, L.ghost);
             String nm = nameText(s);
-            if (!nm.isEmpty()) {
+            if (!nm.isEmpty()) {   // between the Stereo lamp and the signal bars
+                float a = gx + gw * .045f + st.measureText("Stereo") + u * 5, z = g.right - gw * .03f - u * 11 * 2.4f - u * 5;
                 Paint np = text(alpha(L.ink, 210), u * 8.5f, MED, Paint.Align.CENTER);
-                c.drawText(fit(np, nm, gw * .5f), g.centerX(), g.top + u * 15, np);
+                if (z - a > u * 10) c.drawText(fit(np, nm, z - a), (a + z) / 2, g.top + u * 15, np);
             }
         }
         float numFm = g.top + u * (full ? 34 : 30), base = g.top + u * (full ? 56 : 58), numAm = g.top + u * (full ? 82 : 88);
         float ts = u * (full ? 12.5f : 13);
         Paint nf = text(inkFm, ts, COND, Paint.Align.CENTER);
+        // numbers never wider than 80% of the space between them
+        float fmGap = dialX(gx, gw, "fm", 92) - dialX(gx, gw, "fm", 88), amGap = dialX(gx, gw, "am", 800) - dialX(gx, gw, "am", 600);
+        float wf = nf.measureText("108");
+        if (wf > fmGap * .8f) { ts *= fmGap * .8f / wf; nf.setTextSize(ts); }
         for (int f = 88; f <= 108; f += 4) glowText(c, String.valueOf(f), dialX(gx, gw, "fm", f), numFm, nf, L.on && fm);
         Paint na = text(inkAm, ts * .86f, COND, Paint.Align.CENTER);
+        float wa = na.measureText("1000");
+        if (wa > amGap * .82f) na.setTextSize(na.getTextSize() * amGap * .82f / wa);
         for (int f = 600; f <= 1600; f += 200) glowText(c, String.valueOf(f), dialX(gx, gw, "am", f), numAm, na, L.on && !fm);
         // FM / AM labels in the left margin
         Paint lb = text(inkFm, u * 10, COND, Paint.Align.LEFT);
@@ -291,7 +311,7 @@ public final class RadioArt {
     /** A raised Analog Classic button (presets, FM AM, SEEK, SCAN). */
     static void analogKey(Canvas c, RectF r, float u) {
         c.drawRoundRect(new RectF(r.left, r.top + u * .8f, r.right, r.bottom + u * .8f), u * 2, u * 2, fill(0xAA000000));
-        Paint k = fill(0);
+        Paint k = fill(0xFF000000);   // opaque: Android multiplies a shader by the paint's alpha
         vgrad(k, r.top, r.bottom, 0xFF3D3833, 0xFF26221F);
         c.drawRoundRect(r, u * 2, u * 2, k);
         c.drawRoundRect(r, u * 2, u * 2, line(0xFF0E0D0C, Math.max(1f, u * .5f)));
@@ -308,10 +328,10 @@ public final class RadioArt {
 
     static void analogCase(Canvas c, int W, int H, float u) {
         RectF all = new RectF(u * .6f, u * .6f, W - u * .6f, H - u * .6f);
-        Paint body = fill(0);
+        Paint body = fill(0xFF000000);   // opaque: Android multiplies a shader by the paint's alpha
         vgrad(body, 0, H, 0xFF35312C, 0xFF1B1916);
         c.drawRoundRect(all, u * 7, u * 7, body);
-        Paint rim = line(0, Math.max(1.5f, u * 1.3f));
+        Paint rim = line(0xFF000000, Math.max(1.5f, u * 1.3f));
         rim.setShader(new LinearGradient(0, 0, 0, H, 0xFFA59F96, 0xFF3A3632, Shader.TileMode.CLAMP));
         c.drawRoundRect(all, u * 7, u * 7, rim);
         RectF in = new RectF(u * 2.2f, u * 2.2f, W - u * 2.2f, H - u * 2.2f);
@@ -320,8 +340,15 @@ public final class RadioArt {
 
     /** The Analog Classic widget / big notification: dial on top, power knob, seek left/right, tune knob. */
     public static Bitmap analog(RadioState s, int W, int H) {
-        Bitmap b = make(W, H); W = b.getWidth(); H = b.getHeight();
+        Bitmap b = make(W, H);
+        RectF f = box(b.getWidth(), b.getHeight(), AN);
         Canvas c = new Canvas(b);
+        c.translate(f.left, f.top);
+        analogFace(c, s, Math.round(f.width()), Math.round(f.height()));
+        return b;
+    }
+
+    static void analogFace(Canvas c, RadioState s, int W, int H) {
         float u = H / 100f;
         Lights L = new Lights(s, "classic");
         analogCase(c, W, H, u);
@@ -346,14 +373,13 @@ public final class RadioArt {
         glowText(c, "SEEK", kr2.centerX() - u * 3, ty, kt, L.on);
         tri(c, kr2.centerX() - u * 3 + tw / 2 + u * 5, kr2.centerY(), u * 5, true, L.key);
         knob(c, W * .88f, cy, kr, 0, L.on ? L.key : 0xFF77716A, false, 0);
-        return b;
     }
 
     /* ------------------------------------------------------------------ Digital Classic */
 
     static void digitalCase(Canvas c, int W, int H, float u) {
         RectF all = new RectF(u * .6f, u * .6f, W - u * .6f, H - u * .6f);
-        Paint body = fill(0);
+        Paint body = fill(0xFF000000);   // opaque: Android multiplies a shader by the paint's alpha
         vgrad(body, 0, H, 0xFF2C2F33, 0xFF181A1D);
         c.drawRoundRect(all, u * 9, u * 9, body);
         c.drawRoundRect(all, u * 9, u * 9, line(0xFF3E4246, Math.max(1f, u * 1)));
@@ -363,42 +389,42 @@ public final class RadioArt {
     /** The VFD window: FM/AM/ST, stars, seven-segment frequency, unit, CH and signal. */
     static void digitalLcd(Canvas c, RadioState s, Lights L, RectF r, boolean name) {
         float u = r.height() / 100f;
-        Paint g = fill(0);
+        Paint g = fill(0xFF000000);   // opaque: Android multiplies a shader by the paint's alpha
         vgrad(g, r.top, r.bottom, 0xFF0C1615, 0xFF070D0C);
         c.drawRoundRect(r, u * 8, u * 8, g);
         c.drawRoundRect(r, u * 8, u * 8, line(0xFF000000, Math.max(1f, u * 2)));
         if (L.on) {
-            Paint gw = fill(0);
+            Paint gw = fill(0xFF000000);   // opaque: Android multiplies a shader by the paint's alpha
             gw.setShader(new RadialGradient(r.centerX(), r.centerY(), r.width() * .55f, new int[] { alpha(L.ink, 22), alpha(L.ink, 0) }, new float[] { 0f, 1f }, Shader.TileMode.CLAMP));
             c.drawRoundRect(r, u * 8, u * 8, gw);
         }
         boolean fm = !"am".equals(s.band);
-        float lx = r.left + r.width() * .045f;
-        Paint ic = text(0, u * 11, BOLD, Paint.Align.LEFT);
-        ic.setColor(L.on && fm ? L.ink : L.ghost); glowText(c, "FM", lx, r.top + u * 32, ic, L.on && fm);
-        ic.setColor(L.on && !fm ? L.ink : L.ghost); glowText(c, "AM", lx, r.top + u * 50, ic, L.on && !fm);
-        ic.setColor(L.on && s.stereo ? L.ink : L.ghost); glowText(c, "ST", lx, r.top + u * 68, ic, L.on && s.stereo);
-        // frequency: 4 digit cells, right edge leaves room for the unit
-        float dh = Math.min(u * 46, r.width() * .11f), dTop = r.top + u * 76 - dh;
-        float dRight = r.left + r.width() * .16f + 4 * dh * .74f;
+        float rw = r.width(), lx = r.left + rw * .04f;
+        Paint ic = text(0, u * 10, BOLD, Paint.Align.LEFT);
+        ic.setColor(L.on && fm ? L.ink : L.ghost); glowText(c, "FM", lx, r.top + u * 42, ic, L.on && fm);
+        ic.setColor(L.on && !fm ? L.ink : L.ghost); glowText(c, "AM", lx, r.top + u * 60, ic, L.on && !fm);
+        ic.setColor(L.on && s.stereo ? L.ink : L.ghost); glowText(c, "ST", lx, r.top + u * 78, ic, L.on && s.stereo);
+        // frequency: the big seven-segment digits, 4 cells after the icon column
+        float dh = Math.min(u * 56, rw * .15f), dBot = r.top + u * 82;
+        float dLeft = lx + ic.measureText("AM") + u * 6, dRight = dLeft + 4 * dh * .74f;
         String f = s.power ? freqText(s) : "";
-        seg7(c, f, dRight, dTop, dh, 4, L.ink, L.ghost, L.on);
+        seg7(c, f, dRight, dBot - dh, dh, 4, L.ink, L.ghost, L.on);
         Paint un = text(L.on ? L.ink : L.ghost, u * 10, BOLD, Paint.Align.LEFT);
-        glowText(c, s.unit, dRight + u * 4, dTop + dh, un, L.on);
+        glowText(c, s.unit, dRight + u * 3, dBot, un, L.on);
+        float unitEnd = dRight + u * 3 + un.measureText(s.unit);
         // stars above the digits
-        float cellsW = 4 * dh * .74f;
-        stars(c, dRight - cellsW / 2, r.top + u * 16, u * 5.5f, s.power ? s.stars : 0, L.ink, L.ghost, L.on);
-        // right: CH, signal
-        float rx = r.right - r.width() * .04f;
+        stars(c, (dLeft + dRight) / 2, r.top + u * 17, u * 5, s.power ? s.stars : 0, L.ink, L.ghost, L.on);
+        // right: CH, station, signal
+        float rx = r.right - rw * .04f;
         Paint ch = text(L.on && s.ch > 0 ? L.ink : L.ghost, u * 10, BOLD, Paint.Align.RIGHT);
         glowText(c, "CH " + (s.ch > 0 ? s.ch : "-"), rx, r.top + u * 30, ch, L.on && s.ch > 0);
         bars(c, rx, r.bottom - u * 16, u * 16, s.power ? s.sig : 0, L.ink, L.ghost);
         if (name) {
             String nm = nameText(s);
-            if (!nm.isEmpty()) {
+            float room = rx - unitEnd - u * 6;
+            if (!nm.isEmpty() && room > u * 14) {
                 Paint np = text(alpha(L.ink, L.on ? 210 : 255), u * 10, MED, Paint.Align.RIGHT);
-                float nl = dRight + u * 4 + un.measureText(s.unit) + u * 6;
-                c.drawText(fit(np, nm, rx - nl), rx, r.top + u * 58, np);
+                c.drawText(fit(np, nm, room), rx, r.top + u * 58, np);
             }
         }
     }
@@ -407,14 +433,14 @@ public final class RadioArt {
     static void digitalPair(Canvas c, RectF r, float u, int col, boolean on, boolean skipIcons) {
         float rad = r.height() / 2;
         c.drawRoundRect(new RectF(r.left, r.top + u, r.right, r.bottom + u), rad, rad, fill(0xAA000000));
-        Paint k = fill(0);
+        Paint k = fill(0xFF000000);   // opaque: Android multiplies a shader by the paint's alpha
         vgrad(k, r.top, r.bottom, 0xFF33373B, 0xFF212427);
         c.drawRoundRect(r, rad, rad, k);
         c.drawRoundRect(r, rad, rad, line(0xFF111315, Math.max(1f, u * .6f)));
         c.drawLine(r.centerX(), r.top + u, r.centerX(), r.bottom - u, line(0xFF111315, Math.max(1f, u * .9f)));
         c.drawLine(r.left + rad, r.top + u * .8f, r.right - rad, r.top + u * .8f, line(0x26FFFFFF, Math.max(1f, u * .6f)));
         if (skipIcons) return;
-        float s = r.height() * .26f, y = r.centerY();
+        float s = Math.min(r.height() * .26f, r.width() * .11f), y = r.centerY();
         float lx = r.left + r.width() * .25f, rx = r.left + r.width() * .75f;
         skip(c, lx, y, s, false, col, on);
         skip(c, rx, y, s, true, col, on);
@@ -436,23 +462,29 @@ public final class RadioArt {
 
     /** The Digital Classic widget: power knob, display, seek pair. */
     public static Bitmap digital(RadioState s, int W, int H) {
-        Bitmap b = make(W, H); W = b.getWidth(); H = b.getHeight();
+        Bitmap b = make(W, H);
+        RectF f = box(b.getWidth(), b.getHeight(), DG);
         Canvas c = new Canvas(b);
+        c.translate(f.left, f.top);
+        digitalFace(c, s, Math.round(f.width()), Math.round(f.height()));
+        return b;
+    }
+
+    static void digitalFace(Canvas c, RadioState s, int W, int H) {
         float u = H / 100f;
         Lights L = new Lights(s, "digital");
         digitalCase(c, W, H, u);
-        float kr = Math.min(u * 33, W * .075f);
-        knob(c, W * .1f, H * .5f, kr, 40, 0, true, L.on ? 0xFFFF3B2A : 0xFF4A1A16);
-        digitalLcd(c, s, L, new RectF(W * .2f + u * 2, u * 10, W * .72f - u * 2, u * 90), true);
-        digitalPair(c, new RectF(W * .72f + u * 3, u * 24, W - u * 8, u * 76), u, L.key, L.on, false);
-        return b;
+        float kr = Math.min(u * 33, W * .065f);
+        knob(c, W * .08f, H * .5f, kr, 40, 0, true, L.on ? 0xFFFF3B2A : 0xFF4A1A16);
+        digitalLcd(c, s, L, new RectF(W * .16f + u * 2, u * 10, W * .76f - u * 2, u * 90), true);
+        digitalPair(c, new RectF(W * .76f + u * 3, u * 26, W - u * 8, u * 74), u, L.key, L.on, false);
     }
 
     /* ------------------------------------------------------------------ Desktop (Windows 98 / XP skins) */
 
     static void bevel(Canvas c, RectF r, float u, boolean xp, boolean pressed) {
         if (xp) {
-            Paint k = fill(0);
+            Paint k = fill(0xFF000000);   // opaque: Android multiplies a shader by the paint's alpha
             vgrad(k, r.top, r.bottom, 0xFFFFFFFF, 0xFFE3E3DB);
             c.drawRoundRect(r, u * 2.5f, u * 2.5f, k);
             c.drawRoundRect(r, u * 2.5f, u * 2.5f, line(0xFF003C74, Math.max(1f, u * .7f)));
@@ -472,14 +504,14 @@ public final class RadioArt {
             RectF all = new RectF(0, 0, W, H);
             c.drawRoundRect(all, u * 4, u * 4, fill(0xFF0831D9));
             c.drawRect(new RectF(u * 1.6f, titleH, W - u * 1.6f, H - u * 1.6f), fill(0xFFECE9D8));
-            Paint tb = fill(0);
+            Paint tb = fill(0xFF000000);   // opaque: Android multiplies a shader by the paint's alpha
             tb.setShader(new LinearGradient(0, 0, 0, titleH, new int[] { 0xFF3D95FF, 0xFF0A5BE8, 0xFF0050E0, 0xFF1E6CF0 }, new float[] { 0f, .25f, .8f, 1f }, Shader.TileMode.CLAMP));
             c.drawRoundRect(new RectF(0, 0, W, titleH + u * 4), u * 4, u * 4, tb);
             c.drawRect(new RectF(u * 1.6f, titleH, W - u * 1.6f, titleH + u * 4), fill(0xFFECE9D8));
         } else {
             c.drawRect(new RectF(0, 0, W, H), fill(0xFFC0C0C0));
             bevel(c, new RectF(u * .5f, u * .5f, W - u * .5f, H - u * .5f), u, false, false);
-            Paint tb = fill(0);
+            Paint tb = fill(0xFF000000);   // opaque: Android multiplies a shader by the paint's alpha
             tb.setShader(new LinearGradient(u * 2, 0, W - u * 2, 0, 0xFF000080, 0xFF1084D0, Shader.TileMode.CLAMP));
             c.drawRect(new RectF(u * 2, u * 2, W - u * 2, titleH), tb);
         }
@@ -494,7 +526,7 @@ public final class RadioArt {
             RectF br = new RectF(bx, by, bx + bs, by + bs);
             int ink;
             if (xp) {
-                Paint k = fill(0);
+                Paint k = fill(0xFF000000);   // opaque: Android multiplies a shader by the paint's alpha
                 vgrad(k, br.top, br.bottom, i == 2 ? 0xFFE8826B : 0xFF5C9BFF, i == 2 ? 0xFFC6361C : 0xFF1F5FE0);
                 c.drawRoundRect(br, u * 1.6f, u * 1.6f, k);
                 c.drawRoundRect(br, u * 1.6f, u * 1.6f, line(0xFFFFFFFF, Math.max(1f, u * .5f)));
@@ -527,6 +559,8 @@ public final class RadioArt {
         c.drawText("ST", lx, r.top + u * 80, ic);
         Paint fp = text(L.on ? L.ink : off, u * 62, BOLD, Paint.Align.RIGHT);
         float fx = r.left + r.width() * .64f;
+        float room = fx - (lx + ic.measureText("ST") + u * 4), fw0 = fp.measureText("108.8");
+        if (fw0 > room) fp.setTextSize(fp.getTextSize() * room / fw0);
         glowText(c, s.power ? freqText(s) : "--", fx, r.top + u * 84, fp, L.on);
         Paint un = text(L.on ? L.ink : off, u * 12, BOLD, Paint.Align.LEFT);
         c.drawText(s.unit, fx + u * 3, r.top + u * 80, un);
@@ -554,8 +588,15 @@ public final class RadioArt {
 
     /** The desktop player widget, in the skin the user picked (98 or XP). */
     public static Bitmap desktop(RadioState s, int W, int H) {
-        Bitmap b = make(W, H); W = b.getWidth(); H = b.getHeight();
+        Bitmap b = make(W, H);
+        RectF f = box(b.getWidth(), b.getHeight(), DK);
         Canvas c = new Canvas(b);
+        c.translate(f.left, f.top);
+        desktopFace(c, s, Math.round(f.width()), Math.round(f.height()));
+        return b;
+    }
+
+    static void desktopFace(Canvas c, RadioState s, int W, int H) {
         float u = H / 100f;
         boolean xp = "xp".equals(s.skin);
         Lights L = new Lights(s, "desktop");
@@ -568,15 +609,21 @@ public final class RadioArt {
         float sz = (y1 - y0) * .28f;
         skip(c, a.centerX(), a.centerY(), sz, false, 0xFF000000, false);
         skip(c, d.centerX(), d.centerY(), sz, true, 0xFF000000, false);
-        return b;
     }
 
     /* ------------------------------------------------------------------ collapsed notification strip */
 
     /** One row: power, display (frequency + station), seek left, seek right; in the style of the face in use. */
     public static Bitmap strip(RadioState s, int W, int H) {
-        Bitmap b = make(W, H); W = b.getWidth(); H = b.getHeight();
+        Bitmap b = make(W, H);
+        RectF f = box(b.getWidth(), b.getHeight(), ST);
         Canvas c = new Canvas(b);
+        c.translate(f.left, f.top);
+        stripFace(c, s, Math.round(f.width()), Math.round(f.height()));
+        return b;
+    }
+
+    static void stripFace(Canvas c, RadioState s, int W, int H) {
         float u = H / 100f;
         String face = s.face;
         RectF disp = new RectF(W * .16f + u * 3, u * 9, W * .68f - u * 3, u * 91);
@@ -606,7 +653,7 @@ public final class RadioArt {
             Lights L = new Lights(s, "digital");
             digitalCase(c, W, H, u);
             knob(c, W * .08f, H * .5f, Math.min(u * 38, W * .06f), 40, 0, true, L.on ? 0xFFFF3B2A : 0xFF4A1A16);
-            Paint g = fill(0);
+            Paint g = fill(0xFF000000);   // opaque: Android multiplies a shader by the paint's alpha
             vgrad(g, disp.top, disp.bottom, 0xFF0C1615, 0xFF070D0C);
             c.drawRoundRect(disp, u * 8, u * 8, g);
             c.drawRoundRect(disp, u * 8, u * 8, line(0xFF000000, Math.max(1f, u * 2)));
@@ -628,11 +675,11 @@ public final class RadioArt {
             float lx = W * .07f + kr0 + u * 6;
             if (L.on) c.drawCircle(lx, H * .5f + kr0 * .5f, u * 6, fill(0x66FF2A1A));
             c.drawCircle(lx, H * .5f + kr0 * .5f, u * 3, fill(L.on ? 0xFFFF3B2A : 0xFF4A1A16));
-            Paint gl = fill(0);
+            Paint gl = fill(0xFF000000);   // opaque: Android multiplies a shader by the paint's alpha
             vgrad(gl, disp.top, disp.bottom, 0xFF211A13, 0xFF100D0A);
             c.drawRoundRect(disp, u * 8, u * 8, gl);
             if (L.on) {
-                Paint glow = fill(0);
+                Paint glow = fill(0xFF000000);   // opaque: Android multiplies a shader by the paint's alpha
                 glow.setShader(new RadialGradient(disp.centerX(), disp.centerY(), disp.width() * .6f, new int[] { alpha(L.ink, 34), alpha(L.ink, 0) }, new float[] { 0f, 1f }, Shader.TileMode.CLAMP));
                 c.drawRoundRect(disp, u * 8, u * 8, glow);
             }
@@ -658,7 +705,6 @@ public final class RadioArt {
             tri(c, kl.centerX(), kl.centerY(), kl.height() * .32f, false, L.key);
             tri(c, kr.centerX(), kr.centerY(), kr.height() * .32f, true, L.key);
         }
-        return b;
     }
 
     /** The expanded notification: the face in use, drawn like its widget. */
