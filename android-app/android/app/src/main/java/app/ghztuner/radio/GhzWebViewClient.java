@@ -92,7 +92,7 @@ public class GhzWebViewClient extends BridgeWebViewClient {
                 for (Map.Entry<String, String> e : req.getRequestHeaders().entrySet()) if ("range".equalsIgnoreCase(e.getKey())) rq = e.getValue();
                 if (rq != null && rq.startsWith("bytes=")) { int d = rq.indexOf('-'); if (d > 6) from = num(rq.substring(6, d).trim(), 0); }
                 FileInputStream in = new ParcelFileDescriptor.AutoCloseInputStream(fd);
-                long left = off + from; while (left > 0) { long sk = in.skip(left); if (sk <= 0) break; left -= sk; }
+                long left = off; while (left > 0) { long sk = in.skip(left); if (sk <= 0) break; left -= sk; }
                 Map<String, String> h0 = new HashMap<>();
                 h0.put("Access-Control-Allow-Origin", "*");
                 h0.put("Cache-Control", "no-store");
@@ -121,14 +121,17 @@ public class GhzWebViewClient extends BridgeWebViewClient {
                 h.put("Content-Range", "bytes */" + len);
                 return new WebResourceResponse(type, null, 416, "Range Not Satisfiable", h, new java.io.ByteArrayInputStream(new byte[0]));
             }
+            // WebView itself skips to the start of the asked range in the stream we hand back (as Capacitor's own
+            // file server relies on), so the stream starts at the file/slice start, not at byte a. Skipping here as
+            // well read every seek from twice as far in, which is why tracks joined mid-way failed to play (v579).
             long count = len == 0 ? 0 : b - a + 1;
             FileInputStream in = new ParcelFileDescriptor.AutoCloseInputStream(fd);
-            long start = off + a;
+            long start = off;
             try { in.getChannel().position(start); }
             catch (Exception e) { long left = start; while (left > 0) { long s = in.skip(left); if (s <= 0) break; left -= s; } }
             h.put("Content-Length", String.valueOf(count));
             if (part) h.put("Content-Range", "bytes " + a + "-" + b + "/" + len);
-            return new WebResourceResponse(type, null, part ? 206 : 200, part ? "Partial Content" : "OK", h, new Bounded(in, count));
+            return new WebResourceResponse(type, null, part ? 206 : 200, part ? "Partial Content" : "OK", h, new Bounded(in, len == 0 ? 0 : b + 1));
         } catch (Exception e) {
             try { fd.close(); } catch (Exception e2) { /* gone */ }
             return fail(500, "Read failed", String.valueOf(e.getMessage()));
