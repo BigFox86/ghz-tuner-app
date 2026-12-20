@@ -1,20 +1,18 @@
 package app.ghztuner.radio;
 
-import android.Manifest;
+import android.app.Activity;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
-import android.os.Build;
-import android.os.Environment;
-import android.provider.Settings;
-import androidx.core.app.ActivityCompat;
-import androidx.core.content.ContextCompat;
+import android.os.ParcelFileDescriptor;
+import android.provider.DocumentsContract;
+import androidx.activity.result.ActivityResult;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.File;
 import java.io.FileInputStream;
@@ -29,62 +27,84 @@ import java.util.zip.ZipFile;
 import org.json.JSONObject;
 
 /**
- * Finds Ghz Tuner share and backup files anywhere on the phone (Quick Share drops them in Downloads)
- * and moves them into Documents/Ghz Tuner: Sync & Share/Stations, Lineups, Broadcasts, or Backups.
- * Needs Android's "All files access", which the person turns on once.
+ * Finds Ghz Tuner share and backup files where Quick Share and downloads leave them and moves them into
+ * Documents/Ghz Tuner: Sync & Share/Stations, Lineups, Broadcasts, or Backups.
+ * v590 (Mike): no "All files access" any more - the person picks the folder to look in once (usually Download)
+ * in Android's own folder picker; the app keeps that access and looks only there.
  */
 @CapacitorPlugin(name = "Tidy")
 public class TidyPlugin extends Plugin {
 
-    private boolean granted() {
-        if (Build.VERSION.SDK_INT >= 30) return Environment.isExternalStorageManager();
-        return ContextCompat.checkSelfPermission(getContext(), Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
-    }
-
     @PluginMethod
     public void has(PluginCall call) {
         JSObject r = new JSObject();
-        r.put("granted", granted());
+        r.put("granted", !Saf.searchTrees(getContext()).isEmpty());
         call.resolve(r);
     }
 
+    /** Opens the folder picker at Download; the folder picked is remembered and searched from then on. */
     @PluginMethod
     public void request(PluginCall call) {
-        try {
-            if (Build.VERSION.SDK_INT >= 30) {
-                Intent i = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getContext().getPackageName()));
-                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                try { getContext().startActivity(i); }
-                catch (Exception e) { Intent j = new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION); j.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); getContext().startActivity(j); }
-            } else {
-                ActivityCompat.requestPermissions(getActivity(), new String[] { Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE }, 4711);
-            }
-            call.resolve();
-        } catch (Exception e) {
-            call.reject("Couldn't open the setting: " + e.getMessage());
-        }
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        i.putExtra(DocumentsContract.EXTRA_INITIAL_URI, Saf.initial("Download"));
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try { startActivityForResult(call, i, "picked"); }
+        catch (Exception e) { call.reject("Couldn't open the folder picker: " + e.getMessage()); }
+    }
+
+    @ActivityCallback
+    private void picked(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        JSObject r = new JSObject();
+        Intent d = result.getData();
+        if (result.getResultCode() == Activity.RESULT_OK && d != null && d.getData() != null) {
+            Uri tree = d.getData();
+            try { getContext().getContentResolver().takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION); }
+            catch (Exception e) { try { getContext().getContentResolver().takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception e2) { /* this session only */ } }
+            Saf.addSearch(getContext(), tree);
+            r.put("granted", true);
+            r.put("folder", nameOf(tree));
+        } else r.put("granted", false);
+        call.resolve(r);
+    }
+
+    private static String nameOf(Uri tree) {
+        try { String id = DocumentsContract.getTreeDocumentId(tree); int c = id.indexOf(':'); return c >= 0 ? id.substring(c + 1) : id; } catch (Exception e) { return ""; }
     }
 
     @PluginMethod
     public void scan(PluginCall call) {
-        if (!granted()) { call.reject("not allowed"); return; }
+        List<Uri> trees = Saf.searchTrees(getContext());
+        if (trees.isEmpty()) { call.reject("not allowed"); return; }
         new Thread(() -> {
             try {
-                File root = Environment.getExternalStorageDirectory();
-                File home = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "Ghz Tuner");
-                List<File> found = new ArrayList<>();
-                walk(root, home, found, 0);
+                File home = Saf.home();
+                List<String[]> found = new ArrayList<>();   // {tree index, document id, name, size}
+                for (int t = 0; t < trees.size(); t++) walk(trees.get(t), t, DocumentsContract.getTreeDocumentId(trees.get(t)), found, 0);
                 JSArray moved = new JSArray();
                 List<String> scan = new ArrayList<>();
-                for (File f : found) {
-                    String sub = kindOf(f);
+                for (String[] f : found) {
+                    Uri tree = trees.get(Integer.parseInt(f[0]));
+                    Uri doc = DocumentsContract.buildDocumentUriUsingTree(tree, f[1]);
+                    String sub;
+                    try (ParcelFileDescriptor fd = getContext().getContentResolver().openFileDescriptor(doc, "r")) {
+                        sub = fd == null ? null : kindOf(new File("/proc/self/fd/" + fd.getFd()), f[2]);
+                    } catch (Exception e) { sub = null; }
                     if (sub == null) continue;
                     File dir = new File(home, sub);
                     if (!dir.isDirectory() && !dir.mkdirs()) continue;
-                    File to = freeName(dir, f.getName());
-                    if (!f.renameTo(to)) { copy(f, to); if (to.length() == f.length()) f.delete(); else { to.delete(); continue; } }
-                    scan.add(f.getAbsolutePath()); scan.add(to.getAbsolutePath());
-                    JSObject m = new JSObject(); m.put("name", to.getName()); m.put("from", f.getParent()); m.put("to", sub); m.put("src", f.getAbsolutePath()); m.put("dst", to.getAbsolutePath()); moved.put(m);
+                    File to = freeName(dir, f[2]);
+                    long want = Long.parseLong(f[3]);
+                    try (ParcelFileDescriptor fd = getContext().getContentResolver().openFileDescriptor(doc, "r");
+                         InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(fd); OutputStream out = new FileOutputStream(to)) {
+                        byte[] buf = new byte[1 << 20]; int n;
+                        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    } catch (Exception e) { to.delete(); continue; }
+                    if (want >= 0 && to.length() != want) { to.delete(); continue; }
+                    boolean gone = false;
+                    try { gone = DocumentsContract.deleteDocument(getContext().getContentResolver(), doc); } catch (Exception e) { /* the copy is used; the original stays */ }
+                    scan.add(to.getAbsolutePath());
+                    JSObject m = new JSObject(); m.put("name", to.getName()); m.put("from", nameOf(tree)); m.put("to", sub); m.put("src", doc.toString()); m.put("dst", to.getAbsolutePath()); m.put("left", !gone); m.put("was", f[2]); m.put("size", want); moved.put(m);
                 }
                 if (!scan.isEmpty()) MediaScannerConnection.scanFile(getContext(), scan.toArray(new String[0]), null, null);
                 JSObject r = new JSObject(); r.put("moved", moved); r.put("looked", found.size());
@@ -95,28 +115,28 @@ public class TidyPlugin extends Plugin {
         }).start();
     }
 
-    private void walk(File dir, File home, List<File> out, int depth) {
-        if (depth > 9 || out.size() > 5000) return;
-        File[] list = dir.listFiles();
-        if (list == null) return;
-        for (File f : list) {
-            String n = f.getName();
+    private void walk(Uri tree, int t, String docId, List<String[]> out, int depth) {
+        if (depth > 6 || out.size() > 2000) return;
+        for (String[] k : Saf.children(getContext(), tree, docId)) {
+            String n = k[1] == null ? "" : k[1];
             if (n.startsWith(".")) continue;
-            if (f.isDirectory()) {
-                if (depth == 0 && n.equals("Android")) continue;   // other apps' private data
-                if (f.getAbsolutePath().equals(home.getAbsolutePath())) continue;   // already in place
-                walk(f, home, out, depth + 1);
+            if (DocumentsContract.Document.MIME_TYPE_DIR.equals(k[2])) {
+                if (n.equals("Android") || k[0].endsWith("Documents/Ghz Tuner")) continue;   // other apps' data / already in place
+                walk(tree, t, k[0], out, depth + 1);
             } else {
                 String l = n.toLowerCase();
-                if (l.endsWith(".zip") || (l.endsWith(".json") && f.length() < 50L * 1024 * 1024)) out.add(f);
+                long size = Long.parseLong(k[3]);
+                if (l.endsWith(".zip") || (l.endsWith(".json") && size < 50L * 1024 * 1024)) out.add(new String[] { String.valueOf(t), k[0], n, k[3] });
             }
         }
     }
 
     /** Which Ghz Tuner folder a file belongs in, or null if it isn't one of ours. */
-    static String kindOf(File f) {
+    static String kindOf(File f) { return kindOf(f, f.getName()); }
+
+    static String kindOf(File f, String name) {
         try {
-            if (f.getName().toLowerCase().endsWith(".json")) {
+            if (name.toLowerCase().endsWith(".json")) {
                 JSONObject j = new JSONObject(readAll(new FileInputStream(f)));
                 return "ghz-tuner".equals(j.optString("app")) && "backup".equals(j.optString("kind")) ? "Backups" : null;
             }
@@ -136,7 +156,7 @@ public class TidyPlugin extends Plugin {
         }
     }
 
-    private static String readAll(InputStream in) throws Exception {
+    static String readAll(InputStream in) throws Exception {
         try (InputStream s = in) {
             java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
             byte[] buf = new byte[65536]; int n;

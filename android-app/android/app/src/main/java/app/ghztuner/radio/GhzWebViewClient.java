@@ -45,7 +45,10 @@ public class GhzWebViewClient extends BridgeWebViewClient {
             return fd;
         }
         String p = src.startsWith("file:") ? Uri.parse(src).getPath() : src;
-        return ParcelFileDescriptor.open(new File(p), ParcelFileDescriptor.MODE_READ_ONLY);
+        try { return ParcelFileDescriptor.open(new File(p), ParcelFileDescriptor.MODE_READ_ONLY); }
+        catch (IOException e) {   // v590: a file in Documents/Ghz Tuner made by an earlier install - read it through the folder the person allowed
+            try { return Saf.openHome(ctx, p, "r"); } catch (Exception e2) { throw e; }
+        }
     }
 
     private static long num(String s, long def) {

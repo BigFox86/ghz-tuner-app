@@ -3051,7 +3051,7 @@ body.win-open { overflow: hidden; }
           <small class="msg" id="bkMsg" role="status"></small>
       </div>
       <div class="group" id="tdGrp" hidden>
-          <small class="gnote">Quick Share always saves what it receives in Downloads. The app can find Ghz Tuner stations, lineups, broadcasts and backups anywhere on this phone and move them into Documents › Ghz Tuner (Sync &amp; Share or Backups). Android asks you once to allow "All files access" for this. After that it also tidies up by itself whenever you open the app.</small>
+          <small class="gnote">Quick Share always saves what it receives in Downloads. The app can find Ghz Tuner stations, lineups, broadcasts and backups there and move them into Documents › Ghz Tuner (Sync &amp; Share or Backups). The first time, pick the folder to look in (usually Download) on Android's folder screen. After that it also tidies up by itself whenever you open the app.</small>
           <button class="icon-btn" id="tdGo" type="button">Find and move Ghz Tuner files</button>
           <small class="msg" id="tdMsg" role="status"></small>
       </div>
@@ -3544,7 +3544,7 @@ const exMagic = u => { const a = String.fromCharCode(...u.slice(0, 4)), h = [...
 const exKeep = s => { const o = { u: s.u, t: s.t || '' }; if (s.c) o.c = s.c; if (s.o) o.o = s.o; if (s.l != null) o.l = s.l; if (s.s != null && s.l == null) o.s = s.s; if (s.n) o.n = s.n; return o; };
 function exMoved(mv) {   // Tidy moved files: follow them
   const m = exL.get(); let n = 0;
-  for (const x of mv || []) if (x && x.src && x.dst) for (const id in m) if (m[id].u === x.src) { m[id].u = x.dst; n++; }
+  for (const x of mv || []) if (x && x.src && x.dst) for (const id in m) if (m[id].u === x.src || (x.was && String(m[id].u).startsWith('content:') && m[id].n === x.was && (x.size == null || m[id].s == null || +m[id].s === +x.size))) { m[id].u = x.dst; delete m[id].c; n++; }   /* v590: picked zips are known by their picker link, so match name and size too */
   if (n) exL.save();
 }
 if (GF) {
@@ -3913,7 +3913,7 @@ function makeDeck(r) {
       if (d.url !== url) return;
       if (!d.retry && st >= 200 && st < 300) { d.retry = 1; el.src = url; if (d === r.deck && r.playing) el.play().catch(() => {}); return; }
       const deny = /EACCES|denied|Permission/i.test(body), gone = /ENOENT|No such file|not found|FileNotFound/i.test(body) && !deny;
-      showError(deny ? 'The app isn\'t allowed to read ' + nm + ' (' + r.st.name + ') where it is on the phone. Turn on "All files access" for Ghz Tuner (Sync/Share › Search shows how) and open the app again.'
+      showError(deny ? 'The app isn\'t allowed to read ' + nm + ' (' + r.st.name + ') where it is on the phone. Allow music for Ghz Tuner in the phone\'s Settings › Apps › Ghz Tuner › Permissions, or take the track off and add it again.'
         : gone ? nm + ' (' + r.st.name + ') isn\'t on the phone any more where it was added from. It was moved, renamed or deleted in the Files app.'
         : st >= 200 && st < 300 ? 'This phone couldn\'t play ' + nm + ' on ' + r.st.name + (head ? ' (a ' + head + ' file)' : '') + '. Try an MP3 or M4A copy of that file.'
         : 'Couldn\'t read ' + nm + ' on ' + r.st.name + ' from the phone (' + (st || 'no answer') + (body ? ': ' + body : '') + ').');
@@ -5987,7 +5987,7 @@ async function shareSave(blob, filename, sub) {
    and keeps a small automatic one there; the web version downloads them. Restoring a backup without audio asks for the
    music files and matches them to the tracks by file name. */
 const NATIVE = (() => { try { return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.Plugins && Capacitor.Plugins.Filesystem); } catch (e) { return false; } })();
-const BK_DIR = 'Ghz Tuner', BK_AUTO = 'Ghz Tuner backup.json';
+const BK_DIR = 'Ghz Tuner', BK_AUTO = 'Ghz Tuner backup.json', BK_AUTO2 = 'Ghz Tuner backup 2.json';   /* v590: the 2nd is used when an earlier install's copy can't be replaced */
 const b64 = u => { let x = ''; for (let i = 0; i < u.length; i += 32768) x += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(x); };
 async function folderSave(blob, name, prog, sub) {   /* v572 (Mike): sub = Backups / Stations / Lineups / Synced stations */
   const FS = Capacitor.Plugins.Filesystem;
@@ -6003,7 +6003,9 @@ async function folderSave(blob, name, prog, sub) {   /* v572 (Mike): sub = Backu
     return nm; };
   try { return (sub ? sub + ' › ' : '') + await write(name); }
   catch (e) {   // a file left by an earlier install can't be overwritten: save beside it under a new name
-    const d = name.lastIndexOf('.'), alt = name.slice(0, d) + ' ' + new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-') + name.slice(d);
+    /* v590: replace it through the folder the person allowed, if they did (small files) */
+    if (GF && GF.writeHome && blob.size < 6 * 1024 * 1024) { try { await GF.writeHome({ path: (sub ? sub + '/' : '') + name, data: b64(new Uint8Array(await blob.arrayBuffer())) }); return (sub ? sub + ' › ' : '') + name; } catch (e3) {} }
+    const d = name.lastIndexOf('.'), alt = name === BK_AUTO ? BK_AUTO2 : name.slice(0, d) + ' ' + new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-') + name.slice(d);
     try { return (sub ? sub + ' › ' : '') + await write(alt); } catch (e2) { throw new Error('Couldn\'t save to Documents › Ghz Tuner' + (sub ? ' › ' + sub : '') + ' (' + ((e2 && e2.message) || e2) + ')'); } }
 }
 const bkSkip = k => !k || !k.startsWith('dfm') || k === 'dfm-slog' || k.startsWith('dfm-fresh') || k.startsWith('dfm-mir-') || k === 'dfm-born' || k === 'dfm-starts' || k === 'dfm-bk-at' || k === 'dfm-ex';
@@ -6150,10 +6152,12 @@ async function bkRelink(need, files, say) {
       tb.addEventListener('click', async () => {
         let ok = false; try { ok = (await T.has()).granted; } catch (e) {}
         if (ok) return tidy(false);
-        waiting = true; tSay('Turn on "Allow access to manage all files" for Ghz Tuner on the next screen, then come back here.');
-        try { await T.request(); } catch (e) { tSay((e && e.message) || String(e), true); }
+        /* v590 (Mike): no "All files access" - the person picks the folder to look in once (usually Download) */
+        waiting = true; tSay('Open the folder where received files land (usually Download), tap "Use this folder", then "Allow".');
+        try { const r = await T.request(); waiting = false; if (r && r.granted) return tidy(false); tSay('No folder was picked, so the app can\'t look for Ghz Tuner files yet.', true); }
+        catch (e) { waiting = false; tSay((e && e.message) || String(e), true); }
       });
-      const auto = async () => { let ok = false; try { ok = (await T.has()).granted; } catch (e) {} if (ok) tidy(!waiting); else if (waiting) tSay('All files access is still off, so the app can\'t move the files yet.', true); waiting = false; };
+      const auto = async () => { if (waiting) return; let ok = false; try { ok = (await T.has()).granted; } catch (e) {} if (ok) tidy(true); };
       document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(auto, 800); });
       setTimeout(auto, 6000);
     }
@@ -6181,8 +6185,29 @@ async function bkRelink(need, files, say) {
       await new Promise(r => setTimeout(r, 1500));
       const mine = stations.concat(idle).filter(x => !x.demo && x.lu !== STARTER_LU).length + lineups.filter(l => l.id !== STARTER_LU).length;
       if (mine) return;
-      let M = null;
-      try { const f = await Capacitor.Plugins.Filesystem.readFile({ path: BK_DIR + '/Backups/' + BK_AUTO, directory: 'DOCUMENTS', encoding: 'utf8' }); M = JSON.parse(f.data); } catch (e) { return; }
+      /* v590: without "All files access" a backup an earlier install made can only be read through the folder the person allows once */
+      const readBk = async nm => { try { const f = await Capacitor.Plugins.Filesystem.readFile({ path: BK_DIR + '/Backups/' + nm, directory: 'DOCUMENTS', encoding: 'utf8' }); return JSON.parse(f.data); } catch (e) {}
+        if (!GF || !GF.readHome) return null;
+        try { return JSON.parse((await GF.readHome({ path: 'Backups/' + nm })).data); } catch (e) { if (/folder/.test((e && (e.code || e.message)) || '')) throw new Error('folder'); return null; } };
+      const newest = async () => { let a = null, b = null, need = false;
+        try { a = await readBk(BK_AUTO); } catch (e) { need = true; }
+        try { b = await readBk(BK_AUTO2); } catch (e) { need = true; }
+        const M = [a, b].filter(x => x && x.app === 'ghz-tuner' && x.kind === 'backup').sort((x, y) => (y.made || 0) - (x.made || 0))[0] || null;
+        return { M, need: !M && need }; };
+      let { M, need } = await newest();
+      if (!M && need && GF && GF.grantHome) {
+        let hs = null; try { hs = await GF.homeState(); } catch (e) {}
+        if (hs && hs.needed) {
+          window.__dfmLog('started empty - asking for the Ghz Tuner folder to look for the automatic backup');
+          try { openWin('bbak'); } catch (e) {}
+          const gb = document.createElement('button'); gb.type = 'button'; gb.className = res.className; gb.textContent = 'Allow the Ghz Tuner folder'; res.after(gb);
+          say('Your stations and lineups are missing. Documents › Ghz Tuner may have a backup from before, but this install isn\'t allowed to open it yet. Tap "Allow the Ghz Tuner folder", open Documents › Ghz Tuner, tap "Use this folder", then "Allow".');
+          await new Promise(done => gb.addEventListener('click', async () => {
+            let g = null; try { g = await GF.grantHome(); } catch (e) {}
+            if (!g || !g.granted) { say('That wasn\'t the Ghz Tuner folder. Tap "Allow the Ghz Tuner folder" again and pick Documents › Ghz Tuner.', true); return; }
+            gb.remove(); ({ M } = await newest()); if (!M) say('No automatic backup was found in Documents › Ghz Tuner › Backups.'); done(); }));
+        }
+      }
       if (!M || M.app !== 'ghz-tuner' || M.kind !== 'backup') return;
       const nS = (M.stations || []).filter(x => x.lu !== STARTER_LU).length, nL = (M.lineups || []).filter(l => l.id !== STARTER_LU).length;
       if (!nS && !nL) return;
@@ -6332,8 +6357,8 @@ function openShare(startTab, fromFace) {
     }
   }
   function srchTab() {   // v576 (Mike): find Ghz Tuner files anywhere on the phone (Android app only)
-    main.innerHTML = `<div class="shw-recv"><p>Quick Share always saves what it receives in Downloads. Search finds Ghz Tuner stations, lineups, broadcasts and backups anywhere on this phone and moves them into Documents › Ghz Tuner (Sync &amp; Share or Backups).</p>
-      <p>Android asks you once to allow "All files access" for this. After that the app also tidies up by itself whenever you open it.</p>
+    main.innerHTML = `<div class="shw-recv"><p>Quick Share always saves what it receives in Downloads. Search finds Ghz Tuner stations, lineups, broadcasts and backups there and moves them into Documents › Ghz Tuner (Sync &amp; Share or Backups).</p>
+      <p>The first time, Android shows its folder screen: open the folder where received files land (usually Download) and tap "Use this folder", then "Allow". The app only ever looks in the folders you pick, and after that it also tidies up by itself whenever you open it.</p>
       <button type="button" class="crw-b dflt shw-pick shw-td">Find and move Ghz Tuner files</button><p class="shw-tdm" role="status" aria-live="polite"></p></div>`;
     setGo('', null);
     const run = window.__tidyTab(main.querySelector('.shw-tdm'));

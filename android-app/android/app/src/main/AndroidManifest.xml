@@ -71,6 +71,5 @@
     <!-- Tracks are played where they are in the phone's files (Android 12 and older / 13 and newer) -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
-    <!-- Finds Ghz Tuner files that Quick Share saved in Downloads and moves them into Documents/Ghz Tuner (the person turns this on once) -->
-    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
+    <!-- v590 (Mike): no "All files access" - Find and move and reading an earlier install's files use folders picked once in Android's folder picker -->
 </manifest>
