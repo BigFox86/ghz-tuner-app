@@ -7038,6 +7038,8 @@ function renderThemes() {
 }
 function applyUi() {
   root.dataset.mt = mtOf()[0];
+  /* v596 (Mike): the Android app's launcher icon follows the menu theme */
+  try { const R = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Radio; if (R && R.icon && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) R.icon({ theme: root.dataset.mt }); } catch (e) {}
   delete root.dataset.ui; delete root.dataset.lt; delete root.dataset.dt;
   renderThemes();
 }

@@ -41,6 +41,13 @@ public class MainActivity extends BridgeActivity {
         if (RadioPlugin.alive()) RadioPlugin.fire(a); else RadioPlugin.pending = a;
     }
 
+    /** v596: the icon follows the menu theme; switched once the app is off screen. */
+    @Override
+    public void onStop() {
+        super.onStop();
+        IconSwitch.apply(getApplicationContext());
+    }
+
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);

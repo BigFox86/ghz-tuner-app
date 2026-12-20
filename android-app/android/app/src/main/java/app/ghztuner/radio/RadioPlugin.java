@@ -82,6 +82,13 @@ public class RadioPlugin extends Plugin {
         call.resolve();
     }
 
+    /** v596: the menu theme, so the launcher icon can follow it (switched when the app leaves the screen). */
+    @PluginMethod
+    public void icon(PluginCall call) {
+        IconSwitch.want(getContext(), call.getString("theme", "iii"));
+        call.resolve();
+    }
+
     /** v595: the page asks for motion readings while it is in the background with movement static on. */
     @PluginMethod
     public void motion(PluginCall call) {
