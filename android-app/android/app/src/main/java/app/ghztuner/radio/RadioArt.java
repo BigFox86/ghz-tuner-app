@@ -258,12 +258,7 @@ public final class RadioArt {
             st.setLetterSpacing(.12f);
             glowText(c, "Stereo", gx + gw * .045f, g.top + u * 15, st, stereo);
             bars(c, g.right - gw * .03f, g.top + u * 15, u * 11, s.power ? s.sig : 0, L.ink, L.ghost);
-            String nm = s.power ? s.name : "";   // v582: no "Radio off" text
-            if (!nm.isEmpty()) {   // between the Stereo lamp and the signal bars
-                float a = gx + gw * .045f + st.measureText("Stereo") + u * 5, z = g.right - gw * .03f - u * 11 * 2.4f - u * 5;
-                Paint np = text(alpha(L.ink, 210), u * 8.5f, MED, Paint.Align.CENTER);
-                if (z - a > u * 10) c.drawText(fit(np, nm, z - a), (a + z) / 2, g.top + u * 15, np);
-            }
+            // v582 (Mike): no station name on the analog dial
         }
         float numFm = g.top + u * (full ? 34 : 30), base = g.top + u * (full ? 56 : 58), numAm = g.top + u * (full ? 82 : 88);
         float ts = u * (full ? 12.5f : 13);
@@ -308,8 +303,7 @@ public final class RadioArt {
         nx = Math.max(g.left + u * 4, Math.min(g.right - u * 4, nx));
         Paint nd = line(L.needle, Math.max(2f, u * 2.4f)); nd.setStrokeCap(Paint.Cap.BUTT);
         if (L.on) { Paint ng = line(alpha(L.needle, 70), u * 7); ng.setStrokeCap(Paint.Cap.BUTT); c.drawLine(nx, g.top + u * 4, nx, g.bottom - u * 4, ng); }
-        c.drawLine(nx, g.top + u * 4, nx, g.bottom - u * 4, nd);
-        c.drawCircle(nx, base, u * 2.6f, fill(L.on ? alpha(L.ink, 230) : L.ghost));
+        c.drawLine(nx, g.top + u * 4, nx, g.bottom - u * 4, nd);   // v582 (Mike): no station dot on the needle
     }
 
     /** A raised Analog Classic button (presets, FM AM, SEEK, SCAN). */
