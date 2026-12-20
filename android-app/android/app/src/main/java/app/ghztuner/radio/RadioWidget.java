@@ -6,77 +6,88 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.os.Bundle;
 import android.widget.RemoteViews;
 
-/** Home screen widgets drawn after the radio faces: power, tune left/right, frequency and station. */
+/** Home screen widgets: small copies of the radio faces (drawn by RadioArt) with power and tune left/right. */
 public abstract class RadioWidget extends AppWidgetProvider {
 
     abstract int layout();
-    abstract boolean dial();
-    abstract String face();
+    abstract Bitmap draw(RadioState s, int w, int h);
+    abstract int defW();   // dp, used until the launcher tells us the real size
+    abstract int defH();
 
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
-        RemoteViews v = build(c, this);
-        for (int id : ids) m.updateAppWidget(id, v);
+        RadioState s = RadioState.load(c);
+        for (int id : ids) update(c, m, id, this, s);
     }
 
-    static RemoteViews build(Context c, RadioWidget w) {
-        RadioState s = RadioState.load(c);
+    @Override
+    public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) {
+        update(c, m, id, this, RadioState.load(c));
+    }
+
+    static void update(Context c, AppWidgetManager m, int id, RadioWidget w, RadioState s) {
+        try { m.updateAppWidget(id, build(c, m, id, w, s)); } catch (Exception e) { /* launcher gone */ }
+    }
+
+    static RemoteViews build(Context c, AppWidgetManager m, int id, RadioWidget w, RadioState s) {
+        float d = c.getResources().getDisplayMetrics().density;
+        int wd = w.defW(), hd = w.defH();
+        try {
+            Bundle o = m.getAppWidgetOptions(id);
+            int mw = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH), xh = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
+            if (mw > 0 && xh > 0) { wd = mw; hd = xh; }
+        } catch (Exception e) { /* defaults */ }
+        int pw = Math.round(wd * d), ph = Math.round(hd * d);
+        float k = Math.min(1f, 1100f / Math.max(pw, ph));   // keep the picture small enough for the launcher
         RemoteViews v = new RemoteViews(c.getPackageName(), w.layout());
-        v.setTextViewText(R.id.r_freq, s.freqTxt.isEmpty() ? "--" : s.freqTxt);
-        v.setTextViewText(R.id.r_unit, s.band.toUpperCase() + " " + s.unit);
-        v.setTextViewText(R.id.r_name, s.nameLine());
-        String f = w.face();
-        int ink = s.color(f, "ink", "classic".equals(f) ? "#F3B247" : "#5CF08A"), key = s.color(f, "key", "#F3B247");
-        int inkNow = s.power ? ink : RadioState.dim(ink);
-        v.setTextColor(R.id.r_freq, inkNow);
-        v.setTextColor(R.id.r_unit, (inkNow & 0x00FFFFFF) | 0xB0000000);
-        v.setTextColor(R.id.r_name, (inkNow & 0x00FFFFFF) | 0xC8000000);
-        v.setImageViewResource(R.id.r_power, s.power ? R.drawable.ic_power_on : R.drawable.ic_power_off);
-        if ("desktop".equals(f)) tint(v, s.power ? ink : 0xFF606060, 0xFF000000);   // grey keys with black arrows; power glows the display colour
-        else tint(v, s.power ? key : RadioState.dim(key), s.power ? key : RadioState.dim(key));
-        if (w.dial()) v.setImageViewBitmap(R.id.r_dial, RadioDial.draw(s, 640, 100, ink, ink, s.color("classic", "needle", "#E0452C")));
+        v.setImageViewBitmap(R.id.r_img, w.draw(s, Math.round(pw * k), Math.round(ph * k)));
         RadioActionReceiver.wire(c, v);
-        Intent open = new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        v.setOnClickPendingIntent(R.id.r_open, PendingIntent.getActivity(c, 2, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        PendingIntent open = openApp(c);
+        v.setOnClickPendingIntent(R.id.r_open, open);
+        if (w instanceof Analog) v.setOnClickPendingIntent(R.id.r_open2, open);
         return v;
     }
 
-    /** Colour the button icons: power, and the two tune arrows. */
-    static void tint(RemoteViews v, int power, int arrows) {
-        v.setInt(R.id.r_power, "setColorFilter", power);
-        v.setInt(R.id.r_left, "setColorFilter", arrows);
-        v.setInt(R.id.r_right, "setColorFilter", arrows);
+    static PendingIntent openApp(Context c) {
+        Intent open = new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        return PendingIntent.getActivity(c, 2, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
     static void updateAll(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         if (m == null) return;
+        RadioState s = RadioState.load(c);
         RadioWidget[] all = { new Analog(), new Digital(), new Desktop() };
         for (RadioWidget w : all) {
             try {
                 int[] ids = m.getAppWidgetIds(new ComponentName(c, w.getClass()));
-                if (ids != null && ids.length > 0) { RemoteViews v = build(c, w); for (int id : ids) m.updateAppWidget(id, v); }
+                if (ids != null) for (int id : ids) update(c, m, id, w, s);
             } catch (Exception e) { /* launcher gone */ }
         }
     }
 
     public static class Analog extends RadioWidget {
         int layout() { return R.layout.widget_analog; }
-        boolean dial() { return true; }
-        String face() { return "classic"; }
+        Bitmap draw(RadioState s, int w, int h) { return RadioArt.analog(s, w, h); }
+        int defW() { return 320; }
+        int defH() { return 160; }
     }
 
     public static class Digital extends RadioWidget {
         int layout() { return R.layout.widget_digital; }
-        boolean dial() { return false; }
-        String face() { return "digital"; }
+        Bitmap draw(RadioState s, int w, int h) { return RadioArt.digital(s, w, h); }
+        int defW() { return 320; }
+        int defH() { return 72; }
     }
 
     public static class Desktop extends RadioWidget {
         int layout() { return R.layout.widget_desktop; }
-        boolean dial() { return false; }
-        String face() { return "desktop"; }
+        Bitmap draw(RadioState s, int w, int h) { return RadioArt.desktop(s, w, h); }
+        int defW() { return 240; }
+        int defH() { return 160; }
     }
 }

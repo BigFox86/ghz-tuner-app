@@ -12,6 +12,9 @@ public class RadioState {
     public String band = "fm", freqTxt = "", unit = "MHz", name = "", track = "";
     public double freq = 98, min = 87.5, max = 108.5;
     public double[] marks = new double[0], dots = new double[0];
+    public boolean stereo;
+    public int sig, stars, ch;
+    public String face = "classic", skin = "w98";
     private JSONObject lights = new JSONObject();
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("ghz_radio", Context.MODE_PRIVATE); }
@@ -40,6 +43,12 @@ public class RadioState {
         max = j.optDouble("max", 108.5);
         marks = arr(j.optJSONArray("marks"));
         dots = arr(j.optJSONArray("dots"));
+        stereo = j.optBoolean("stereo", false);
+        sig = j.optInt("sig", 0);
+        stars = j.optInt("stars", 0);
+        ch = j.optInt("ch", 0);
+        face = j.optString("face", "classic");
+        skin = j.optString("skin", "w98");
         JSONObject l = j.optJSONObject("lights");
         if (l != null) lights = l;
     }
