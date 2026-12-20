@@ -165,7 +165,8 @@ public class RadioService extends Service {
         int w = Math.max(Math.round(240 * d), Math.min(dm.widthPixels, dm.heightPixels) - Math.round(32 * d));
         int layout = !big ? R.layout.notif_small : "desktop".equals(s.face) ? R.layout.notif_big_desktop : "digital".equals(s.face) ? R.layout.notif_big_digital : R.layout.notif_big_analog;
         RemoteViews v = new RemoteViews(c.getPackageName(), layout);
-        int h = Math.round((big ? 128 : 48) * d);
+        // v589 (Mike): the expanded face as tall as the width allows - its tallest shape, up to Android's 256dp limit
+        int h = big ? Math.min(Math.round(250 * d), Math.round(w / RadioArt.range(s.face)[0])) : Math.round(48 * d);
         android.graphics.RectF f = RadioArt.box(w, h, big ? RadioArt.range(s.face) : RadioArt.ST);
         float k = Math.min(1f, (RadioDraw.fast ? 560f : 900f) / f.width());   // v586: smaller while the dial moves
         int bw = Math.round(f.width() * k), bh = Math.round(f.height() * k);

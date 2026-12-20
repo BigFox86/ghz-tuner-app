@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- v581: the face is one picture (RadioArt); see-through buttons sit over its parts. Weights must match RadioArt. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="128dp">
-  <ImageView android:id="@+id/r_img" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:layout_width="match_parent" android:layout_height="wrap_content">
+  <!-- v589 (Mike): the face fills the notification's width; its height follows the picture (up to Android's 256dp) -->
+  <ImageView android:id="@+id/r_img" android:layout_width="match_parent" android:layout_height="wrap_content" android:adjustViewBounds="true"
       android:scaleType="fitCenter" android:contentDescription="Ghz Tuner"/>
   <LinearLayout android:id="@+id/r_zones" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
     <ImageView android:id="@+id/r_open" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="66" android:background="@drawable/zone" android:contentDescription="Open Ghz Tuner"/>
