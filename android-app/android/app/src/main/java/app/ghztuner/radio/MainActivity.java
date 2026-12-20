@@ -18,8 +18,14 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(GhzFilesPlugin.class);
         registerPlugin(OrientationPlugin.class);
         registerPlugin(RadioPlugin.class);
-        takeRadioAction(getIntent());
+        // v582 (Mike): a widget started the app - it starts behind the home screen and skips its intros
+        Intent first = getIntent();
+        boolean bg = savedInstanceState == null && first != null && first.getBooleanExtra("ghz_bg", false);
+        if (first != null) first.removeExtra("ghz_bg");
+        RadioPlugin.bgStart = bg;
+        takeRadioAction(first);
         super.onCreate(savedInstanceState);
+        if (bg) moveTaskToBack(true);
         // tracks play straight from where they are on the phone (see GhzWebViewClient)
         if (getBridge() != null) getBridge().setWebViewClient(new GhzWebViewClient(getBridge()));
         EdgeToEdge.enable(this);

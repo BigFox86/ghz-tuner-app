@@ -157,6 +157,7 @@ public class RadioService extends Service {
 
     /** The notification as the face in use: a one-row strip when collapsed, the face's widget picture when expanded. */
     static RemoteViews views(Context c, RadioState s, boolean big) {
+        RadioArt.loadLogos(c.getResources());
         android.util.DisplayMetrics dm = c.getResources().getDisplayMetrics();
         float d = dm.density;
         int w = Math.max(Math.round(240 * d), Math.min(dm.widthPixels, dm.heightPixels) - Math.round(32 * d));

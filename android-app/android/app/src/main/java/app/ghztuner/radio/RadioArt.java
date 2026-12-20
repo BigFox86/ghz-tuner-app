@@ -16,7 +16,7 @@ import android.graphics.Typeface;
  * Each picture is drawn at the exact size it is shown at; see-through buttons in the layouts sit over the
  * parts drawn here, so the zone fractions below must match the weights in the widget / notification layouts.
  *
- *  Analog:  top 66% = display (opens the app); bottom row 24 | 26 | 26 | 24 = power knob, seek left, seek right, tune knob (opens the app)
+ *  Analog:  top 66% = display (opens the app); bottom row 24 | 26 | 26 | 24 = power button, seek left, seek right, logo (opens the app)
  *  Digital: 16 | 60 | 12 | 12 = power knob, display (opens the app), seek left, seek right
  *  Desktop: top 64% = window and display (opens the app); bottom row 36 | 32 | 32 = Power, seek left, seek right
  *  Strip (collapsed notification): 16 | 52 | 16 | 16 = power, display (opens the app), seek left, seek right
@@ -103,7 +103,10 @@ public final class RadioArt {
     /* ------------------------------------------------------------------ shared parts */
 
     /** A ridged knob like PUSH·VOL / TUNE: dark knurled ring, domed cap, pointer line at deg (0 = up, clockwise). */
-    static void knob(Canvas c, float cx, float cy, float r, float deg, int pointer, boolean dot, int dotColor) {
+    static void knob(Canvas c, float cx, float cy, float r, float deg, int pointer, boolean dot, int dotColor) { knob(c, cx, cy, r, deg, pointer, dot, dotColor, true); }
+
+    /** topRidges false = a plain power button (v582, Mike): no knurling around the upper half, so it doesn't read as a volume knob. */
+    static void knob(Canvas c, float cx, float cy, float r, float deg, int pointer, boolean dot, int dotColor, boolean topRidges) {
         c.drawCircle(cx, cy + r * .06f, r * 1.02f, fill(0x99000000));
         Paint ring = fill(0xFF141312);
         ring.setShader(new RadialGradient(cx, cy - r * .3f, r * 1.2f, new int[] { 0xFF3A3733, 0xFF121110 }, new float[] { 0f, 1f }, Shader.TileMode.CLAMP));
@@ -113,6 +116,7 @@ public final class RadioArt {
         for (int i = 0; i < 44; i++) {
             double a = Math.PI * 2 * i / 44;
             float sx = (float) Math.sin(a), sy = (float) -Math.cos(a);
+            if (!topRidges && sy < 0) continue;
             rid.setColor(sy < 0 ? 0xFF6A645C : 0xFF3A3632);
             c.drawLine(cx + sx * r * .74f, cy + sy * r * .74f, cx + sx * r * .97f, cy + sy * r * .97f, rid);
         }
@@ -254,7 +258,7 @@ public final class RadioArt {
             st.setLetterSpacing(.12f);
             glowText(c, "Stereo", gx + gw * .045f, g.top + u * 15, st, stereo);
             bars(c, g.right - gw * .03f, g.top + u * 15, u * 11, s.power ? s.sig : 0, L.ink, L.ghost);
-            String nm = nameText(s);
+            String nm = s.power ? s.name : "";   // v582: no "Radio off" text
             if (!nm.isEmpty()) {   // between the Stereo lamp and the signal bars
                 float a = gx + gw * .045f + st.measureText("Stereo") + u * 5, z = g.right - gw * .03f - u * 11 * 2.4f - u * 5;
                 Paint np = text(alpha(L.ink, 210), u * 8.5f, MED, Paint.Align.CENTER);
@@ -304,8 +308,7 @@ public final class RadioArt {
         nx = Math.max(g.left + u * 4, Math.min(g.right - u * 4, nx));
         Paint nd = line(L.needle, Math.max(2f, u * 2.4f)); nd.setStrokeCap(Paint.Cap.BUTT);
         if (L.on) { Paint ng = line(alpha(L.needle, 70), u * 7); ng.setStrokeCap(Paint.Cap.BUTT); c.drawLine(nx, g.top + u * 4, nx, g.bottom - u * 4, ng); }
-        c.drawLine(nx, g.top + u * 4, nx, g.bottom - u * 4, nd);
-        c.drawCircle(nx, base, u * 2.6f, fill(L.on ? alpha(L.ink, 230) : L.ghost));
+        c.drawLine(nx, g.top + u * 4, nx, g.bottom - u * 4, nd);   // v582 (Mike): no station dot on the needle
     }
 
     /** A raised Analog Classic button (presets, FM AM, SEEK, SCAN). */
@@ -354,7 +357,7 @@ public final class RadioArt {
         analogCase(c, W, H, u);
         analogGlass(c, s, L, new RectF(u * 4.5f, u * 4.5f, W - u * 4.5f, u * 63), true);
         float cy = u * 82, kr = Math.min(u * 14, W * .085f);
-        knob(c, W * .12f, cy, kr, 50, L.on ? L.key : 0xFF77716A, false, 0);
+        knob(c, W * .12f, cy, kr, 50, 0, false, 0, false);   // v582: power button only - no pointer line, no upper knurling
         // the red power lamp under PUSH·VOL
         float lx = W * .12f + kr + u * 3.2f, ly = cy + kr * .55f;
         if (L.on) c.drawCircle(lx, ly, u * 3, fill(0x66FF2A1A));
@@ -372,7 +375,8 @@ public final class RadioArt {
         tri(c, kl.centerX() + u * 3 - tw / 2 - u * 5, kl.centerY(), u * 5, false, L.key);
         glowText(c, "SEEK", kr2.centerX() - u * 3, ty, kt, L.on);
         tri(c, kr2.centerX() - u * 3 + tw / 2 + u * 5, kr2.centerY(), u * 5, true, L.key);
-        knob(c, W * .88f, cy, kr, 0, L.on ? L.key : 0xFF77716A, false, 0);
+        // v582 (Mike): the tune knob is gone; the face's Ghz Tuner App logo, stacked to fit, takes its place
+        logo(c, L.on ? logoOn : logoOff, new RectF(W * .76f + u * 2, u * 68, W - u * 5, u * 95));
     }
 
     /* ------------------------------------------------------------------ Digital Classic */
@@ -420,7 +424,7 @@ public final class RadioArt {
         glowText(c, "CH " + (s.ch > 0 ? s.ch : "-"), rx, r.top + u * 30, ch, L.on && s.ch > 0);
         bars(c, rx, r.bottom - u * 16, u * 16, s.power ? s.sig : 0, L.ink, L.ghost);
         if (name) {
-            String nm = nameText(s);
+            String nm = s.power ? s.name : "";   // v582: no "Radio off" text
             float room = rx - unitEnd - u * 6;
             if (!nm.isEmpty() && room > u * 14) {
                 Paint np = text(alpha(L.ink, L.on ? 210 : 255), u * 10, MED, Paint.Align.RIGHT);
@@ -444,6 +448,66 @@ public final class RadioArt {
         float lx = r.left + r.width() * .25f, rx = r.left + r.width() * .75f;
         skip(c, lx, y, s, false, col, on);
         skip(c, rx, y, s, true, col, on);
+    }
+
+    /** v582 (Mike): the seek keys as two separate, squarer keys with rounded corners. */
+    static void digitalKeys(Canvas c, RectF r, float u, int col, boolean on) {
+        float gap = u * 3, kw = (r.width() - gap) / 2, kh = Math.min(r.height(), kw * 1.05f), top = r.centerY() - kh / 2;
+        for (int i = 0; i < 2; i++) {
+            RectF k = new RectF(r.left + i * (kw + gap), top, r.left + i * (kw + gap) + kw, top + kh);
+            float rad = Math.min(k.width(), k.height()) * .2f;
+            c.drawRoundRect(new RectF(k.left, k.top + u, k.right, k.bottom + u), rad, rad, fill(0xAA000000));
+            Paint p = fill(0xFF000000);   // opaque: Android multiplies a shader by the paint's alpha
+            vgrad(p, k.top, k.bottom, 0xFF33373B, 0xFF212427);
+            c.drawRoundRect(k, rad, rad, p);
+            c.drawRoundRect(k, rad, rad, line(0xFF111315, Math.max(1f, u * .6f)));
+            c.drawLine(k.left + rad, k.top + u * .8f, k.right - rad, k.top + u * .8f, line(0x26FFFFFF, Math.max(1f, u * .6f)));
+            skip(c, k.centerX(), k.centerY(), Math.min(k.height() * .26f, k.width() * .22f), i == 1, col, on);
+        }
+    }
+
+    /** Digital Classic's corner logo, on two lines: GHZ TUNER / APP, the G, T and A in the logo light colour. */
+    static void digitalLogo(Canvas c, RadioState s, Lights L, float cx, float y, float maxW, float maxH) {
+        int base = L.on ? 0xFFEEF1F4 : 0xFF8E9198;
+        int brand = L.on ? s.color("digital", "brand", String.format("#%06X", s.color("digital", "ink", "#7DFFE4") & 0xFFFFFF)) : 0xFF8E9198;
+        Paint p = text(base, maxH * .36f, COND, Paint.Align.LEFT);
+        p.setLetterSpacing(.2f);
+        float w1 = p.measureText("GHZ TUNER");
+        if (w1 > maxW) { p.setTextSize(p.getTextSize() * maxW / w1); w1 = maxW; }
+        float lh = p.getTextSize() * 1.25f;
+        float y1 = y + p.getTextSize() * .9f, y2 = y1 + lh;
+        logoLine(c, "GHZ TUNER", cx - w1 / 2, y1, p, base, brand, L.on);
+        float w2 = p.measureText("APP");
+        logoLine(c, "APP", cx - w2 / 2, y2, p, base, brand, L.on);
+    }
+
+    private static void logoLine(Canvas c, String t, float x, float y, Paint p, int base, int brand, boolean on) {
+        for (int i = 0; i < t.length(); i++) {
+            String ch = t.substring(i, i + 1);
+            boolean b = i == 0 || (i > 0 && t.charAt(i - 1) == ' ');   // G, T, A
+            p.setColor(b ? brand : base);
+            glowText(c, ch, x, y, p, on);
+            x += p.measureText(ch);
+        }
+    }
+
+    /** The analog logo pictures (set once by the app: res/drawable-nodpi/logo_analog_on/off). */
+    static Bitmap logoOn, logoOff;
+
+    static void logo(Canvas c, Bitmap b, RectF box) {
+        if (b == null) return;
+        float k = Math.min(box.width() / b.getWidth(), box.height() / b.getHeight());
+        float w = b.getWidth() * k, h = b.getHeight() * k;
+        RectF d = new RectF(box.centerX() - w / 2, box.centerY() - h / 2, box.centerX() + w / 2, box.centerY() + h / 2);
+        c.drawBitmap(b, null, d, new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG));
+    }
+
+    static void loadLogos(android.content.res.Resources res) {
+        if (logoOn != null) return;
+        try {
+            logoOn = android.graphics.BitmapFactory.decodeResource(res, R.drawable.logo_analog_on);
+            logoOff = android.graphics.BitmapFactory.decodeResource(res, R.drawable.logo_analog_off);
+        } catch (Exception e) { /* drawn without it */ }
     }
 
     /** |<< or >>| icon. */
@@ -474,10 +538,11 @@ public final class RadioArt {
         float u = H / 100f;
         Lights L = new Lights(s, "digital");
         digitalCase(c, W, H, u);
-        float kr = Math.min(u * 33, W * .065f);
-        knob(c, W * .08f, H * .5f, kr, 40, 0, true, L.on ? 0xFFFF3B2A : 0xFF4A1A16);
+        float kr = Math.min(u * 25, W * .055f);
+        knob(c, W * .08f, u * 37, kr, 40, 0, true, L.on ? 0xFFFF3B2A : 0xFF4A1A16, false);   // v582: moved up, no upper knurling
+        digitalLogo(c, s, L, W * .08f, u * 68, W * .14f, u * 26);
         digitalLcd(c, s, L, new RectF(W * .16f + u * 2, u * 10, W * .76f - u * 2, u * 90), true);
-        digitalPair(c, new RectF(W * .76f + u * 3, u * 26, W - u * 8, u * 74), u, L.key, L.on, false);
+        digitalKeys(c, new RectF(W * .76f + u * 3, u * 26, W - u * 8, u * 74), u, L.key, L.on);
     }
 
     /* ------------------------------------------------------------------ Desktop (Windows 98 / XP skins) */
