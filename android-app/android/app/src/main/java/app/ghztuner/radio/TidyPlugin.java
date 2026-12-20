@@ -85,26 +85,8 @@ public class TidyPlugin extends Plugin {
                 List<String> scan = new ArrayList<>();
                 for (String[] f : found) {
                     Uri tree = trees.get(Integer.parseInt(f[0]));
-                    Uri doc = DocumentsContract.buildDocumentUriUsingTree(tree, f[1]);
-                    String sub;
-                    try (ParcelFileDescriptor fd = getContext().getContentResolver().openFileDescriptor(doc, "r")) {
-                        sub = fd == null ? null : kindOf(new File("/proc/self/fd/" + fd.getFd()), f[2]);
-                    } catch (Exception e) { sub = null; }
-                    if (sub == null) continue;
-                    File dir = new File(home, sub);
-                    if (!dir.isDirectory() && !dir.mkdirs()) continue;
-                    File to = freeName(dir, f[2]);
-                    long want = Long.parseLong(f[3]);
-                    try (ParcelFileDescriptor fd = getContext().getContentResolver().openFileDescriptor(doc, "r");
-                         InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(fd); OutputStream out = new FileOutputStream(to)) {
-                        byte[] buf = new byte[1 << 20]; int n;
-                        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-                    } catch (Exception e) { to.delete(); continue; }
-                    if (want >= 0 && to.length() != want) { to.delete(); continue; }
-                    boolean gone = false;
-                    try { gone = DocumentsContract.deleteDocument(getContext().getContentResolver(), doc); } catch (Exception e) { /* the copy is used; the original stays */ }
-                    scan.add(to.getAbsolutePath());
-                    JSObject m = new JSObject(); m.put("name", to.getName()); m.put("from", nameOf(tree)); m.put("to", sub); m.put("src", doc.toString()); m.put("dst", to.getAbsolutePath()); m.put("left", !gone); m.put("was", f[2]); m.put("size", want); moved.put(m);
+                    JSObject m = moveDoc(DocumentsContract.buildDocumentUriUsingTree(tree, f[1]), f[2], Long.parseLong(f[3]), nameOf(tree), home, scan);
+                    if (m != null) moved.put(m);
                 }
                 if (!scan.isEmpty()) MediaScannerConnection.scanFile(getContext(), scan.toArray(new String[0]), null, null);
                 JSObject r = new JSObject(); r.put("moved", moved); r.put("looked", found.size());
@@ -113,6 +95,80 @@ public class TidyPlugin extends Plugin {
                 call.reject("Scan failed: " + e.getMessage());
             }
         }).start();
+    }
+
+    /**
+     * v591: Android 11+ won't let any app be given the whole Download folder in the folder picker ("Can't use this folder"),
+     * so Find and move opens the file picker at Download instead; the files the person picks are checked and ours moved in.
+     */
+    @PluginMethod
+    public void pickFiles(PluginCall call) {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        i.putExtra(Intent.EXTRA_MIME_TYPES, new String[] { "application/zip", "application/x-zip-compressed", "application/x-zip", "application/json", "application/octet-stream", "text/plain" });
+        i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        i.putExtra(DocumentsContract.EXTRA_INITIAL_URI, Saf.initial("Download"));
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        try { startActivityForResult(call, i, "filesPicked"); }
+        catch (Exception e) { call.reject("Couldn't open the file picker: " + e.getMessage()); }
+    }
+
+    @ActivityCallback
+    private void filesPicked(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        Intent d = result.getData();
+        List<Uri> uris = new ArrayList<>();
+        if (result.getResultCode() == Activity.RESULT_OK && d != null) {
+            if (d.getClipData() != null) for (int k = 0; k < d.getClipData().getItemCount(); k++) uris.add(d.getClipData().getItemAt(k).getUri());
+            else if (d.getData() != null) uris.add(d.getData());
+        }
+        if (uris.isEmpty()) { JSObject r = new JSObject(); r.put("picked", 0); r.put("moved", new JSArray()); call.resolve(r); return; }
+        new Thread(() -> {
+            try {
+                File home = Saf.home();
+                JSArray moved = new JSArray();
+                List<String> scan = new ArrayList<>();
+                int skipped = 0;
+                for (Uri u : uris) {
+                    String name = null; long size = -1;
+                    try (android.database.Cursor c = getContext().getContentResolver().query(u, new String[] { android.provider.OpenableColumns.DISPLAY_NAME, android.provider.OpenableColumns.SIZE }, null, null, null)) {
+                        if (c != null && c.moveToFirst()) { name = c.getString(0); if (!c.isNull(1)) size = c.getLong(1); }
+                    } catch (Exception e) { /* unnamed */ }
+                    if (name == null) name = "Ghz Tuner file";
+                    JSObject m = moveDoc(u, name, size, "Download", home, scan);
+                    if (m != null) moved.put(m); else skipped++;
+                }
+                if (!scan.isEmpty()) MediaScannerConnection.scanFile(getContext(), scan.toArray(new String[0]), null, null);
+                JSObject r = new JSObject(); r.put("picked", uris.size()); r.put("moved", moved); r.put("skipped", skipped);
+                call.resolve(r);
+            } catch (Exception e) {
+                call.reject("Move failed: " + e.getMessage());
+            }
+        }).start();
+    }
+
+    /** Copies one of our files into its Documents/Ghz Tuner folder, checks the size, then deletes the original if allowed. Null = not ours / failed. */
+    private JSObject moveDoc(Uri doc, String name, long want, String from, File home, List<String> scan) {
+        String sub;
+        try (ParcelFileDescriptor fd = getContext().getContentResolver().openFileDescriptor(doc, "r")) {
+            sub = fd == null ? null : kindOf(new File("/proc/self/fd/" + fd.getFd()), name);
+        } catch (Exception e) { sub = null; }
+        if (sub == null) return null;
+        File dir = new File(home, sub);
+        if (!dir.isDirectory() && !dir.mkdirs()) return null;
+        File to = freeName(dir, name);
+        try (ParcelFileDescriptor fd = getContext().getContentResolver().openFileDescriptor(doc, "r");
+             InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(fd); OutputStream out = new FileOutputStream(to)) {
+            byte[] buf = new byte[1 << 20]; int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        } catch (Exception e) { to.delete(); return null; }
+        if (want >= 0 && to.length() != want) { to.delete(); return null; }
+        boolean gone = false;
+        try { gone = DocumentsContract.deleteDocument(getContext().getContentResolver(), doc); } catch (Exception e) { /* the copy is used; the original stays */ }
+        scan.add(to.getAbsolutePath());
+        JSObject m = new JSObject(); m.put("name", to.getName()); m.put("from", from); m.put("to", sub); m.put("src", doc.toString()); m.put("dst", to.getAbsolutePath()); m.put("left", !gone); m.put("was", name); m.put("size", want);
+        return m;
     }
 
     private void walk(Uri tree, int t, String docId, List<String[]> out, int depth) {
