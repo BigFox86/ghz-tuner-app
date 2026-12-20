@@ -87,18 +87,76 @@ public abstract class RadioWidget extends AppWidgetProvider {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         if (m == null) return;
         RadioState s = RadioState.load(c);
+        // v584 (Mike): switching on or off fades the analog and digital widgets like their faces in the app
+        android.content.SharedPreferences pr = c.getSharedPreferences("ghz_widget", Context.MODE_PRIVATE);
+        boolean was = pr.getBoolean("drawnPower", s.power);
+        if (was != s.power) { pr.edit().putBoolean("drawnPower", s.power).apply(); startFade(c, s.power); }
         RadioWidget[] all = { new Analog(), new Digital(), new Desktop() };
         for (RadioWidget w : all) {
-            try {
-                int[] ids = m.getAppWidgetIds(new ComponentName(c, w.getClass()));
-                if (ids != null) for (int id : ids) update(c, m, id, w, s);
-            } catch (Exception e) { /* launcher gone */ }
+            if (fading() && !(w instanceof Desktop)) continue;   // the fade draws these
+            each(c, m, w, s);
         }
+    }
+
+    static void each(Context c, AppWidgetManager m, RadioWidget w, RadioState s) {
+        try {
+            int[] ids = m.getAppWidgetIds(new ComponentName(c, w.getClass()));
+            if (ids != null) for (int id : ids) update(c, m, id, w, s);
+        } catch (Exception e) { /* launcher gone */ }
+    }
+
+    /* ---- the power fade: the face's off and on pictures blended over its warm-up time ---- */
+
+    static final long AN_MS = 2600, DG_MS = 600, DG_SCR_MS = 150, FRAME_MS = 70;   // the faces' --warm, key fade, and near-instant display
+    static long fadeT0;
+    static boolean fadeOn;
+    static android.os.Handler fadeH;
+    /** While set, Analog / Digital draw this blend instead of the plain state. */
+    static RadioState fadeOff, fadeOnS;
+    static float kAn = 1, kScr = 1, kKeys = 1;
+    static boolean anFin, dgFin;
+
+    static boolean fading() { return fadeT0 != 0 && android.os.SystemClock.uptimeMillis() - fadeT0 < AN_MS + 500; }
+
+    static void startFade(Context c, boolean on) {
+        final Context app = c.getApplicationContext();
+        fadeT0 = android.os.SystemClock.uptimeMillis(); fadeOn = on; anFin = false; dgFin = false;
+        if (fadeH == null) fadeH = new android.os.Handler(android.os.Looper.getMainLooper());
+        fadeH.removeCallbacksAndMessages(null);
+        fadeH.post(new Runnable() {
+            @Override public void run() {
+                AppWidgetManager m = AppWidgetManager.getInstance(app);
+                if (m == null) { fadeT0 = 0; return; }
+                long t = android.os.SystemClock.uptimeMillis() - fadeT0;
+                RadioState s = RadioState.load(app);
+                fadeOff = RadioState.load(app); fadeOff.power = false;
+                fadeOnS = RadioState.load(app); fadeOnS.power = true;
+                float a = ease(t / (float) AN_MS), k = ease(t / (float) DG_MS), sc = ease(t / (float) DG_SCR_MS);
+                kAn = fadeOn ? a : 1 - a; kKeys = fadeOn ? k : 1 - k; kScr = fadeOn ? sc : 1 - sc;
+                if (!anFin) { anFin = t >= AN_MS; RadioState keep = fadeOff; if (anFin) fadeOff = null; each(app, m, new Analog(), s); fadeOff = keep; }
+                if (!dgFin) { dgFin = t >= DG_MS; if (dgFin) fadeOff = null; each(app, m, new Digital(), s); }
+                fadeOff = null; fadeOnS = null;
+                if (anFin && dgFin) { fadeT0 = 0; return; }   // last frames were drawn plain
+                fadeH.postDelayed(this, FRAME_MS);
+            }
+        });
+    }
+
+    /** CSS 'ease' (cubic-bezier .25, .1, .25, 1). */
+    static float ease(float x) {
+        if (x <= 0) return 0; if (x >= 1) return 1;
+        float lo = 0, hi = 1, t = x;
+        for (int i = 0; i < 20; i++) {
+            t = (lo + hi) / 2;
+            float bx = 3 * (1 - t) * (1 - t) * t * .25f + 3 * (1 - t) * t * t * .25f + t * t * t;
+            if (bx < x) lo = t; else hi = t;
+        }
+        return 3 * (1 - t) * (1 - t) * t * .1f + 3 * (1 - t) * t * t + t * t * t;
     }
 
     public static class Analog extends RadioWidget {
         int layout() { return R.layout.widget_analog; }
-        Bitmap draw(RadioState s, int w, int h) { return RadioArt.analog(s, w, h); }
+        Bitmap draw(RadioState s, int w, int h) { return fadeOff != null ? RadioArt.analogFade(fadeOff, fadeOnS, w, h, kAn) : RadioArt.analog(s, w, h); }
         float[] range() { return RadioArt.AN; }
         int defW() { return 320; }
         int defH() { return 160; }
@@ -106,7 +164,7 @@ public abstract class RadioWidget extends AppWidgetProvider {
 
     public static class Digital extends RadioWidget {
         int layout() { return R.layout.widget_digital; }
-        Bitmap draw(RadioState s, int w, int h) { return RadioArt.digital(s, w, h); }
+        Bitmap draw(RadioState s, int w, int h) { return fadeOff != null ? RadioArt.digitalFade(fadeOff, fadeOnS, w, h, kScr, kKeys) : RadioArt.digital(s, w, h); }
         float[] range() { return RadioArt.DG; }
         int defW() { return 320; }
         int defH() { return 72; }

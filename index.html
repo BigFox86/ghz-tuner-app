@@ -4423,8 +4423,8 @@ function radSync() {
 function radLights() {
   const hx = rgb => '#' + String(rgb).split(' ').map(v => (+v || 0).toString(16).padStart(2, '0')).join('');
   const Lc = S.light.classic, L9 = S.light['90s'], dk = store.get('face', 'classic') === 'xp' ? 'xp' : 'w98', Ld = S.light[dk] || {};
-  const classic = { ink: hx(lightRGB(Lc.face)), key: hx(lightRGB(Lc.key || Lc.face)), needle: Lc.needle ? hx(lightRGB(Lc.needle)) : '#e0452c' };
-  const digital = { ink: hx(lightRGB(L9.face)), key: hx(lightRGB(L9.key || L9.face)), brand: hx(lightRGB(L9.brand || L9.face)) };   /* v582: brand = the logo's G, T, A */
+  const classic = { ink: hx(lightRGB(Lc.face)), key: hx(lightRGB(Lc.key || Lc.face)), needle: Lc.needle ? hx(lightRGB(Lc.needle)) : '#e0452c', led: hx(lightRGB(Lc.led || 'red')) };   /* v584: the power light's colour */
+  const digital = { ink: hx(lightRGB(L9.face)), key: hx(lightRGB(L9.key || L9.face)), brand: hx(lightRGB(L9.brand || L9.face)), led: hx(lightRGB(L9.led || 'red')) };   /* v582: brand = the logo's G, T, A */
   const dsp = hx(Ld.disp ? lightRGB(Ld.disp) : (typeof DSTAR_READOUT !== 'undefined' ? DSTAR_READOUT[dk] : '57 255 90'));
   const desktop = { ink: dsp, key: '#000000' };
   return { classic, digital, desktop, cur: S.face === 'classic' ? classic : S.skin ? { ink: dsp, key: dsp } : digital };
