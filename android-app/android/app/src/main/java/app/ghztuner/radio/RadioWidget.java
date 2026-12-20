@@ -13,8 +13,7 @@ public abstract class RadioWidget extends AppWidgetProvider {
 
     abstract int layout();
     abstract boolean dial();
-    abstract String ink();
-    abstract String dim();
+    abstract String face();
 
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
@@ -28,13 +27,27 @@ public abstract class RadioWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.r_freq, s.freqTxt.isEmpty() ? "--" : s.freqTxt);
         v.setTextViewText(R.id.r_unit, s.band.toUpperCase() + " " + s.unit);
         v.setTextViewText(R.id.r_name, s.nameLine());
-        v.setTextColor(R.id.r_freq, RadioDial.rgb(s.power ? w.ink() : w.dim()));
+        String f = w.face();
+        int ink = s.color(f, "ink", "classic".equals(f) ? "#F3B247" : "#5CF08A"), key = s.color(f, "key", "#F3B247");
+        int inkNow = s.power ? ink : RadioState.dim(ink);
+        v.setTextColor(R.id.r_freq, inkNow);
+        v.setTextColor(R.id.r_unit, (inkNow & 0x00FFFFFF) | 0xB0000000);
+        v.setTextColor(R.id.r_name, (inkNow & 0x00FFFFFF) | 0xC8000000);
         v.setImageViewResource(R.id.r_power, s.power ? R.drawable.ic_power_on : R.drawable.ic_power_off);
-        if (w.dial()) v.setImageViewBitmap(R.id.r_dial, RadioDial.draw(s, 640, 100, RadioDial.rgb("#F3B247"), RadioDial.rgb("#F3B247"), RadioDial.rgb("#E0452C")));
+        if ("desktop".equals(f)) tint(v, s.power ? ink : 0xFF606060, 0xFF000000);   // grey keys with black arrows; power glows the display colour
+        else tint(v, s.power ? key : RadioState.dim(key), s.power ? key : RadioState.dim(key));
+        if (w.dial()) v.setImageViewBitmap(R.id.r_dial, RadioDial.draw(s, 640, 100, ink, ink, s.color("classic", "needle", "#E0452C")));
         RadioActionReceiver.wire(c, v);
         Intent open = new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         v.setOnClickPendingIntent(R.id.r_open, PendingIntent.getActivity(c, 2, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         return v;
+    }
+
+    /** Colour the button icons: power, and the two tune arrows. */
+    static void tint(RemoteViews v, int power, int arrows) {
+        v.setInt(R.id.r_power, "setColorFilter", power);
+        v.setInt(R.id.r_left, "setColorFilter", arrows);
+        v.setInt(R.id.r_right, "setColorFilter", arrows);
     }
 
     static void updateAll(Context c) {
@@ -52,21 +65,18 @@ public abstract class RadioWidget extends AppWidgetProvider {
     public static class Analog extends RadioWidget {
         int layout() { return R.layout.widget_analog; }
         boolean dial() { return true; }
-        String ink() { return "#F3B247"; }
-        String dim() { return "#7A6A55"; }
+        String face() { return "classic"; }
     }
 
     public static class Digital extends RadioWidget {
         int layout() { return R.layout.widget_digital; }
         boolean dial() { return false; }
-        String ink() { return "#5CF08A"; }
-        String dim() { return "#2E5A3A"; }
+        String face() { return "digital"; }
     }
 
     public static class Desktop extends RadioWidget {
         int layout() { return R.layout.widget_desktop; }
         boolean dial() { return false; }
-        String ink() { return "#2BE35A"; }
-        String dim() { return "#1E5A2C"; }
+        String face() { return "desktop"; }
     }
 }

@@ -12,6 +12,7 @@ public class RadioState {
     public String band = "fm", freqTxt = "", unit = "MHz", name = "", track = "";
     public double freq = 98, min = 87.5, max = 108.5;
     public double[] marks = new double[0], dots = new double[0];
+    private JSONObject lights = new JSONObject();
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("ghz_radio", Context.MODE_PRIVATE); }
 
@@ -39,6 +40,8 @@ public class RadioState {
         max = j.optDouble("max", 108.5);
         marks = arr(j.optJSONArray("marks"));
         dots = arr(j.optJSONArray("dots"));
+        JSONObject l = j.optJSONObject("lights");
+        if (l != null) lights = l;
     }
 
     private static double[] arr(JSONArray a) {
@@ -46,6 +49,21 @@ public class RadioState {
         double[] d = new double[a.length()];
         for (int i = 0; i < d.length; i++) d[i] = a.optDouble(i, 0);
         return d;
+    }
+
+    /** A light colour the app picked for a face ("classic", "digital", "desktop", or "cur" = the face in use). */
+    int color(String face, String what, String def) {
+        try {
+            JSONObject f = lights.optJSONObject(face);
+            String v = f == null ? null : f.optString(what, null);
+            return android.graphics.Color.parseColor(v == null || v.isEmpty() ? def : v);
+        } catch (Exception e) { return android.graphics.Color.parseColor(def); }
+    }
+
+    /** The same colour, dimmed for "off" (mixed most of the way toward the dark panel). */
+    static int dim(int c) {
+        int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+        return 0xFF000000 | ((r * 35 + 0x30 * 65) / 100 << 16) | ((g * 35 + 0x2a * 65) / 100 << 8) | ((b * 35 + 0x24 * 65) / 100);
     }
 
     String freqLine() { return freqTxt.isEmpty() ? "" : freqTxt + " " + unit; }

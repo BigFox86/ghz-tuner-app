@@ -159,10 +159,11 @@ public class RadioService extends Service {
         RemoteViews v = new RemoteViews(c.getPackageName(), layout);
         v.setTextViewText(R.id.r_freq, s.freqLine());
         v.setTextViewText(R.id.r_name, s.nameLine());
-        int amber = RadioDial.rgb("#F3B247"), dim = RadioDial.rgb("#7A6A55");
-        v.setTextColor(R.id.r_freq, s.power ? amber : dim);
+        int ink = s.color("cur", "ink", "#F3B247"), key = s.color("cur", "key", "#F3B247");
+        v.setTextColor(R.id.r_freq, s.power ? ink : RadioState.dim(ink));
         v.setImageViewResource(R.id.r_power, s.power ? R.drawable.ic_power_on : R.drawable.ic_power_off);
-        if (dial) v.setImageViewBitmap(R.id.r_dial, RadioDial.draw(s, 720, 110, amber, amber, RadioDial.rgb("#E0452C")));
+        RadioWidget.tint(v, s.power ? key : RadioState.dim(key), s.power ? key : RadioState.dim(key));
+        if (dial) v.setImageViewBitmap(R.id.r_dial, RadioDial.draw(s, 720, 110, ink, ink, s.color("classic", "needle", "#E0452C")));
         RadioActionReceiver.wire(c, v);
         return v;
     }
