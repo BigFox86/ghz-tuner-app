@@ -258,7 +258,12 @@ public final class RadioArt {
             st.setLetterSpacing(.12f);
             glowText(c, "Stereo", gx + gw * .045f, g.top + u * 15, st, stereo);
             bars(c, g.right - gw * .03f, g.top + u * 15, u * 11, s.power ? s.sig : 0, L.ink, L.ghost);
-            // v582 (Mike): no station name on the analog dial
+            String nm = s.power ? s.name : "";   // v582: no "Radio off" text
+            if (!nm.isEmpty()) {   // between the Stereo lamp and the signal bars
+                float a = gx + gw * .045f + st.measureText("Stereo") + u * 5, z = g.right - gw * .03f - u * 11 * 2.4f - u * 5;
+                Paint np = text(alpha(L.ink, 210), u * 8.5f, MED, Paint.Align.CENTER);
+                if (z - a > u * 10) c.drawText(fit(np, nm, z - a), (a + z) / 2, g.top + u * 15, np);
+            }
         }
         float numFm = g.top + u * (full ? 34 : 30), base = g.top + u * (full ? 56 : 58), numAm = g.top + u * (full ? 82 : 88);
         float ts = u * (full ? 12.5f : 13);
