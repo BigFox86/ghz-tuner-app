@@ -41,6 +41,7 @@ public class RadioPlugin extends Plugin {
     @Override
     protected void handleOnDestroy() {
         if (instance == this) instance = null;
+        MotionFeed.stop();
         RadioWidget.updateAll(getContext());
     }
 
@@ -72,6 +73,13 @@ public class RadioPlugin extends Plugin {
             getActivity().runOnUiThread(() -> ActivityCompat.requestPermissions(getActivity(), new String[] { Manifest.permission.POST_NOTIFICATIONS }, 4713));
         }
         RadioService.refresh(getContext());
+        call.resolve();
+    }
+
+    /** v595: the page asks for motion readings while it is in the background with movement static on. */
+    @PluginMethod
+    public void motion(PluginCall call) {
+        if (call.getBoolean("on", false)) MotionFeed.start(getContext()); else MotionFeed.stop();
         call.resolve();
     }
 
