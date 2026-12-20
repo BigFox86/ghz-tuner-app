@@ -130,6 +130,7 @@
 <!-- v392 (Mike): desktop title-bar tabs (Ghz Tuner App / Visualizer / Sync/Share) fit inside the row before the window buttons: shrinkable, tighter padding, row clipped so nothing hangs over minimize. -->
 <!-- v561 (Mike): App Guide card - Go there button moved up beside the page name, pill-shaped like the You are here pin. -->
 <!-- v560 (Mike): App Guide map fills the window (no page scrolling under the map), page card floats over the map with a hide x; landscape search + Map/List on one row. -->
+<!-- v587 (Mike): face tabs on the bottom edge sit just under the radio face (same gap on Analog and Digital), not at the bottom of the screen; never lower than the screen bottom. -->
 <!-- v559 (Mike): face tabs (#ftabs) sit on the radio's first screen and scroll with the page instead of staying fixed over the settings. -->
 <!-- v556 (Mike): Visualizer + Sync/Share tabs on the Analog and Digital faces (on/off + screen edge per face, owned by one desktop player at a time); face visualizer opens full screen with a tiny lit face as its corner button; Visualizer page Analog/Digital buttons (portrait: extra row), Sync/Share window Analog & Digital tab. -->
 <!-- v391 (Mike): Shared tab has a people dropdown (st.sync.with names, Not named, Everyone) above the list; picking one lists the stations shared with them (openShare.who). -->
@@ -2582,6 +2583,7 @@ body.win-open { overflow: hidden; }
 .ftg { position: absolute; display: flex; gap: 8px; }
 .ftg[data-e="top"] { top: env(safe-area-inset-top, 0px); left: 50%; transform: translateX(-50%); }
 .ftg[data-e="bottom"] { bottom: env(safe-area-inset-bottom, 0px); left: 50%; transform: translateX(-50%); }
+.ftg[data-e="bottom"][style*="--ft-y"] { bottom: auto; top: var(--ft-y); }   /* v587 (Mike): under the radio face (ftPlace) */
 .ftg[data-e="left"] { left: env(safe-area-inset-left, 0px); top: 50%; transform: translateY(-50%); flex-direction: column; }
 .ftg[data-e="right"] { right: env(safe-area-inset-right, 0px); top: 50%; transform: translateY(-50%); flex-direction: column; }
 .ftab { pointer-events: auto; flex: none; box-sizing: border-box; height: 28px; width: auto; min-width: 0; margin: 0; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center;
@@ -9168,9 +9170,24 @@ function ftPaint() {
       b.setAttribute('aria-label', k === 'vis' ? 'Visualizer, full screen' : 'Sync/Share'); if (k === 'share') b.setAttribute('aria-haspopup', 'dialog');
       b.addEventListener('click', e => { e.stopPropagation(); sfx('keyDown'); if (k === 'vis') ftVisOpen(face); else ftShareOpen(face); });
       g.appendChild(b); } }
-  box.hidden = !box.children.length;
+  box.hidden = !box.children.length; ftPlace();
   document.querySelectorAll('.dvf').forEach(b => { const on = FT.vis[b.dataset.f].by === ftPlayer(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
 }
+/* v587 (Mike): a bottom tab hangs FT_GAP px under the radio face's bottom edge (the gap the Digital face's tabs had in
+   landscape, which Mike liked), so both faces match; it never goes past the bottom of the screen. */
+const FT_GAP = 18;
+function ftPlace() {
+  const box = document.getElementById('ftabs'), g = box && box.querySelector('.ftg[data-e="bottom"]'), u = document.getElementById('unit');
+  if (!g) return; if (box.hidden || !u) { g.style.removeProperty('--ft-y'); return; }
+  const br = box.getBoundingClientRect(), ur = u.getBoundingClientRect(), h = g.offsetHeight || 28;
+  const sb = parseFloat(getComputedStyle(g).bottom) || 0;   /* safe-area inset while still at the screen edge */
+  const y = Math.min(ur.bottom - br.top + FT_GAP, br.height - h - (g.style.getPropertyValue('--ft-y') ? 0 : sb));
+  g.style.setProperty('--ft-y', Math.round(y) + 'px');
+}
+addEventListener('resize', () => requestAnimationFrame(ftPlace));
+addEventListener('orientationchange', () => setTimeout(ftPlace, 300));
+{ const u = document.getElementById('unit'); if (u) { if (window.ResizeObserver) new ResizeObserver(() => ftPlace()).observe(u);
+  u.addEventListener('transitionend', e => { if (e.target === u) ftPlace(); }); } }
 // the options for one or both faces: a tick to show the tab, and the screen edge it sits on
 function ftOpts(box, kind, faces, pl) {
   const what = FT_KIND[kind], cap = e => e[0].toUpperCase() + e.slice(1);
