@@ -133,6 +133,7 @@
 <!-- v588 (Mike): bottom face tabs touch the radio face's bottom edge (gap 0), portrait and landscape, both faces. -->
 <!-- v587 (Mike): face tabs on the bottom edge sit just under the radio face (same gap on Analog and Digital), not at the bottom of the screen; never lower than the screen bottom. -->
 <!-- v559 (Mike): face tabs (#ftabs) sit on the radio's first screen and scroll with the page instead of staying fixed over the settings. -->
+<!-- v601 (Mike): Radio Tabs window - Visualizer tab / Sharing tab are fold-out menus (one open at a time), window fits portrait. -->
 <!-- v600 (Mike): portrait Visualizer page keeps v556's taller window (names row one row lower), without the Analog/Digital buttons. -->
 <!-- v599 (Mike): face tab options moved to a new desktop title-bar tab "Radio Tabs" (both tabs, both faces); Visualizer page Analog/Digital buttons and the Sharing window's Analog & Digital tab removed; Sync/Share renamed Sharing (title-bar tab, window, face tab, help text; the Documents folder keeps its name); app-name tab set tighter. -->
 <!-- v556 (Mike): Visualizer + Sync/Share tabs on the Analog and Digital faces (on/off + screen edge per face, owned by one desktop player at a time); face visualizer opens full screen with a tiny lit face as its corner button; Visualizer page Analog/Digital buttons (portrait: extra row), Sync/Share window Analog & Digital tab. -->
@@ -2614,7 +2615,12 @@ body.win-open { overflow: hidden; }
 .crw-main .ft-pg { flex: 1; min-width: 0; display: flex; }
 .ft-grp { display: flex; flex-direction: column; gap: 10px; padding: 10px; box-shadow: inset 1px 1px #808080, inset -1px -1px #fff, inset 2px 2px #fff, inset -2px -2px #808080; }
 .crw.ftall { width: min(440px, calc(100vw - 16px)); }
-.ft-h { font-weight: 700; padding: 4px 2px 0; font-size: 14px; }
+.ft-h { font-weight: 700; font-size: 14px; flex: none; width: 100%; min-height: 34px; display: flex; align-items: center; justify-content: space-between; text-align: left; padding: 0 10px; }
+.ft-h::after { content: ""; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid currentColor; transition: transform .15s; }
+.ft-h[aria-expanded="true"]::after { transform: rotate(180deg); }
+.ft-box { display: flex; flex-direction: column; gap: 8px; } .ft-box[hidden] { display: none; }
+.ftall .crw-main { flex: 0 1 auto; min-height: 0; overflow: hidden; display: flex; }
+.ft-sc { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; }   /* scrolls inside the frame, so nothing slides under its edge */ .ftall .ft-top { flex: none; }
 :root:is([data-xp], [data-fxp]) .ft-h { color: #003399; }
 .ft-top { margin: 0 0 2px; }
 .ft-lg { font-weight: 700; }
@@ -9289,8 +9295,11 @@ function ftDlg(face) {
   ov.innerHTML = `<div class="crw ftw ftall" role="dialog" aria-label="Radio Tabs"><div class="crw-t"><b>Radio Tabs</b><button type="button" class="crw-b crw-x" aria-label="Close"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg></button></div>
     <div class="crw-main"></div><div class="crw-foot"><span class="sp"></span><button type="button" class="crw-b dflt ft-ok">OK</button></div></div>`;
   ov.hidden = false; const W = ov.firstChild;
-  const M = W.querySelector('.crw-main'); M.innerHTML = '<p class="ft-note ft-top">Put this player\'s Visualizer and Sharing tabs on the Analog and Digital faces, on the screen edge you pick.</p><div class="ft-h">Visualizer tab</div><div class="ft-box" data-k="vis"></div><div class="ft-h">Sharing tab</div><div class="ft-box" data-k="share"></div>';
-  M.querySelectorAll('.ft-box').forEach(x => { x.style.display = 'flex'; x.style.flexDirection = 'column'; x.style.gap = '8px'; ftOpts(x, x.dataset.k, ['classic', '90s'], ftPlayer()); });
+  const M = W.querySelector('.crw-main'); M.innerHTML = '<div class="ft-sc"><p class="ft-note ft-top">Put this player\'s Visualizer and Sharing tabs on the Analog and Digital faces, on the screen edge you pick.</p><button type="button" class="crw-b ft-h" data-k="vis" aria-expanded="false">Visualizer tab</button><div class="ft-box" data-k="vis" hidden></div><button type="button" class="crw-b ft-h" data-k="share" aria-expanded="false">Sharing tab</button><div class="ft-box" data-k="share" hidden></div></div>';
+  M.querySelectorAll('.ft-box').forEach(x => ftOpts(x, x.dataset.k, ['classic', '90s'], ftPlayer()));
+  /* v601 (Mike): the two sections fold out like drop-down menus, one open at a time */
+  M.querySelectorAll('.ft-h').forEach(h => h.addEventListener('click', () => { sfx('keyDown'); const open = h.getAttribute('aria-expanded') !== 'true';
+    M.querySelectorAll('.ft-h').forEach(o => { const on = open && o === h; o.setAttribute('aria-expanded', String(on)); M.querySelector(`.ft-box[data-k="${o.dataset.k}"]`).hidden = !on; }); }));
   W.querySelector('.crw-x').addEventListener('click', () => ftDlg.close());
   W.querySelector('.ft-ok').addEventListener('click', () => { sfx('keyDown'); ftDlg.close(); });
 }
