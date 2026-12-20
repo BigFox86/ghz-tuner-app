@@ -23,7 +23,7 @@ import androidx.core.content.ContextCompat;
  */
 public class RadioService extends Service {
 
-    static final String CHANNEL = "radio";
+    static final String CHANNEL = "radio_top";   // v599 (Mike): was "radio" (low importance = bottom "Silent" group); a channel's importance can't change after it exists
     static final int NOTE_ID = 7710;
     static RadioService instance;
 
@@ -126,7 +126,12 @@ public class RadioService extends Service {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (nm == null || nm.getNotificationChannel(CHANNEL) != null) return;
-        NotificationChannel ch = new NotificationChannel(CHANNEL, "Radio", NotificationManager.IMPORTANCE_LOW);
+        try { nm.deleteNotificationChannel("radio"); } catch (Exception e) { /* none */ }
+        // v599 (Mike: keep the radio notification at the top): default importance sorts it with the regular notifications
+        // above the "Silent" group; no sound, no vibration, no pop-up (pop-ups need high importance)
+        NotificationChannel ch = new NotificationChannel(CHANNEL, "Radio", NotificationManager.IMPORTANCE_DEFAULT);
+        ch.enableVibration(false);
+        ch.enableLights(false);
         ch.setDescription("The radio controls while Ghz Tuner plays");
         ch.setShowBadge(false);
         ch.setSound(null, null);
@@ -153,7 +158,7 @@ public class RadioService extends Service {
             .setSilent(true)
             .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setPriority(NotificationCompat.PRIORITY_MAX)   // v599: sorts first among the app notifications on older Android
             .build();
     }
 
