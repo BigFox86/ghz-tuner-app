@@ -67,7 +67,7 @@ public abstract class RadioWidget extends AppWidgetProvider {
         float d = c.getResources().getDisplayMetrics().density;
         int pw = Math.max(8, Math.round(wd * d)), ph = Math.max(8, Math.round(hd * d));
         android.graphics.RectF f = RadioArt.box(pw, ph, w.range());
-        float k = Math.min(1f, 800f / Math.max(f.width(), f.height()));   // keep the picture small enough for the launcher
+        float k = Math.min(1f, (RadioDraw.fast && !fading() ? 480f : 800f) / Math.max(f.width(), f.height()));   // v586: smaller while the dial moves   // keep the picture small enough for the launcher
         RemoteViews v = new RemoteViews(c.getPackageName(), w.layout());
         v.setImageViewBitmap(R.id.r_img, w.draw(s, Math.round(f.width() * k), Math.round(f.height() * k)));
         v.setViewPadding(R.id.r_zones, Math.round(f.left), Math.round(f.top), Math.round(pw - f.right), Math.round(ph - f.bottom));
@@ -83,7 +83,9 @@ public abstract class RadioWidget extends AppWidgetProvider {
         return PendingIntent.getActivity(c, 2, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
-    static void updateAll(Context c) {
+    static void updateAll(Context c) { RadioDraw.widgets(c); }   // v586: drawn on the drawing thread
+
+    static void updateAllNow(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         if (m == null) return;
         RadioState s = RadioState.load(c);
@@ -111,6 +113,7 @@ public abstract class RadioWidget extends AppWidgetProvider {
     static long fadeT0;
     static boolean fadeOn;
     static android.os.Handler fadeH;
+    static Runnable fadeR;
     /** While set, Analog / Digital draw this blend instead of the plain state. */
     static RadioState fadeOff, fadeOnS;
     static float kAn = 1, kScr = 1, kKeys = 1;
@@ -121,9 +124,9 @@ public abstract class RadioWidget extends AppWidgetProvider {
     static void startFade(Context c, boolean on) {
         final Context app = c.getApplicationContext();
         fadeT0 = android.os.SystemClock.uptimeMillis(); fadeOn = on; anFin = false; dgFin = false;
-        if (fadeH == null) fadeH = new android.os.Handler(android.os.Looper.getMainLooper());
-        fadeH.removeCallbacksAndMessages(null);
-        fadeH.post(new Runnable() {
+        if (fadeH == null) fadeH = RadioDraw.handler();   // v586: the same thread as every other picture
+        if (fadeR != null) fadeH.removeCallbacks(fadeR);
+        fadeH.post(fadeR = new Runnable() {
             @Override public void run() {
                 AppWidgetManager m = AppWidgetManager.getInstance(app);
                 if (m == null) { fadeT0 = 0; return; }
