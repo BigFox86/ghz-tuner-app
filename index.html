@@ -133,6 +133,7 @@
 <!-- v588 (Mike): bottom face tabs touch the radio face's bottom edge (gap 0), portrait and landscape, both faces. -->
 <!-- v587 (Mike): face tabs on the bottom edge sit just under the radio face (same gap on Analog and Digital), not at the bottom of the screen; never lower than the screen bottom. -->
 <!-- v559 (Mike): face tabs (#ftabs) sit on the radio's first screen and scroll with the page instead of staying fixed over the settings. -->
+<!-- v602 (Mike): Radio Tabs opens its own page inside the desktop window (dview ft), fold-out sections kept; no pop-up window. -->
 <!-- v601 (Mike): Radio Tabs window - Visualizer tab / Sharing tab are fold-out menus (one open at a time), window fits portrait. -->
 <!-- v600 (Mike): portrait Visualizer page keeps v556's taller window (names row one row lower), without the Analog/Digital buttons. -->
 <!-- v599 (Mike): face tab options moved to a new desktop title-bar tab "Radio Tabs" (both tabs, both faces); Visualizer page Analog/Digital buttons and the Sharing window's Analog & Digital tab removed; Sync/Share renamed Sharing (title-bar tab, window, face tab, help text; the Documents folder keeps its name); app-name tab set tighter. -->
@@ -2583,6 +2584,17 @@ body.win-open { overflow: hidden; }
   .dvis-bar { height: 90px; display: grid; grid-template-columns: 34px minmax(0, 1fr) 34px; grid-template-rows: 40px 50px; column-gap: 6px; row-gap: 0; align-items: center; }
   .dvis-bar #dvisPrev { grid-row: 2; grid-column: 1; } .dvis-bar .dvis-name { grid-row: 2; grid-column: 2; } .dvis-bar #dvisNext { grid-row: 2; grid-column: 3; }
 }
+/* v602 (Mike): Radio Tabs page - fills the window like the Visualizer page, room left at the bottom for the corner buttons */
+.dft { display: none; }
+:root[data-skin="w98"] .dft { position: absolute; left: 3px; right: 3px; top: 23px; bottom: 3px; z-index: 3; flex-direction: column; padding: 7px 7px 58px; background: #c0c0c0; color: #000; font: 13px/1.2 Tahoma, "MS Sans Serif", Verdana, sans-serif; }
+:root[data-skin="w98"][data-xp] .dft { left: 4px; right: 4px; top: 28px; padding-top: 8px; background: #ece9d8; font-family: Tahoma, "Segoe UI", Verdana, sans-serif; }
+:root[data-skin="w98"][data-dview="ft"] .dft { display: flex; }
+:root[data-skin="w98"][data-dview="ft"] .du > :not(.dtabs):not(.dft) { visibility: hidden; }
+.dft * { box-sizing: border-box; }
+.dft-in { flex: 1; min-height: 0; display: flex; padding: 10px; overflow: hidden; box-shadow: inset 1px 1px #fff, inset -1px -1px #0a0a0a, inset 2px 2px #dfdfdf, inset -2px -2px #808080; }
+:root[data-xp] .dft-in { background: #fcfcfe; border: 1px solid #919b9c; box-shadow: none; }
+.dft .ft-sc { padding-right: 2px; }
+.dft .ft-sel { max-width: 100%; }
 #ftabs { position: absolute; top: 0; left: 0; right: 0; height: 100vh; height: 100dvh; z-index: 30; pointer-events: none; }   /* v559 (Mike): on the first screen with the radio, so the tabs scroll away with it when the settings are scrolled to */
 #ftabs[hidden] { display: none; }
 #pSettings:not([hidden]) { position: relative; z-index: 31; }   /* v559: the settings list covers a face tab it scrolls over */
@@ -2681,8 +2693,9 @@ body.win-open { overflow: hidden; }
         <button class="dtab" id="dtabRadio" role="tab" aria-selected="true">Ghz Tuner App</button>
         <button class="dtab" id="dtabVis" role="tab" aria-selected="false">Visualizer</button>
         <button class="dtab dtab-sh" id="dtabShare" type="button" aria-haspopup="dialog">Sharing</button>
-        <button class="dtab dtab-sh" id="dtabFt" type="button" aria-haspopup="dialog">Radio Tabs</button>
+        <button class="dtab" id="dtabFt" role="tab" aria-selected="false">Radio Tabs</button>
       </div>
+      <div class="dft" id="dft" role="tabpanel" aria-label="Radio Tabs"><div class="dft-in" id="dftIn"></div></div>
       <div class="dvis" id="dvis" role="tabpanel" aria-label="Visualizer">
         <div class="dvis-scr" id="dvisScr"><canvas id="dvisCv" aria-label="Music visualizer. Double-tap the left side for the previous one, the right side for the next."></canvas></div>
         <div class="dvis-ctl" role="group" aria-label="Radio controls">
@@ -9202,8 +9215,9 @@ function visName() { const l = VIS[visKey()], v = l[visPick[visKey()] % l.length
 function visStep(d) { const k = visKey(), n = VIS[k].length; visPick[k] = ((visPick[k] || 0) + d + n) % n; store.set('vis3', visPick); visName(); visClear(); try { vfxCycReset(); } catch (e) {} }
 function visClear() { vg.setTransform(1, 0, 0, 1, 0, 0); vg.globalCompositeOperation = 'source-over'; vg.globalAlpha = 1; vg.fillStyle = visKey() === 'xp' ? '#020a1e' : '#000'; vg.fillRect(0, 0, dvisCv.width, dvisCv.height); vf.peaks.fill(0); }
 function setDView(v) {
-  if (v === 'vis') root.dataset.dview = 'vis'; else delete root.dataset.dview;
-  $('#dtabRadio').setAttribute('aria-selected', String(v !== 'vis')); $('#dtabVis').setAttribute('aria-selected', String(v === 'vis'));
+  if (v === 'vis' || v === 'ft') root.dataset.dview = v; else delete root.dataset.dview;   /* v602 (Mike): Radio Tabs is a page of the window too */
+  $('#dtabRadio').setAttribute('aria-selected', String(v !== 'vis' && v !== 'ft')); $('#dtabVis').setAttribute('aria-selected', String(v === 'vis'));
+  { const f = document.getElementById('dtabFt'); if (f) f.setAttribute('aria-selected', String(v === 'ft')); } if (v === 'ft') try { ftPage(); } catch (e) {}
   visSync();
 }
 function visSync() {
@@ -9285,25 +9299,15 @@ function ftOpts(box, kind, faces, pl) {
   sync();
 }
 // the Visualizer page's Analog / Digital buttons: a small window in the player's own look
-function ftDlg(face) {
-  let ov = ftDlg.ov;
-  if (!ov) { ov = ftDlg.ov = document.createElement('div'); ov.className = 'crw-ov'; ov.hidden = true; document.body.appendChild(ov);
-    for (const ev of ['click', 'pointerdown', 'pointerup', 'dblclick', 'keydown']) ov.addEventListener(ev, e => e.stopPropagation());
-    ov.addEventListener('pointerdown', e => { if (e.target === ov) ftDlg.close(); });
-    document.addEventListener('keydown', e => { if (!ov.hidden && e.key === 'Escape') ftDlg.close(); });
-    ftDlg.close = () => { ov.hidden = true; ov.innerHTML = ''; }; }
-  ov.innerHTML = `<div class="crw ftw ftall" role="dialog" aria-label="Radio Tabs"><div class="crw-t"><b>Radio Tabs</b><button type="button" class="crw-b crw-x" aria-label="Close"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg></button></div>
-    <div class="crw-main"></div><div class="crw-foot"><span class="sp"></span><button type="button" class="crw-b dflt ft-ok">OK</button></div></div>`;
-  ov.hidden = false; const W = ov.firstChild;
-  const M = W.querySelector('.crw-main'); M.innerHTML = '<div class="ft-sc"><p class="ft-note ft-top">Put this player\'s Visualizer and Sharing tabs on the Analog and Digital faces, on the screen edge you pick.</p><button type="button" class="crw-b ft-h" data-k="vis" aria-expanded="false">Visualizer tab</button><div class="ft-box" data-k="vis" hidden></div><button type="button" class="crw-b ft-h" data-k="share" aria-expanded="false">Sharing tab</button><div class="ft-box" data-k="share" hidden></div></div>';
+// v602 (Mike): the Radio Tabs page inside the desktop window (like the Visualizer page), its two sections fold out one at a time
+function ftPage() {
+  const M = $('#dftIn'); M.innerHTML = '<div class="ft-sc"><p class="ft-note ft-top">Put this player\'s Visualizer and Sharing tabs on the Analog and Digital faces, on the screen edge you pick.</p><button type="button" class="crw-b ft-h" data-k="vis" aria-expanded="false">Visualizer tab</button><div class="ft-box" data-k="vis" hidden></div><button type="button" class="crw-b ft-h" data-k="share" aria-expanded="false">Sharing tab</button><div class="ft-box" data-k="share" hidden></div></div>';
   M.querySelectorAll('.ft-box').forEach(x => ftOpts(x, x.dataset.k, ['classic', '90s'], ftPlayer()));
   /* v601 (Mike): the two sections fold out like drop-down menus, one open at a time */
   M.querySelectorAll('.ft-h').forEach(h => h.addEventListener('click', () => { sfx('keyDown'); const open = h.getAttribute('aria-expanded') !== 'true';
     M.querySelectorAll('.ft-h').forEach(o => { const on = open && o === h; o.setAttribute('aria-expanded', String(on)); M.querySelector(`.ft-box[data-k="${o.dataset.k}"]`).hidden = !on; }); }));
-  W.querySelector('.crw-x').addEventListener('click', () => ftDlg.close());
-  W.querySelector('.ft-ok').addEventListener('click', () => { sfx('keyDown'); ftDlg.close(); });
 }
-$('#dtabFt').addEventListener('click', () => { sfx('keyDown'); ftDlg(); });   /* v599 (Mike): Radio Tabs title-bar tab */
+$('#dtabFt').addEventListener('click', () => { sfx('keyDown'); setDView('ft'); });   /* v599 (Mike): Radio Tabs title-bar tab */
 // from a face: the visualizer screen leaves the desktop window and fills the screen
 function ftVisOpen(face) {
   const by = FT.vis[face].by; if (!by) return; const scr = $('#dvisScr');
