@@ -26,6 +26,27 @@
 
         </activity>
 
+        <!-- Keeps the radio playing in the background and shows the mini radio notification -->
+        <service
+            android:name=".RadioService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
+        <receiver android:name=".RadioActionReceiver" android:exported="false" />
+
+        <receiver android:name=".RadioWidget$Analog" android:exported="true" android:label="@string/widget_analog">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_analog_info" />
+        </receiver>
+        <receiver android:name=".RadioWidget$Digital" android:exported="true" android:label="@string/widget_digital">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_digital_info" />
+        </receiver>
+        <receiver android:name=".RadioWidget$Desktop" android:exported="true" android:label="@string/widget_desktop">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_desktop_info" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -40,6 +61,11 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Background play: a media foreground service with the radio notification -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Backups and share files go to Documents/Ghz Tuner; Android 10 and older need this to write there -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
     <!-- Tracks are played where they are in the phone's files (Android 12 and older / 13 and newer) -->

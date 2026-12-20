@@ -1,6 +1,7 @@
 package app.ghztuner.radio;
 
 import android.os.Build;
+import android.content.Intent;
 import android.os.Bundle;
 import android.webkit.WebSettings;
 import androidx.activity.EdgeToEdge;
@@ -16,12 +17,28 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(TidyPlugin.class);
         registerPlugin(GhzFilesPlugin.class);
         registerPlugin(OrientationPlugin.class);
+        registerPlugin(RadioPlugin.class);
+        takeRadioAction(getIntent());
         super.onCreate(savedInstanceState);
         // tracks play straight from where they are on the phone (see GhzWebViewClient)
         if (getBridge() != null) getBridge().setWebViewClient(new GhzWebViewClient(getBridge()));
         EdgeToEdge.enable(this);
         keepPhoneDarkModeOff();
         keepTextSizeFixed();
+    }
+
+    /** A widget or notification button opened the app: pass on what it asked for (turn on, tune left/right). */
+    private void takeRadioAction(Intent i) {
+        String a = i == null ? null : i.getStringExtra("ghz_action");
+        if (a == null) return;
+        i.removeExtra("ghz_action");
+        if (RadioPlugin.alive()) RadioPlugin.fire(a); else RadioPlugin.pending = a;
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        takeRadioAction(intent);
     }
 
     /** The phone's font size setting must not enlarge the app's text: the radio faces are fixed layouts

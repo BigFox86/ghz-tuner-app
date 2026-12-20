@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@drawable/bg_desktop" android:padding="4dp">
+    <TextView android:layout_width="match_parent" android:layout_height="22dp" android:background="@drawable/bg_desktop_title"
+        android:text="Ghz Tuner App" android:textColor="#FFFFFFFF" android:textStyle="bold" android:textSize="12sp" android:gravity="center_vertical" android:paddingStart="6dp" android:singleLine="true"/>
+    <LinearLayout android:id="@+id/r_open" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="6dp"
+        android:orientation="vertical" android:gravity="center" android:background="@drawable/bg_desktop_screen" android:padding="4dp">
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="bottom">
+            <TextView android:id="@+id/r_freq" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textSize="28sp" android:fontFamily="monospace" android:textStyle="bold" android:textColor="#FF2BE35A" android:singleLine="true"/>
+            <TextView android:id="@+id/r_unit" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp"
+                android:textSize="10sp" android:fontFamily="monospace" android:textColor="#FF22A848" android:singleLine="true"/>
+        </LinearLayout>
+        <TextView android:id="@+id/r_name" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textSize="11sp" android:fontFamily="monospace" android:textColor="#FF22A848" android:singleLine="true" android:ellipsize="end"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="38dp" android:layout_marginTop="6dp" android:orientation="horizontal">
+        <ImageButton android:id="@+id/r_left" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+            android:background="@drawable/bg_desktop_key" android:src="@drawable/ic_tune_left_dark" android:contentDescription="Tune left"/>
+        <ImageButton android:id="@+id/r_power" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1.4" android:layout_marginStart="6dp"
+            android:background="@drawable/bg_desktop_key" android:src="@drawable/ic_power_on" android:contentDescription="Power"/>
+        <ImageButton android:id="@+id/r_right" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="6dp"
+            android:background="@drawable/bg_desktop_key" android:src="@drawable/ic_tune_right_dark" android:contentDescription="Tune right"/>
+    </LinearLayout>
+</LinearLayout>
