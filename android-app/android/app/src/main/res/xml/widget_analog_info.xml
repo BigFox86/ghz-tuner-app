@@ -6,6 +6,6 @@
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
     android:initialLayout="@layout/widget_analog"
-    android:previewLayout="@layout/widget_analog"
+    android:previewImage="@drawable/widget_prev_analog"
     android:widgetCategory="home_screen"
     android:description="@string/widget_analog_desc"/>

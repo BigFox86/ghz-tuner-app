@@ -133,8 +133,8 @@ public class RadioService extends Service {
 
     static Notification build(Context c, RadioState s) {
         channel(c);
-        RemoteViews small = views(c, s, R.layout.notif_small, false);
-        RemoteViews big = views(c, s, R.layout.notif_big, true);
+        RemoteViews small = views(c, s, false);
+        RemoteViews big = views(c, s, true);
         Intent open = new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent pi = PendingIntent.getActivity(c, 1, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         return new NotificationCompat.Builder(c, CHANNEL)
@@ -155,16 +155,20 @@ public class RadioService extends Service {
             .build();
     }
 
-    static RemoteViews views(Context c, RadioState s, int layout, boolean dial) {
+    /** The notification as the face in use: a one-row strip when collapsed, the face's widget picture when expanded. */
+    static RemoteViews views(Context c, RadioState s, boolean big) {
+        android.util.DisplayMetrics dm = c.getResources().getDisplayMetrics();
+        float d = dm.density;
+        int w = Math.max(Math.round(240 * d), Math.min(dm.widthPixels, dm.heightPixels) - Math.round(32 * d));
+        int layout = !big ? R.layout.notif_small : "desktop".equals(s.face) ? R.layout.notif_big_desktop : "digital".equals(s.face) ? R.layout.notif_big_digital : R.layout.notif_big_analog;
         RemoteViews v = new RemoteViews(c.getPackageName(), layout);
-        v.setTextViewText(R.id.r_freq, s.freqLine());
-        v.setTextViewText(R.id.r_name, s.nameLine());
-        int ink = s.color("cur", "ink", "#F3B247"), key = s.color("cur", "key", "#F3B247");
-        v.setTextColor(R.id.r_freq, s.power ? ink : RadioState.dim(ink));
-        v.setImageViewResource(R.id.r_power, s.power ? R.drawable.ic_power_on : R.drawable.ic_power_off);
-        RadioWidget.tint(v, s.power ? key : RadioState.dim(key), s.power ? key : RadioState.dim(key));
-        if (dial) v.setImageViewBitmap(R.id.r_dial, RadioDial.draw(s, 720, 110, ink, ink, s.color("classic", "needle", "#E0452C")));
+        int h = Math.round((big ? 128 : 48) * d);
+        float k = Math.min(1f, 1000f / w);
+        v.setImageViewBitmap(R.id.r_img, big ? RadioArt.big(s, Math.round(w * k), Math.round(h * k)) : RadioArt.strip(s, Math.round(w * k), Math.round(h * k)));
         RadioActionReceiver.wire(c, v);
+        PendingIntent open = RadioWidget.openApp(c);
+        v.setOnClickPendingIntent(R.id.r_open, open);
+        if (big && layout == R.layout.notif_big_analog) v.setOnClickPendingIntent(R.id.r_open2, open);
         return v;
     }
 }

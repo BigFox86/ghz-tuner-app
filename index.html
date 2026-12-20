@@ -4405,7 +4405,11 @@ function radSync() {
       const band = S.band, b = BANDS[band], st = S.near;
       const o = { power: !!S.power, band, unit: b.unit, freq: S.freq, freqTxt: b.fmt(S.freq), min: b.min, max: b.max, name: st ? st.name : '',
         marks: band === 'am' ? [600, 800, 1000, 1200, 1400, 1600] : [88, 92, 96, 100, 104, 108],
-        dots: stations.filter(x => bandOf(x) === band).map(x => x.freq), lights: radLights() };
+        dots: stations.filter(x => bandOf(x) === band).map(x => x.freq), lights: radLights(),
+        /* v581: what the mini faces show - the face in use, stereo, signal bars, the playing track's stars, preset channel */
+        face: S.face === 'classic' ? 'classic' : S.skin ? 'desktop' : 'digital', skin: store.get('face', 'classic') === 'xp' ? 'xp' : 'w98',
+        stereo: S.best > 0.85 && !(S.amReal && band === 'am'), sig: Math.round((S.best || 0) * 5),
+        stars: st && typeof playingStars === 'function' ? playingStars(st) : 0, ch: typeof presetIndex === 'function' ? presetIndex() + 1 : 0 };
       const k = JSON.stringify(o); if (k === radKey) return; radKey = k;
       RAD.update(o).catch(() => {});
     } catch (e) {} };
@@ -4461,6 +4465,9 @@ function setFreq(f) {
   applyTuning();
 }
 let sweepId = 0;
+/* v581 (Mike): tuning from a widget or the notification happens while the app is in the background, where the
+   browser stops animation frames - the sweep (and its static) only ran when he came back. Hidden: run on timers. */
+const swTick = f => document.hidden ? setTimeout(() => f(performance.now()), 30) : requestAnimationFrame(f);
 function sweepTo(target, slow) {
   const id = ++sweepId, from = S.freq, t0 = performance.now();
   const dist = Math.abs(target - from) / (B().max - B().min) * 21;   // in FM-sized steps, so both bands sweep alike
@@ -4469,9 +4476,9 @@ function sweepTo(target, slow) {
     if (id !== sweepId) return;
     const k = Math.min(1, (now - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
     setFreq(from + (target - from) * e); rotTune += (target - from) / B().perTurn * 0.03;
-    if (k < 1) requestAnimationFrame(step);
+    if (k < 1) swTick(step);
   };
-  requestAnimationFrame(step);
+  swTick(step);
   return dur;
 }
 function seekStation(dir) {
