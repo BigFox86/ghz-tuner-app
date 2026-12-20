@@ -21,6 +21,7 @@ public class RadioPlugin extends Plugin {
     static String pending;
     /** True when a widget started the app in the background: the page then skips its startup sequence and splash. */
     static boolean bgStart;
+    static long holdOn;   // v583: set when a tap turned the radio on before the app had started
 
     /** Read by the page's first script (window.GhzLaunch.bg()), before anything is drawn. */
     public static class Launch {
@@ -56,6 +57,13 @@ public class RadioPlugin extends Plugin {
     @PluginMethod
     public void update(PluginCall call) {
         JSONObject j = call.getData();
+        // v583 (Mike): a widget's power tap started the app - the page reports "off" while it boots, before it
+        // has turned on; don't let that stop the media service (Android won't let it start again from the background)
+        if (holdOn != 0 && !j.optBoolean("power")) {
+            if (System.currentTimeMillis() - holdOn < 20000) { call.resolve(); return; }
+            holdOn = 0;
+        }
+        if (j.optBoolean("power")) holdOn = 0;
         RadioState.save(getContext(), j);
         if (j.optBoolean("power") && !asked && Build.VERSION.SDK_INT >= 33
             && ContextCompat.checkSelfPermission(getContext(), Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {

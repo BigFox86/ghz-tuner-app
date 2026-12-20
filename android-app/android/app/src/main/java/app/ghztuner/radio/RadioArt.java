@@ -103,10 +103,13 @@ public final class RadioArt {
     /* ------------------------------------------------------------------ shared parts */
 
     /** A ridged knob like PUSH·VOL / TUNE: dark knurled ring, domed cap, pointer line at deg (0 = up, clockwise). */
-    static void knob(Canvas c, float cx, float cy, float r, float deg, int pointer, boolean dot, int dotColor) { knob(c, cx, cy, r, deg, pointer, dot, dotColor, true); }
+    static void knob(Canvas c, float cx, float cy, float r, float deg, int pointer, boolean dot, int dotColor) { knob(c, cx, cy, r, deg, pointer, dot, dotColor, RID_ALL, false); }
 
-    /** topRidges false = a plain power button (v582, Mike): no knurling around the upper half, so it doesn't read as a volume knob. */
-    static void knob(Canvas c, float cx, float cy, float r, float deg, int pointer, boolean dot, int dotColor, boolean topRidges) {
+    /** Knurling: all round, lower half only (v582: the digital power button), or none (v583: the analog power button). */
+    static final int RID_ALL = 2, RID_LOW = 1, RID_NONE = 0;
+
+    /** dotMid (v583, Mike): the red power light sits in the middle of the button. */
+    static void knob(Canvas c, float cx, float cy, float r, float deg, int pointer, boolean dot, int dotColor, int ridges, boolean dotMid) {
         c.drawCircle(cx, cy + r * .06f, r * 1.02f, fill(0x99000000));
         Paint ring = fill(0xFF141312);
         ring.setShader(new RadialGradient(cx, cy - r * .3f, r * 1.2f, new int[] { 0xFF3A3733, 0xFF121110 }, new float[] { 0f, 1f }, Shader.TileMode.CLAMP));
@@ -116,7 +119,7 @@ public final class RadioArt {
         for (int i = 0; i < 44; i++) {
             double a = Math.PI * 2 * i / 44;
             float sx = (float) Math.sin(a), sy = (float) -Math.cos(a);
-            if (!topRidges && sy < 0) continue;
+            if (ridges == RID_NONE || (ridges == RID_LOW && sy < 0)) continue;
             rid.setColor(sy < 0 ? 0xFF6A645C : 0xFF3A3632);
             c.drawLine(cx + sx * r * .74f, cy + sy * r * .74f, cx + sx * r * .97f, cy + sy * r * .97f, rid);
         }
@@ -131,9 +134,9 @@ public final class RadioArt {
             c.drawLine(cx + sx * r * .2f, cy + sy * r * .2f, cx + sx * r * .6f, cy + sy * r * .6f, line(pointer, r * .075f));
         }
         if (dot) {
-            float dx = cx + r * .34f, dy = cy - r * .3f;
-            if ((dotColor >>> 24) == 255 && dotColor != 0xFF4A1A16) c.drawCircle(dx, dy, r * .16f, fill(alpha(dotColor, 70)));
-            c.drawCircle(dx, dy, r * .08f, fill(dotColor));
+            float dx = dotMid ? cx : cx + r * .34f, dy = dotMid ? cy : cy - r * .3f, dr = dotMid ? r * .11f : r * .08f;
+            if ((dotColor >>> 24) == 255 && dotColor != 0xFF4A1A16) c.drawCircle(dx, dy, dr * 2, fill(alpha(dotColor, 70)));
+            c.drawCircle(dx, dy, dr, fill(dotColor));
         }
     }
 
@@ -357,11 +360,8 @@ public final class RadioArt {
         analogCase(c, W, H, u);
         analogGlass(c, s, L, new RectF(u * 4.5f, u * 4.5f, W - u * 4.5f, u * 63), true);
         float cy = u * 82, kr = Math.min(u * 14, W * .085f);
-        knob(c, W * .12f, cy, kr, 50, 0, false, 0, false);   // v582: power button only - no pointer line, no upper knurling
-        // the red power lamp under PUSH·VOL
-        float lx = W * .12f + kr + u * 3.2f, ly = cy + kr * .55f;
-        if (L.on) c.drawCircle(lx, ly, u * 3, fill(0x66FF2A1A));
-        c.drawCircle(lx, ly, u * 1.5f, fill(L.on ? 0xFFFF3B2A : 0xFF4A1A16));
+        // v582-v583 (Mike): a plain power button - no pointer line, no knurling, its red lamp in the middle
+        knob(c, W * .12f, cy, kr, 50, 0, true, L.on ? 0xFFFF3B2A : 0xFF4A1A16, RID_NONE, true);
         Paint lab = text(L.on ? 0xFFE8E2D8 : 0xFF8F8980, u * 5, COND, Paint.Align.CENTER);
         lab.setLetterSpacing(.14f);
         float g = u * 1.4f;
@@ -376,7 +376,12 @@ public final class RadioArt {
         glowText(c, "SEEK", kr2.centerX() - u * 3, ty, kt, L.on);
         tri(c, kr2.centerX() - u * 3 + tw / 2 + u * 5, kr2.centerY(), u * 5, true, L.key);
         // v582 (Mike): the tune knob is gone; the face's Ghz Tuner App logo, stacked to fit, takes its place
-        logo(c, L.on ? logoOn : logoOff, new RectF(W * .76f + u * 2, u * 68, W - u * 5, u * 95));
+        // v583 (Mike): 10% smaller, letters only, lit by the dial's colour like the face's badge
+        RectF lb = new RectF(W * .76f + u * 2, u * 68, W - u * 5, u * 95);
+        float sw = lb.width() * .05f, sh = lb.height() * .05f;
+        lb.inset(sw, sh);
+        logo(c, L.on ? logoOn : logoOff, lb);
+        if (L.on) logoGlow(c, lb, L.ink);
     }
 
     /* ------------------------------------------------------------------ Digital Classic */
@@ -409,15 +414,15 @@ public final class RadioArt {
         ic.setColor(L.on && !fm ? L.ink : L.ghost); glowText(c, "AM", lx, r.top + u * 60, ic, L.on && !fm);
         ic.setColor(L.on && s.stereo ? L.ink : L.ghost); glowText(c, "ST", lx, r.top + u * 78, ic, L.on && s.stereo);
         // frequency: the big seven-segment digits, 4 cells after the icon column
-        float dh = Math.min(u * 56, rw * .15f), dBot = r.top + u * 82;
+        float dh = Math.min(u * 46, rw * .15f), dBot = r.top + u * 86;   // v583: a little smaller, room for the name above
         float dLeft = lx + ic.measureText("AM") + u * 6, dRight = dLeft + 4 * dh * .74f;
         String f = s.power ? freqText(s) : "";
         seg7(c, f, dRight, dBot - dh, dh, 4, L.ink, L.ghost, L.on);
         Paint un = text(L.on ? L.ink : L.ghost, u * 10, BOLD, Paint.Align.LEFT);
         glowText(c, s.unit, dRight + u * 3, dBot, un, L.on);
         float unitEnd = dRight + u * 3 + un.measureText(s.unit);
-        // stars above the digits
-        stars(c, (dLeft + dRight) / 2, r.top + u * 17, u * 5, s.power ? s.stars : 0, L.ink, L.ghost, L.on);
+        // v583 (Mike): stars centred in the window, the station name under them
+        stars(c, r.centerX(), r.top + u * 15, u * 5, s.power ? s.stars : 0, L.ink, L.ghost, L.on);
         // right: CH, station, signal
         float rx = r.right - rw * .04f;
         Paint ch = text(L.on && s.ch > 0 ? L.ink : L.ghost, u * 10, BOLD, Paint.Align.RIGHT);
@@ -425,10 +430,10 @@ public final class RadioArt {
         bars(c, rx, r.bottom - u * 16, u * 16, s.power ? s.sig : 0, L.ink, L.ghost);
         if (name) {
             String nm = s.power ? s.name : "";   // v582: no "Radio off" text
-            float room = rx - unitEnd - u * 6;
-            if (!nm.isEmpty() && room > u * 14) {
-                Paint np = text(alpha(L.ink, L.on ? 210 : 255), u * 10, MED, Paint.Align.RIGHT);
-                c.drawText(fit(np, nm, room), rx, r.top + u * 58, np);
+            float room = rw * .56f;
+            if (!nm.isEmpty()) {
+                Paint np = text(alpha(L.ink, L.on ? 210 : 255), u * 10, MED, Paint.Align.CENTER);
+                glowText(c, fit(np, nm, room), r.centerX(), r.top + u * 33, np, L.on);
             }
         }
     }
@@ -452,7 +457,7 @@ public final class RadioArt {
 
     /** v582 (Mike): the seek keys as two separate, squarer keys with rounded corners. */
     static void digitalKeys(Canvas c, RectF r, float u, int col, boolean on) {
-        float gap = u * 3, kw = (r.width() - gap) / 2, kh = Math.min(r.height(), kw * 1.05f), top = r.centerY() - kh / 2;
+        float gap = u * 3, kw = (r.width() - gap) / 2, kh = Math.min(r.height(), kw * 1.3f), top = r.centerY() - kh / 2;
         for (int i = 0; i < 2; i++) {
             RectF k = new RectF(r.left + i * (kw + gap), top, r.left + i * (kw + gap) + kw, top + kh);
             float rad = Math.min(k.width(), k.height()) * .2f;
@@ -462,7 +467,7 @@ public final class RadioArt {
             c.drawRoundRect(k, rad, rad, p);
             c.drawRoundRect(k, rad, rad, line(0xFF111315, Math.max(1f, u * .6f)));
             c.drawLine(k.left + rad, k.top + u * .8f, k.right - rad, k.top + u * .8f, line(0x26FFFFFF, Math.max(1f, u * .6f)));
-            skip(c, k.centerX(), k.centerY(), Math.min(k.height() * .26f, k.width() * .22f), i == 1, col, on);
+            skip(c, k.centerX(), k.centerY(), Math.min(k.height() * .24f, k.width() * .25f), i == 1, col, on);   // v583: a touch bigger
         }
     }
 
@@ -470,15 +475,21 @@ public final class RadioArt {
     static void digitalLogo(Canvas c, RadioState s, Lights L, float cx, float y, float maxW, float maxH) {
         int base = L.on ? 0xFFEEF1F4 : 0xFF8E9198;
         int brand = L.on ? s.color("digital", "brand", String.format("#%06X", s.color("digital", "ink", "#7DFFE4") & 0xFFFFFF)) : 0xFF8E9198;
+        // v583 (Mike): both lines centred under the power button. Spacing is added by hand between letters
+        // (not after the last one), so a line's width is exactly its letters and it centres true.
         Paint p = text(base, maxH * .36f, COND, Paint.Align.LEFT);
-        p.setLetterSpacing(.2f);
-        float w1 = p.measureText("GHZ TUNER");
+        float w1 = lineW("GHZ TUNER", p);
         if (w1 > maxW) { p.setTextSize(p.getTextSize() * maxW / w1); w1 = maxW; }
         float lh = p.getTextSize() * 1.25f;
         float y1 = y + p.getTextSize() * .9f, y2 = y1 + lh;
         logoLine(c, "GHZ TUNER", cx - w1 / 2, y1, p, base, brand, L.on);
-        float w2 = p.measureText("APP");
-        logoLine(c, "APP", cx - w2 / 2, y2, p, base, brand, L.on);
+        logoLine(c, "APP", cx - lineW("APP", p) / 2, y2, p, base, brand, L.on);
+    }
+
+    private static float lineW(String t, Paint p) {
+        float w = 0;
+        for (int i = 0; i < t.length(); i++) w += p.measureText(t.substring(i, i + 1));
+        return w + (t.length() - 1) * p.getTextSize() * .2f;
     }
 
     private static void logoLine(Canvas c, String t, float x, float y, Paint p, int base, int brand, boolean on) {
@@ -487,7 +498,7 @@ public final class RadioArt {
             boolean b = i == 0 || (i > 0 && t.charAt(i - 1) == ' ');   // G, T, A
             p.setColor(b ? brand : base);
             glowText(c, ch, x, y, p, on);
-            x += p.measureText(ch);
+            x += p.measureText(ch) + p.getTextSize() * .2f;
         }
     }
 
@@ -502,9 +513,24 @@ public final class RadioArt {
         c.drawBitmap(b, null, d, new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG));
     }
 
+    static Bitmap logoLight;
+
+    /** v583 (Mike): the dial's light on the logo, as on the face's badge - the tops of the letters and G, T, A catch it. */
+    static void logoGlow(Canvas c, RectF box, int ink) {
+        if (logoLight == null) return;
+        float k = Math.min(box.width() / logoLight.getWidth(), box.height() / logoLight.getHeight());
+        float w = logoLight.getWidth() * k, h = logoLight.getHeight() * k;
+        RectF d = new RectF(box.centerX() - w / 2, box.centerY() - h / 2, box.centerX() + w / 2, box.centerY() + h / 2);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        p.setColorFilter(new android.graphics.PorterDuffColorFilter(ink | 0xFF000000, android.graphics.PorterDuff.Mode.SRC_IN));
+        p.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SCREEN));
+        c.drawBitmap(logoLight, null, d, p);
+    }
+
     static void loadLogos(android.content.res.Resources res) {
         if (logoOn != null) return;
         try {
+            logoLight = android.graphics.BitmapFactory.decodeResource(res, R.drawable.logo_analog_glow);
             logoOn = android.graphics.BitmapFactory.decodeResource(res, R.drawable.logo_analog_on);
             logoOff = android.graphics.BitmapFactory.decodeResource(res, R.drawable.logo_analog_off);
         } catch (Exception e) { /* drawn without it */ }
@@ -539,10 +565,10 @@ public final class RadioArt {
         Lights L = new Lights(s, "digital");
         digitalCase(c, W, H, u);
         float kr = Math.min(u * 25, W * .055f);
-        knob(c, W * .08f, u * 37, kr, 40, 0, true, L.on ? 0xFFFF3B2A : 0xFF4A1A16, false);   // v582: moved up, no upper knurling
+        knob(c, W * .08f, u * 37, kr, 40, 0, true, L.on ? 0xFFFF3B2A : 0xFF4A1A16, RID_LOW, true);   // v582: moved up, no upper knurling; v583: light in the middle
         digitalLogo(c, s, L, W * .08f, u * 68, W * .14f, u * 26);
         digitalLcd(c, s, L, new RectF(W * .16f + u * 2, u * 10, W * .76f - u * 2, u * 90), true);
-        digitalKeys(c, new RectF(W * .76f + u * 3, u * 26, W - u * 8, u * 74), u, L.key, L.on);
+        digitalKeys(c, new RectF(W * .76f + u * 3, u * 20, W - u * 8, u * 80), u, L.key, L.on);   // v583: taller
     }
 
     /* ------------------------------------------------------------------ Desktop (Windows 98 / XP skins) */
@@ -617,36 +643,41 @@ public final class RadioArt {
             c.drawLine(r.left, r.top, r.right, r.top, dk); c.drawLine(r.left, r.top, r.left, r.bottom, dk);
             c.drawLine(r.left, r.bottom, r.right, r.bottom, lt); c.drawLine(r.right, r.top, r.right, r.bottom, lt);
         }
+        // v583 (Mike): a PC display, not an LCD - anything not in use isn't drawn at all (no faint unlit text or stars)
+        if (!L.on) return;
         float lx = r.left + r.width() * .04f;
-        Paint ic = text(L.on ? L.ink : off, u * 12, BOLD, Paint.Align.LEFT);
+        Paint ic = text(L.ink, u * 12, BOLD, Paint.Align.LEFT);
         c.drawText(bandName(s), lx, r.top + u * 30, ic);
-        ic.setColor(L.on && s.stereo ? L.ink : off);
-        c.drawText("ST", lx, r.top + u * 80, ic);
-        Paint fp = text(L.on ? L.ink : off, u * 62, BOLD, Paint.Align.RIGHT);
+        if (s.stereo) c.drawText("ST", lx, r.top + u * 80, ic);
+        Paint fp = text(L.ink, u * 54, BOLD, Paint.Align.RIGHT);
         float fx = r.left + r.width() * .64f;
         float room = fx - (lx + ic.measureText("ST") + u * 4), fw0 = fp.measureText("108.8");
         if (fw0 > room) fp.setTextSize(fp.getTextSize() * room / fw0);
-        glowText(c, s.power ? freqText(s) : "--", fx, r.top + u * 84, fp, L.on);
-        Paint un = text(L.on ? L.ink : off, u * 12, BOLD, Paint.Align.LEFT);
-        c.drawText(s.unit, fx + u * 3, r.top + u * 80, un);
+        glowText(c, freqText(s), fx, r.top + u * 88, fp, true);
+        Paint un = text(L.ink, u * 12, BOLD, Paint.Align.LEFT);
+        c.drawText(s.unit, fx + u * 3, r.top + u * 84, un);
         float rx = r.right - r.width() * .04f;
-        stars(c, r.left + r.width() * .42f, r.top + u * 14, u * 5.5f, s.power ? s.stars : 0, L.ink, off, false);
-        Paint ch = text(L.on && s.ch > 0 ? L.ink : off, u * 12, BOLD, Paint.Align.RIGHT);
-        c.drawText("CH " + (s.ch > 0 ? s.ch : "-"), rx, r.top + u * 30, ch);
-        if (name) {
-            String nm = nameText(s);
-            if (!nm.isEmpty()) {
-                Paint np = text(L.on ? alpha(L.ink, 220) : off, u * 11, MED, Paint.Align.RIGHT);
-                c.drawText(fit(np, nm, r.width() * .3f), rx, r.top + u * 56, np);
-            }
+        // the lit stars, centred as a group in the display; the station name under them
+        int ns = Math.min(6, s.stars);
+        float sr = u * 5.5f, step = sr * 2.9f, x0 = r.centerX() - step * (ns - 1) / 2f;
+        for (int i = 0; i < ns; i++) star(c, x0 + step * i, r.top + u * 14, sr, L.ink, false);
+        if (s.ch > 0) { Paint ch = text(L.ink, u * 12, BOLD, Paint.Align.RIGHT); c.drawText("CH " + s.ch, rx, r.top + u * 30, ch); }
+        if (name && !s.name.isEmpty()) {
+            Paint np = text(alpha(L.ink, 220), u * 11, MED, Paint.Align.CENTER);
+            c.drawText(fit(np, s.name, r.width() * .5f), r.centerX(), r.top + u * 33, np);
         }
-        bars(c, rx, r.top + u * 86, u * 16, s.power ? s.sig : 0, L.ink, off);
+        float bw = u * 16 * .32f, gap = u * 16 * .16f;   // signal: only the lit bars
+        for (int i = 0; i < Math.min(5, s.sig); i++) {
+            float bh = u * 16 * (.36f + .16f * i), x = rx - (5 - i) * (bw + gap) + gap;
+            c.drawRect(new RectF(x, r.top + u * 86 - bh, x + bw, r.top + u * 86), fill(L.ink));
+        }
     }
 
     static void desktopPower(Canvas c, RectF r, float u, boolean xp, Lights L) {
         bevel(c, r, u, xp, false);
-        Paint t = text(0xFF000000, r.height() * .3f, BOLD, Paint.Align.CENTER);
-        c.drawText("Power", r.centerX(), r.top + r.height() * .5f, t);
+        Paint t = text(0xFF000000, r.height() * .34f, BOLD, Paint.Align.CENTER);   // v583 (Mike): a little bigger and bolder
+        t.setStyle(Paint.Style.FILL_AND_STROKE); t.setStrokeWidth(r.height() * .018f); t.setStrokeJoin(Paint.Join.ROUND);
+        c.drawText("Power", r.centerX(), r.top + r.height() * .52f, t);
         float bw = r.width() * .4f, by = r.top + r.height() * .7f;
         c.drawRect(new RectF(r.centerX() - bw / 2, by - r.height() * .05f, r.centerX() + bw / 2, by + r.height() * .05f), fill(L.on ? L.ink : 0xFF8A8A8A));
     }

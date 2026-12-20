@@ -4435,8 +4435,11 @@ if (RAD) {
   try { RAD.addListener('action', e => act(e && e.a)); } catch (e) {}
   (async () => {
     await new Promise(r => { if (window.__dfmReady) r(); else addEventListener('dfm-ready', r, { once: true }); });
+    /* v583 (Mike): a widget's power tap started the app - turn on before the first report, so one tap plays the last station */
+    let la = null; try { const r = await RAD.launchAction(); la = r && r.a; } catch (e) {}
+    if (la === 'on' || la === 'power') { if (!S.power) await setPower(true); la = null; }
     radSync();
-    try { const r = await RAD.launchAction(); if (r && r.a) setTimeout(() => act(r.a), 600); } catch (e) {}
+    if (la) setTimeout(() => act(la), 600);
   })();
 }
 function updateMedia() {

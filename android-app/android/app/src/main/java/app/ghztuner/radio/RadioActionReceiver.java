@@ -27,7 +27,7 @@ public class RadioActionReceiver extends BroadcastReceiver {
             return;
         }
         // the app isn't running: start it behind the home screen (no intros, v582) and it does the rest once it has started
-        if ("on".equals(what)) { RadioState.setPower(c, true); RadioService.startOn(c); }   // inside the tap, while Android allows it
+        if ("on".equals(what)) { RadioState.setPower(c, true); RadioPlugin.holdOn = System.currentTimeMillis(); RadioService.startOn(c); }   // inside the tap, while Android allows it
         try {
             Intent open = new Intent(c, MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_NO_ANIMATION)
