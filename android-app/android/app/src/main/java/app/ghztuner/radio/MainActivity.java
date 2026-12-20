@@ -3,6 +3,10 @@ package app.ghztuner.radio;
 import android.os.Build;
 import android.content.Intent;
 import android.os.Bundle;
+import android.content.res.Configuration;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import android.webkit.WebSettings;
 import androidx.activity.EdgeToEdge;
 import androidx.webkit.WebSettingsCompat;
@@ -39,6 +43,36 @@ public class MainActivity extends BridgeActivity {
         if (a == null) return;
         i.removeExtra("ghz_action");
         if (RadioPlugin.alive()) RadioPlugin.fire(a); else RadioPlugin.pending = a;
+    }
+
+    /* v600 (Mike): in landscape the status bar and navigation buttons hide while the app is open (swipe from an edge
+       brings them back for a moment); portrait keeps them */
+    private void applyBars() {
+        try {
+            WindowInsetsControllerCompat w = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+            if (getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE) {
+                w.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                w.hide(WindowInsetsCompat.Type.systemBars());
+            } else w.show(WindowInsetsCompat.Type.systemBars());
+        } catch (Exception e) { /* bars stay */ }
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration c) {
+        super.onConfigurationChanged(c);
+        applyBars();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean focus) {
+        super.onWindowFocusChanged(focus);
+        if (focus) applyBars();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        applyBars();
     }
 
     /** v596: the icon follows the menu theme; switched once the app is off screen. */
