@@ -130,6 +130,7 @@
 <!-- v392 (Mike): desktop title-bar tabs (Ghz Tuner App / Visualizer / Sync/Share) fit inside the row before the window buttons: shrinkable, tighter padding, row clipped so nothing hangs over minimize. -->
 <!-- v561 (Mike): App Guide card - Go there button moved up beside the page name, pill-shaped like the You are here pin. -->
 <!-- v560 (Mike): App Guide map fills the window (no page scrolling under the map), page card floats over the map with a hide x; landscape search + Map/List on one row. -->
+<!-- v588 (Mike): bottom face tabs touch the radio face's bottom edge (gap 0), portrait and landscape, both faces. -->
 <!-- v587 (Mike): face tabs on the bottom edge sit just under the radio face (same gap on Analog and Digital), not at the bottom of the screen; never lower than the screen bottom. -->
 <!-- v559 (Mike): face tabs (#ftabs) sit on the radio's first screen and scroll with the page instead of staying fixed over the settings. -->
 <!-- v556 (Mike): Visualizer + Sync/Share tabs on the Analog and Digital faces (on/off + screen edge per face, owned by one desktop player at a time); face visualizer opens full screen with a tiny lit face as its corner button; Visualizer page Analog/Digital buttons (portrait: extra row), Sync/Share window Analog & Digital tab. -->
@@ -9175,7 +9176,7 @@ function ftPaint() {
 }
 /* v587 (Mike): a bottom tab hangs FT_GAP px under the radio face's bottom edge (the gap the Digital face's tabs had in
    landscape, which Mike liked), so both faces match; it never goes past the bottom of the screen. */
-const FT_GAP = 18;
+const FT_GAP = 0;   /* v588 (Mike): tabs right against the face's bottom edge, as on his Digital landscape screen */
 function ftPlace() {
   const box = document.getElementById('ftabs'), g = box && box.querySelector('.ftg[data-e="bottom"]'), u = document.getElementById('unit');
   if (!g) return; if (box.hidden || !u) { g.style.removeProperty('--ft-y'); return; }
