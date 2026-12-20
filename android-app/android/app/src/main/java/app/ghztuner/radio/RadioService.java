@@ -37,11 +37,13 @@ public class RadioService extends Service {
     }
 
     /** Redraw the notification and widgets from the saved state; stop the service when the radio is off. */
-    static void refresh(Context c) {
+    static void refresh(Context c) { RadioDraw.refresh(c); }   // v586: drawn on the drawing thread
+
+    static void refreshNow(Context c) {
         RadioState s = RadioState.load(c);
         if (s.power) { if (instance != null) instance.show(); else startOn(c); }
         else { if (instance != null) instance.off(); else post(c); }
-        RadioWidget.updateAll(c);
+        RadioWidget.updateAllNow(c);
     }
 
     static void post(Context c) {
@@ -165,7 +167,7 @@ public class RadioService extends Service {
         RemoteViews v = new RemoteViews(c.getPackageName(), layout);
         int h = Math.round((big ? 128 : 48) * d);
         android.graphics.RectF f = RadioArt.box(w, h, big ? RadioArt.range(s.face) : RadioArt.ST);
-        float k = Math.min(1f, 900f / f.width());
+        float k = Math.min(1f, (RadioDraw.fast ? 560f : 900f) / f.width());   // v586: smaller while the dial moves
         int bw = Math.round(f.width() * k), bh = Math.round(f.height() * k);
         v.setImageViewBitmap(R.id.r_img, big ? RadioArt.big(s, bw, bh) : RadioArt.strip(s, bw, bh));
         v.setViewPadding(R.id.r_zones, Math.round(f.left), Math.round(f.top), Math.round(w - f.right), Math.round(h - f.bottom));

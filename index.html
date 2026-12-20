@@ -4406,7 +4406,7 @@ function radSync() {
   const go = () => { radT = 0; radAt = Date.now();
     try {
       const band = S.band, b = BANDS[band], st = S.near;
-      const o = { power: !!S.power, band, unit: b.unit, freq: S.freq, freqTxt: b.fmt(S.freq), min: b.min, max: b.max, name: st ? st.name : '',
+      const o = { power: !!S.power, band, unit: b.unit, freq: S.freq, freqTxt: b.fmt(S.freq), min: b.min, max: b.max, name: st && radHeard(st) ? st.name : '',   /* v586 (Mike): the name shows once the station is really playing */
         marks: band === 'am' ? [600, 800, 1000, 1200, 1400, 1600] : [88, 92, 96, 100, 104, 108],
         dots: stations.filter(x => bandOf(x) === band).map(x => x.freq), lights: radLights(),
         /* v581: what the mini faces show - the face in use, stereo, signal bars, the playing track's stars, preset channel */
@@ -4416,9 +4416,11 @@ function radSync() {
       const k = JSON.stringify(o); if (k === radKey) return; radKey = k;
       RAD.update(o).catch(() => {});
     } catch (e) {} };
-  const wait = Math.max(0, 250 - (Date.now() - radAt));
+  const wait = Math.max(0, 100 - (Date.now() - radAt));   /* v586: 100 ms (was 250) so the widgets' dial keeps up; the phone drops frames it can't draw */
   if (!wait) go(); else radT = setTimeout(go, wait);
 }
+function radHeard(st) { try { const r = rt.get(st.id); return !!(r && r.el && !r.el.paused && r.el.readyState >= 3 && r.el.currentTime > 0); } catch (e) { return false; } }
+if (RAD) setInterval(() => { if (S.power) radSync(); }, 1000);   /* v586: catches the moment a station starts playing */
 /* v579 (Mike): widgets and the notification take the light colours picked for the face they stand for */
 function radLights() {
   const hx = rgb => '#' + String(rgb).split(' ').map(v => (+v || 0).toString(16).padStart(2, '0')).join('');
