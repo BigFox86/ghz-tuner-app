@@ -133,6 +133,8 @@
 <!-- v588 (Mike): bottom face tabs touch the radio face's bottom edge (gap 0), portrait and landscape, both faces. -->
 <!-- v587 (Mike): face tabs on the bottom edge sit just under the radio face (same gap on Analog and Digital), not at the bottom of the screen; never lower than the screen bottom. -->
 <!-- v559 (Mike): face tabs (#ftabs) sit on the radio's first screen and scroll with the page instead of staying fixed over the settings. -->
+<!-- v600 (Mike): portrait Visualizer page keeps v556's taller window (names row one row lower), without the Analog/Digital buttons. -->
+<!-- v599 (Mike): face tab options moved to a new desktop title-bar tab "Radio Tabs" (both tabs, both faces); Visualizer page Analog/Digital buttons and the Sharing window's Analog & Digital tab removed; Sync/Share renamed Sharing (title-bar tab, window, face tab, help text; the Documents folder keeps its name); app-name tab set tighter. -->
 <!-- v556 (Mike): Visualizer + Sync/Share tabs on the Analog and Digital faces (on/off + screen edge per face, owned by one desktop player at a time); face visualizer opens full screen with a tiny lit face as its corner button; Visualizer page Analog/Digital buttons (portrait: extra row), Sync/Share window Analog & Digital tab. -->
 <!-- v391 (Mike): Shared tab has a people dropdown (st.sync.with names, Not named, Everyone) above the list; picking one lists the stations shared with them (openShare.who). -->
 <!-- v390 (Mike): Sunset Cruise car menu: padlock sits beside Change ride; the clock button is now day/night options and slides out
@@ -1937,7 +1939,10 @@ body.win-open { overflow: hidden; }
 .dtab { appearance: none; -webkit-appearance: none; margin: 0; border: 0; cursor: pointer; white-space: nowrap; flex: none; padding: 0 10px; touch-action: manipulation; }
 /* v392 (Mike): three tabs must fit before the minimize/maximize/close buttons: tabs share the row, narrower padding, and shrink (never overlap) on narrow phones */
 :root[data-skin="w98"] .dtabs { overflow: hidden; }
-:root[data-skin="w98"] .dtab { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 0 clamp(4px, 1.6vw, 10px); }
+:root[data-skin="w98"] .dtab { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 0 clamp(3px, 1.1vw, 8px); }
+:root[data-skin="w98"] #dtabRadio { letter-spacing: -.04em; padding-inline: clamp(2px, .8vw, 6px); }   /* v599 (Mike): four tabs now; the app name tab is set tighter */
+@media (max-width: 440px) { :root[data-skin="w98"][data-xp] .du .dtabs .dtab { font-size: 11px; } :root[data-skin="w98"][data-xp] .dtabs { gap: 2px; } }
+@media (max-width: 380px) { :root[data-skin="w98"][data-skin] .du .dtabs .dtab { font-size: 10px; padding-inline: 3px; } :root[data-skin="w98"] .du .dtabs #dtabRadio { padding-inline: 2px; } }
 :root[data-skin="w98"]:not([data-xp]) .dtab { height: 16px; font: 400 11px/15px Tahoma, Verdana, Arial, sans-serif; color: #303030; background: #a8a8a8;
   box-shadow: inset 1px 1px 0 #dfdfdf, inset -1px 0 0 #404040; }
 :root[data-skin="w98"]:not([data-xp]) .dtab[aria-selected="true"] { height: 18px; font-weight: 700; line-height: 18px; color: #000; background: #c0c0c0;
@@ -2572,10 +2577,9 @@ body.win-open { overflow: hidden; }
 .dvf.on i { background: #2fe03a; box-shadow: 0 0 3px #39ff5a, inset -1px -1px 0 rgba(0,0,0,.25); }
 .dvis-bar .key.dvf { text-transform: none; letter-spacing: 0; }
 .dvf.on { font-weight: 700 !important; }
-@media (max-width: 600px) {
-  :root[data-skin="w98"][data-dview="vis"] .du { padding-bottom: calc(92px + 40px + var(--dvc)); }   /* portrait: the window reaches one row further down */
+@media (max-width: 600px) {   /* v600 (Mike): portrait Visualizer page keeps the taller window from v556 - the names row sits one row lower, beside the corner buttons */
+  :root[data-skin="w98"][data-dview="vis"] .du { padding-bottom: calc(92px + 40px + var(--dvc)); }
   .dvis-bar { height: 90px; display: grid; grid-template-columns: 34px minmax(0, 1fr) 34px; grid-template-rows: 40px 50px; column-gap: 6px; row-gap: 0; align-items: center; }
-  .dvis-bar .dvis-fo { grid-row: 1; grid-column: 1 / -1; }
   .dvis-bar #dvisPrev { grid-row: 2; grid-column: 1; } .dvis-bar .dvis-name { grid-row: 2; grid-column: 2; } .dvis-bar #dvisNext { grid-row: 2; grid-column: 3; }
 }
 #ftabs { position: absolute; top: 0; left: 0; right: 0; height: 100vh; height: 100dvh; z-index: 30; pointer-events: none; }   /* v559 (Mike): on the first screen with the radio, so the tabs scroll away with it when the settings are scrolled to */
@@ -2609,14 +2613,16 @@ body.win-open { overflow: hidden; }
 .ftw .crw-main { padding: 12px; margin-top: 8px; }
 .crw-main .ft-pg { flex: 1; min-width: 0; display: flex; }
 .ft-grp { display: flex; flex-direction: column; gap: 10px; padding: 10px; box-shadow: inset 1px 1px #808080, inset -1px -1px #fff, inset 2px 2px #fff, inset -2px -2px #808080; }
-.ftw .ft-grp { padding: 4px 2px; box-shadow: none; } .ftw .ft-lg { display: none; }
+.crw.ftall { width: min(440px, calc(100vw - 16px)); }
+.ft-h { font-weight: 700; padding: 4px 2px 0; font-size: 14px; }
+:root:is([data-xp], [data-fxp]) .ft-h { color: #003399; }
+.ft-top { margin: 0 0 2px; }
 .ft-lg { font-weight: 700; }
 .ft-edge { display: flex; align-items: center; gap: 10px; }
 .ft-sel { font: inherit; height: 28px; min-width: 120px; color: #000; background: #fff; border: 0; border-radius: 0; padding: 0 4px; cursor: pointer;
   box-shadow: inset 1px 1px #808080, inset -1px -1px #fff, inset 2px 2px #0a0a0a, inset -2px -2px #dfdfdf; }
 .ft-note { margin: 0; color: #333; font-size: 12.5px; line-height: 1.4; }
 :root:is([data-xp], [data-fxp]) .ft-grp { border: 1px solid #d0d0bf; border-radius: 4px; box-shadow: none; }
-:root:is([data-xp], [data-fxp]) .ftw .ft-grp { border: 0; }
 :root:is([data-xp], [data-fxp]) .ft-lg { color: #0046d5; }
 :root:is([data-xp], [data-fxp]) .ft-sel { border: 1px solid #7f9db9; border-radius: 2px; box-shadow: none; }
 </style>
@@ -2668,7 +2674,8 @@ body.win-open { overflow: hidden; }
       <div class="dtabs" role="tablist" aria-label="Window">
         <button class="dtab" id="dtabRadio" role="tab" aria-selected="true">Ghz Tuner App</button>
         <button class="dtab" id="dtabVis" role="tab" aria-selected="false">Visualizer</button>
-        <button class="dtab dtab-sh" id="dtabShare" type="button" aria-haspopup="dialog">Sync/Share</button>
+        <button class="dtab dtab-sh" id="dtabShare" type="button" aria-haspopup="dialog">Sharing</button>
+        <button class="dtab dtab-sh" id="dtabFt" type="button" aria-haspopup="dialog">Radio Tabs</button>
       </div>
       <div class="dvis" id="dvis" role="tabpanel" aria-label="Visualizer">
         <div class="dvis-scr" id="dvisScr"><canvas id="dvisCv" aria-label="Music visualizer. Double-tap the left side for the previous one, the right side for the next."></canvas></div>
@@ -2683,7 +2690,6 @@ body.win-open { overflow: hidden; }
           <button class="key" id="dvisPrev" aria-label="Previous visualizer">◀</button>
           <span class="dvis-name" id="dvisName" aria-live="polite"></span>
           <button class="key" id="dvisNext" aria-label="Next visualizer">▶</button>
-          <div class="dvis-fo" role="group" aria-label="Visualizer tab on the radio faces"><button class="key dvf" data-f="classic" aria-pressed="false" aria-haspopup="dialog"><i aria-hidden="true"></i>Analog</button><button class="key dvf" data-f="90s" aria-pressed="false" aria-haspopup="dialog"><i aria-hidden="true"></i>Digital</button></div>
         </div>
       </div>
       <div class="du-knob">
@@ -6046,7 +6052,7 @@ function bkRow() {
   const at = bkAt(), t = at ? new Date(at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
   const v = document.getElementById('sv-bbak'); if (v) v.textContent = at ? 'Last backup ' + t : NATIVE ? 'Saved automatically' : 'No backup yet';
   const n = document.getElementById('bkNote'); if (n) n.textContent = NATIVE
-    ? 'The app keeps a small backup of your stations, lineups and settings (no audio) in Documents › Ghz Tuner › Backups, updated by itself after changes. Stations, lineups and broadcasts you send from Sync/Share go in Sync & Share beside it. You can see it in the Files app and copy it to your computer or Drive.' + (at ? ' Last saved ' + t + '.' : '')
+    ? 'The app keeps a small backup of your stations, lineups and settings (no audio) in Documents › Ghz Tuner › Backups, updated by itself after changes. Stations, lineups and broadcasts you send from Sharing go in Sync & Share beside it. You can see it in the Files app and copy it to your computer or Drive.' + (at ? ' Last saved ' + t + '.' : '')
     : 'Saves a small file with your stations, lineups and settings (no audio) to your Downloads.' + (at ? ' Last backup ' + t + '.' : '');
 }
 /* automatic backup (native app only): 20 s after the last change, when the app goes to the background, and once a minute after each start */
@@ -6301,8 +6307,8 @@ function openShare(startTab, fromFace) {
   function close() { ov.hidden = true; ov.innerHTML = ''; if (openShare.fx) { openShare.fx = false; delete root.dataset.fxp; } }
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const ico = '<svg viewBox="0 0 26 18" aria-hidden="true"><circle cx="7" cy="9" r="3" fill="#fff"/><circle cx="19" cy="4" r="3" fill="#fff"/><circle cx="19" cy="14" r="3" fill="#fff"/><path d="M7 9L19 4M7 9l12 5" stroke="#fff" stroke-width="1.6"/></svg>';
-  ov.innerHTML = `<div class="crw" role="dialog" aria-label="Sync/Share"><div class="crw-t">${ico}<b>Sync/Share</b><button type="button" class="crw-b crw-x" aria-label="Close"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg></button></div>
-    <div class="crw-tabs" role="tablist"><button type="button" class="crw-tab" data-t="send">Send</button><button type="button" class="crw-tab" data-t="recv">Receive</button><button type="button" class="crw-tab" data-t="cast">Broadcast</button><button type="button" class="crw-tab" data-t="shr">Shared</button>${window.__tidyTab ? '<button type="button" class="crw-tab" data-t="srch">Search</button>' : ''}${fromFace ? '' : '<button type="button" class="crw-tab" data-t="fd">Analog &amp; Digital</button>'}</div>
+  ov.innerHTML = `<div class="crw" role="dialog" aria-label="Sharing"><div class="crw-t">${ico}<b>Sharing</b><button type="button" class="crw-b crw-x" aria-label="Close"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg></button></div>
+    <div class="crw-tabs" role="tablist"><button type="button" class="crw-tab" data-t="send">Send</button><button type="button" class="crw-tab" data-t="recv">Receive</button><button type="button" class="crw-tab" data-t="cast">Broadcast</button><button type="button" class="crw-tab" data-t="shr">Shared</button>${window.__tidyTab ? '<button type="button" class="crw-tab" data-t="srch">Search</button>' : ''}</div>
     <div class="crw-main cr2"></div>
     <div class="shw-anim" style="display:none;justify-content:center;align-items:center;padding:8px 0 4px;min-height:64px"><img alt="" style="max-width:90%;height:auto;image-rendering:pixelated"></div><div class="crw-foot shw-foot"><span class="shw-st" aria-live="polite"></span><button type="button" class="crw-b shw-close">Close</button><button type="button" class="crw-b dflt shw-go"></button></div>
     <div class="shw-prog" hidden><i></i></div></div>`;
@@ -7519,7 +7525,7 @@ const GD_RADIO = [['Volume knob', 'Turn it for volume. Press it to switch the ra
   ['Presets 1 to 6', 'Tap one to jump to its saved frequency. Hold one to save the frequency you are on.'], ['FM / AM', 'Switches the band.'],
   ['Seek', 'Tap to jump to the next station. Hold to tune by hand.'], ['Scan', 'Plays each station in turn, for the time set in Scanning/stars.'],
   ['Stars', 'The station’s rating, which also sets its scan time.'], ['Corner buttons', 'The settings button opens Settings; the What’s playing button shows the station and track.'],
-  ['Desktop Vintage faces', 'Have music visualizers (double-tap the left or right side to change), an Effects menu, and a Sync/Share tab for swapping stations with another phone.']];
+  ['Desktop Vintage faces', 'Have music visualizers (double-tap the left or right side to change), an Effects menu, a Sharing tab for swapping stations with another phone, and a Radio Tabs tab that puts the Visualizer and Sharing tabs on the Analog and Digital faces.']];
 const GD_N = {};
 (function walk(a, p) { const n = { id: a[0], t: a[1], h: a[2], p, k: [] }; GD_N[n.id] = n; if (p) p.k.push(n); (a[3] || []).forEach(c => walk(c, n)); })(GD_T, null);
 function gdDyn() {   /* v513 (Mike): every station and lineup is its own dot off Stations / Lineups, so the map grows with the library */
@@ -9222,7 +9228,7 @@ const FT = (() => { const s = store.get('ftab', {}) || {}, o = {};
   for (const k of ['vis', 'share']) { o[k] = {}; for (const f of ['classic', '90s']) { const v = Object.assign({ by: null, edge: 'bottom' }, s[k] && s[k][f]);
     if (v.by !== 'w98' && v.by !== 'xp') v.by = null; if (!['top', 'bottom', 'left', 'right'].includes(v.edge)) v.edge = 'bottom'; o[k][f] = { by: v.by, edge: v.edge }; } }
   return o; })();
-const FT_FACE = { classic: 'Analog', '90s': 'Digital' }, FT_PL = { w98: 'Vintage-1', xp: 'Vintage-A' }, FT_KIND = { vis: 'Visualizer', share: 'Sync/Share' };
+const FT_FACE = { classic: 'Analog', '90s': 'Digital' }, FT_PL = { w98: 'Vintage-1', xp: 'Vintage-A' }, FT_KIND = { vis: 'Visualizer', share: 'Sharing' };
 const ftV = { face: null };
 const ftPlayer = () => root.dataset.xp ? 'xp' : 'w98';
 function ftSave() { store.set('ftab', FT); ftPaint(); }
@@ -9234,7 +9240,7 @@ function ftPaint() {
     if (face) for (const k of ['vis', 'share']) { const v = FT[k][face]; if (!v.by) continue;
       let g = box.querySelector(`.ftg[data-e="${v.edge}"]`); if (!g) { g = document.createElement('div'); g.className = 'ftg'; g.dataset.e = v.edge; box.appendChild(g); }
       const b = document.createElement('button'); b.type = 'button'; b.className = (face === 'classic' ? 'pb' : 'key') + ' ftab'; b.dataset.k = k; b.textContent = FT_KIND[k];
-      b.setAttribute('aria-label', k === 'vis' ? 'Visualizer, full screen' : 'Sync/Share'); if (k === 'share') b.setAttribute('aria-haspopup', 'dialog');
+      b.setAttribute('aria-label', k === 'vis' ? 'Visualizer, full screen' : 'Sharing'); if (k === 'share') b.setAttribute('aria-haspopup', 'dialog');
       b.addEventListener('click', e => { e.stopPropagation(); sfx('keyDown'); if (k === 'vis') ftVisOpen(face); else ftShareOpen(face); });
       g.appendChild(b); } }
   box.hidden = !box.children.length; ftPlace();
@@ -9265,7 +9271,7 @@ function ftOpts(box, kind, faces, pl) {
   const sync = () => box.querySelectorAll('.ft-grp').forEach(g => { const f = g.dataset.f, v = FT[kind][f];
     g.querySelector('.ft-on').checked = v.by === pl; g.querySelector('.ft-sel').value = v.edge;
     g.querySelector('.ft-note').textContent = v.by && v.by !== pl ? `${FT_PL[v.by]} has this tab on the ${FT_FACE[f]} face now. Ticking it here moves it to ${FT_PL[pl]}.`
-      : v.by ? (kind === 'vis' ? `Tap the tab on the ${FT_FACE[f]} face to open the visualizer full screen.` : `Tap the tab on the ${FT_FACE[f]} face to open Sync/Share over the radio.`)
+      : v.by ? (kind === 'vis' ? `Tap the tab on the ${FT_FACE[f]} face to open the visualizer full screen.` : `Tap the tab on the ${FT_FACE[f]} face to open Sharing over the radio.`)
       : `The tab sits on the ${v.edge} edge of the screen and stays on that edge when the screen turns.`; });
   box.querySelectorAll('.ft-grp').forEach(g => { const v = FT[kind][g.dataset.f];
     g.querySelector('.ft-on').addEventListener('change', e => { v.by = e.target.checked ? pl : null; sfx('keyDown'); ftSave(); sync(); });
@@ -9280,14 +9286,15 @@ function ftDlg(face) {
     ov.addEventListener('pointerdown', e => { if (e.target === ov) ftDlg.close(); });
     document.addEventListener('keydown', e => { if (!ov.hidden && e.key === 'Escape') ftDlg.close(); });
     ftDlg.close = () => { ov.hidden = true; ov.innerHTML = ''; }; }
-  ov.innerHTML = `<div class="crw ftw" role="dialog" aria-label="${FT_FACE[face]} face"><div class="crw-t"><b>${FT_FACE[face]} face</b><button type="button" class="crw-b crw-x" aria-label="Close"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg></button></div>
+  ov.innerHTML = `<div class="crw ftw ftall" role="dialog" aria-label="Radio Tabs"><div class="crw-t"><b>Radio Tabs</b><button type="button" class="crw-b crw-x" aria-label="Close"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg></button></div>
     <div class="crw-main"></div><div class="crw-foot"><span class="sp"></span><button type="button" class="crw-b dflt ft-ok">OK</button></div></div>`;
   ov.hidden = false; const W = ov.firstChild;
-  ftOpts(W.querySelector('.crw-main'), 'vis', [face], ftPlayer());
+  const M = W.querySelector('.crw-main'); M.innerHTML = '<p class="ft-note ft-top">Put this player\'s Visualizer and Sharing tabs on the Analog and Digital faces, on the screen edge you pick.</p><div class="ft-h">Visualizer tab</div><div class="ft-box" data-k="vis"></div><div class="ft-h">Sharing tab</div><div class="ft-box" data-k="share"></div>';
+  M.querySelectorAll('.ft-box').forEach(x => { x.style.display = 'flex'; x.style.flexDirection = 'column'; x.style.gap = '8px'; ftOpts(x, x.dataset.k, ['classic', '90s'], ftPlayer()); });
   W.querySelector('.crw-x').addEventListener('click', () => ftDlg.close());
   W.querySelector('.ft-ok').addEventListener('click', () => { sfx('keyDown'); ftDlg.close(); });
 }
-document.querySelectorAll('.dvf').forEach(b => b.addEventListener('click', () => { sfx('keyDown'); ftDlg(b.dataset.f); }));
+$('#dtabFt').addEventListener('click', () => { sfx('keyDown'); ftDlg(); });   /* v599 (Mike): Radio Tabs title-bar tab */
 // from a face: the visualizer screen leaves the desktop window and fills the screen
 function ftVisOpen(face) {
   const by = FT.vis[face].by; if (!by) return; const scr = $('#dvisScr');
