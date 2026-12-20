@@ -20,15 +20,18 @@ public class RadioActionReceiver extends BroadcastReceiver {
     static void handle(Context c, String a) {
         RadioState s = RadioState.load(c);
         String what = a;
-        if ("power".equals(a)) what = s.power ? "off" : "on";
+        if ("power".equals(a)) what = s.power && RadioPlugin.alive() ? "off" : "on";   // app not running = nothing is playing
         if (RadioPlugin.alive()) {
             if ("on".equals(what)) { RadioState.setPower(c, true); RadioService.startOn(c); }   // started here, inside the tap
             RadioPlugin.fire(what);
             return;
         }
-        // the app isn't running: open it, and it does the rest once it has started
+        // the app isn't running: start it behind the home screen (no intros, v582) and it does the rest once it has started
+        if ("on".equals(what)) { RadioState.setPower(c, true); RadioService.startOn(c); }   // inside the tap, while Android allows it
         try {
-            Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("ghz_action", what);
+            Intent open = new Intent(c, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                .putExtra("ghz_action", what).putExtra("ghz_bg", true);
             c.startActivity(open);
         } catch (Exception e) { /* Android didn't allow it; the tap on the display still opens the app */ }
     }

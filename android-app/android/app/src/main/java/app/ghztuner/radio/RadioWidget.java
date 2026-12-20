@@ -63,6 +63,7 @@ public abstract class RadioWidget extends AppWidgetProvider {
 
     /** One widget picture for a size in dp: the face is drawn in its own shape, centred (fitCenter), buttons padded to it. */
     static RemoteViews buildAt(Context c, RadioWidget w, RadioState s, float wd, float hd) {
+        RadioArt.loadLogos(c.getResources());
         float d = c.getResources().getDisplayMetrics().density;
         int pw = Math.max(8, Math.round(wd * d)), ph = Math.max(8, Math.round(hd * d));
         android.graphics.RectF f = RadioArt.box(pw, ph, w.range());

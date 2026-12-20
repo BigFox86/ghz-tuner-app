@@ -330,7 +330,9 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
   const fox = document.createElement('div'); fox.id = 'btFox'; fox.setAttribute('aria-hidden', 'true'); fox.innerHTML = '<small>Composed by</small><b>Fox</b>';
   let D = null; try { D = JSON.parse(localStorage.getItem('dfm-boot')); } catch (e) {}
   let thm = 'iii'; try { const t = JSON.parse(localStorage.getItem('dfm.mt')); if (t === 'vc' || t === 'sa') thm = t; } catch (e) {}
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.remove(); window.__dfmBootDone = 1; done(); return; }
+  /* v582 (Mike): started from a home screen widget, the app opens behind the home screen - no startup sequence, no splash */
+  window.__ghzBg = (() => { try { return !!(window.GhzLaunch && window.GhzLaunch.bg()); } catch (e) { return false; } })();
+  if (window.__ghzBg || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.remove(); window.__dfmBootDone = 1; done(); return; }
   /* accent, second accent, sky colour, star colour */
   const C = { iii: [[245, 182, 56], [255, 229, 138], [16, 16, 30], [255, 240, 205]], vc: [[255, 70, 174], [56, 220, 208], [22, 9, 32], [255, 222, 242]], sa: [[194, 216, 250], [169, 191, 224], [3, 5, 12], [228, 238, 255]] }[thm];
   const css = c => 'rgb(' + c.join(',') + ')'; el.style.setProperty('--bt-a', css(C[0])); el.style.setProperty('--bt-a2', css(C[1])); fox.style.setProperty('--bt-a', css(C[0])); fox.style.setProperty('--bt-a2', css(C[1])); document.body.appendChild(fox);
@@ -464,6 +466,7 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
     lofi: { name: 'Early-90s lo-fi', music: [], scenes: [] }
   };
   const el = document.getElementById('spl'); if (!el) return;
+  if (window.__ghzBg) { el.remove(); return; }   /* v582: widget start, see the startup sequence */
   const bg = el.querySelector('.spl-bg'), lg = el.querySelector('.spl-lg');
   /* v552: the logo starts just below the bottom edge (where its letters begin inside the contain box), so it comes into view as soon as it moves */
   const lyStart = () => { try { lg.style.translate = 'none'; const r = lg.getBoundingClientRect(); lg.style.translate = ''; const iw = lg.naturalWidth || 1, ih = lg.naturalHeight || 1, k = Math.min(r.width / iw, r.height / ih), h = ih * k, lp = el.dataset.lp || '';
@@ -4421,7 +4424,7 @@ function radLights() {
   const hx = rgb => '#' + String(rgb).split(' ').map(v => (+v || 0).toString(16).padStart(2, '0')).join('');
   const Lc = S.light.classic, L9 = S.light['90s'], dk = store.get('face', 'classic') === 'xp' ? 'xp' : 'w98', Ld = S.light[dk] || {};
   const classic = { ink: hx(lightRGB(Lc.face)), key: hx(lightRGB(Lc.key || Lc.face)), needle: Lc.needle ? hx(lightRGB(Lc.needle)) : '#e0452c' };
-  const digital = { ink: hx(lightRGB(L9.face)), key: hx(lightRGB(L9.key || L9.face)) };
+  const digital = { ink: hx(lightRGB(L9.face)), key: hx(lightRGB(L9.key || L9.face)), brand: hx(lightRGB(L9.brand || L9.face)) };   /* v582: brand = the logo's G, T, A */
   const dsp = hx(Ld.disp ? lightRGB(Ld.disp) : (typeof DSTAR_READOUT !== 'undefined' ? DSTAR_READOUT[dk] : '57 255 90'));
   const desktop = { ink: dsp, key: '#000000' };
   return { classic, digital, desktop, cur: S.face === 'classic' ? classic : S.skin ? { ink: dsp, key: dsp } : digital };

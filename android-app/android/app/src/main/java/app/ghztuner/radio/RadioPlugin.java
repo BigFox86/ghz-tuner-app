@@ -3,6 +3,7 @@ package app.ghztuner.radio;
 import android.Manifest;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.webkit.JavascriptInterface;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import com.getcapacitor.JSObject;
@@ -18,11 +19,21 @@ public class RadioPlugin extends Plugin {
 
     static RadioPlugin instance;
     static String pending;
+    /** True when a widget started the app in the background: the page then skips its startup sequence and splash. */
+    static boolean bgStart;
+
+    /** Read by the page's first script (window.GhzLaunch.bg()), before anything is drawn. */
+    public static class Launch {
+        private final boolean bg;
+        Launch(boolean bg) { this.bg = bg; }
+        @JavascriptInterface public boolean bg() { return bg; }
+    }
     private boolean asked;
 
     @Override
     public void load() {
         instance = this;
+        try { getBridge().getWebView().addJavascriptInterface(new Launch(bgStart), "GhzLaunch"); } catch (Exception e) { /* page starts normally */ }
         RadioWidget.updateAll(getContext());
     }
 
