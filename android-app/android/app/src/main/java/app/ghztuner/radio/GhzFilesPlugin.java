@@ -55,7 +55,7 @@ public class GhzFilesPlugin extends Plugin {
             }
         } catch (Exception e) { /* any type */ }
         i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, call.getBoolean("multiple", false));
-        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         startActivityForResult(call, i, "picked");
     }
 
@@ -89,7 +89,8 @@ public class GhzFilesPlugin extends Plugin {
         String path = pathOf(u);
         String src;
         String alt = null;
-        try { cr.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION); alt = u.toString(); } catch (Exception e) { /* this session only */ }
+        try { cr.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION); alt = u.toString(); }   // v590: write too, so a received zip can be moved
+        catch (Exception e) { try { cr.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION); alt = u.toString(); } catch (Exception e2) { /* this session only */ } }
         if (path != null && new File(path).canRead()) {
             src = path;
             File f = new File(path);
@@ -145,6 +146,82 @@ public class GhzFilesPlugin extends Plugin {
         return null;
     }
 
+    /* ---- v590 (Mike): Documents/Ghz Tuner through a folder the person allows once (no All files access) ---- */
+
+    /** needed: the folder is there but this install can't read what an earlier install left in it. */
+    @PluginMethod
+    public void homeState(PluginCall call) {
+        JSObject r = new JSObject();
+        boolean g = Saf.homeTree(getContext()) != null;
+        r.put("granted", g);
+        r.put("needed", !g && Saf.home().isDirectory());
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void grantHome(PluginCall call) {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        i.putExtra(DocumentsContract.EXTRA_INITIAL_URI, Saf.initial("Documents/Ghz Tuner"));
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try { startActivityForResult(call, i, "homePicked"); }
+        catch (Exception e) { call.reject("Couldn't open the folder picker: " + e.getMessage()); }
+    }
+
+    @ActivityCallback
+    private void homePicked(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        JSObject r = new JSObject();
+        Intent d = result.getData();
+        boolean ok = false;
+        if (result.getResultCode() == Activity.RESULT_OK && d != null && d.getData() != null) {
+            Uri tree = d.getData();
+            String id = "";
+            try { id = DocumentsContract.getTreeDocumentId(tree); } catch (Exception e) { /* not a tree */ }
+            if (id.endsWith("Documents/Ghz Tuner") || id.endsWith(":Documents")) {
+                try { getContext().getContentResolver().takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION); }
+                catch (Exception e) { try { getContext().getContentResolver().takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception e2) { /* session */ } }
+                Saf.prefs(getContext()).edit().putString("homeTree", tree.toString()).apply();
+                ok = true;
+            } else r.put("wrong", id);
+        }
+        r.put("granted", ok);
+        call.resolve(r);
+    }
+
+    /** Text of a file in Documents/Ghz Tuner (path inside it), whoever made it. */
+    @PluginMethod
+    public void readHome(PluginCall call) {
+        String path = call.getString("path", "");
+        new Thread(() -> {
+            try {
+                File f = new File(Saf.home(), path);
+                String text;
+                try { text = TidyPlugin.readAll(new java.io.FileInputStream(f)); }
+                catch (Exception e) {
+                    if (Saf.homeTree(getContext()) == null) { call.reject("folder", "folder"); return; }
+                    text = TidyPlugin.readAll(new ParcelFileDescriptor.AutoCloseInputStream(Saf.openHome(getContext(), path, "r")));
+                }
+                JSObject r = new JSObject(); r.put("data", text); call.resolve(r);
+            } catch (Exception e) { call.reject("missing: " + e.getMessage()); }
+        }).start();
+    }
+
+    /** Replace a file in Documents/Ghz Tuner that an earlier install made (base64 data), through the folder grant. */
+    @PluginMethod
+    public void writeHome(PluginCall call) {
+        String path = call.getString("path", ""), data = call.getString("data", "");
+        new Thread(() -> {
+            try {
+                Uri doc = Saf.homeDoc(getContext(), path);
+                if (doc == null) { call.reject("folder", "folder"); return; }
+                byte[] bytes = android.util.Base64.decode(data, android.util.Base64.DEFAULT);
+                try (ParcelFileDescriptor fd = getContext().getContentResolver().openFileDescriptor(doc, "wt");
+                     OutputStream out = new ParcelFileDescriptor.AutoCloseOutputStream(fd)) { out.write(bytes); }
+                call.resolve();
+            } catch (Exception e) { call.reject("Couldn't save: " + e.getMessage()); }
+        }).start();
+    }
+
     /** Ask once for permission to read music files where they are (Android 13+: music; older: storage). */
     @PluginMethod
     public void ensureRead(PluginCall call) {
@@ -196,6 +273,8 @@ public class GhzFilesPlugin extends Plugin {
                     if (to.length() != from.length()) { to.delete(); call.resolve(same(src, from.length())); return; }
                     from.delete();   // if the phone won't let us, the original stays and the copy is used
                 }
+                // v590: picked through the file picker (no All files access): take the original away too, when Android allows it
+                if (!isPath) { try { DocumentsContract.deleteDocument(getContext().getContentResolver(), Uri.parse(src)); } catch (Exception e) { /* it stays */ } }
                 MediaScannerConnection.scanFile(getContext(), new String[] { to.getAbsolutePath(), from.getAbsolutePath() }, null, null);
                 JSObject r = new JSObject();
                 r.put("u", to.getAbsolutePath()); r.put("size", to.length()); r.put("name", to.getName()); r.put("to", sub); r.put("moved", true);
@@ -226,7 +305,11 @@ public class GhzFilesPlugin extends Plugin {
                     if (s.startsWith("content:")) {
                         try (ParcelFileDescriptor fd = getContext().getContentResolver().openFileDescriptor(Uri.parse(s), "r")) { ok = fd != null; }
                         catch (Exception e) { ok = false; }
-                    } else ok = new File(s.startsWith("file:") ? Uri.parse(s).getPath() : s).isFile();
+                    } else {
+                        String p = s.startsWith("file:") ? Uri.parse(s).getPath() : s;
+                        ok = new File(p).isFile();
+                        if (!ok) { try (ParcelFileDescriptor fd = Saf.openHome(getContext(), p, "r")) { ok = fd != null; } catch (Exception e) { ok = false; } }   // v590
+                    }
                     if (!ok) gone.put(s);
                 }
             } catch (Exception e) { /* report what we have */ }
