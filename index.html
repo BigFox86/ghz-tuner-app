@@ -3143,6 +3143,13 @@ body.win-open { overflow: hidden; }
         <div class="thm-list" id="thmList" role="radiogroup" aria-label="Menu theme"></div>
         <small class="gnote">Sets the colours and fonts of Settings, the Stations and Lineups pages and pop-ups. The radio faces are not changed.</small>
       </div>
+      <div class="group" id="aiGrp" hidden>
+        <div class="lrow-h"><div>App icon</div></div>
+        <div class="row"><select id="appIcon" aria-label="App icon">
+          <option value="iii">Liberty logo</option><option value="vc">Prosperity logo</option><option value="sa">Family logo</option><option value="auto">Follow the menu theme</option>
+        </select></div>
+        <small class="gnote">The icon on the home screen and in the app list. It changes once you leave the app. Some phones take the old icon off the home screen when it changes: add it again from the app list.</small>
+      </div>
   </div>
 </div>
 <div class="win sub-set" id="win-thmopt" data-parent="bmenu" role="dialog" aria-labelledby="wt-thmopt" hidden>
@@ -7036,10 +7043,19 @@ function renderThemes() {
       o.addEventListener('click', () => { mtpT = k; thmHub(); openWin('thmopt'); }); list.appendChild(o); }
   }
 }
+/* v596-v597 (Mike): the Android app's launcher icon - a fixed logo (default Liberty, so it never changes by itself) or
+   following the menu theme; Basic options > Menu Theme Options > App icon (Android app only) */
+function appIconSync() {
+  try { const R = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Radio; if (!(R && R.icon && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
+    const pick = store.get('appIcon', 'iii'); R.icon({ theme: pick === 'auto' ? root.dataset.mt : pick }); } catch (e) {}
+}
+(() => { const sel = document.getElementById('appIcon'), g = document.getElementById('aiGrp'); if (!sel || !g) return;
+  let nat = false; try { nat = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.Plugins && Capacitor.Plugins.Radio); } catch (e) {}
+  if (!nat) return; g.hidden = false; sel.value = store.get('appIcon', 'iii');
+  sel.addEventListener('change', () => { store.set('appIcon', sel.value); appIconSync(); }); })();
 function applyUi() {
   root.dataset.mt = mtOf()[0];
-  /* v596 (Mike): the Android app's launcher icon follows the menu theme */
-  try { const R = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Radio; if (R && R.icon && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) R.icon({ theme: root.dataset.mt }); } catch (e) {}
+  appIconSync();
   delete root.dataset.ui; delete root.dataset.lt; delete root.dataset.dt;
   renderThemes();
 }
