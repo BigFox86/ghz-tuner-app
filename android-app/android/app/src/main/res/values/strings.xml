@@ -4,4 +4,10 @@
     <string name="title_activity_main">Ghz Tuner</string>
     <string name="package_name">app.ghztuner.radio</string>
     <string name="custom_url_scheme">app.ghztuner.radio</string>
+    <string name="widget_analog">Ghz Tuner · Analog Classic</string>
+    <string name="widget_digital">Ghz Tuner · Digital Classic</string>
+    <string name="widget_desktop">Ghz Tuner · Desktop</string>
+    <string name="widget_analog_desc">Power, tune left and right, and the dial</string>
+    <string name="widget_digital_desc">Power, tune left and right, and the display</string>
+    <string name="widget_desktop_desc">Power, tune left and right, and the display</string>
 </resources>

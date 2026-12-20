@@ -4393,7 +4393,37 @@ async function setPower(on) {
 
 /* ---------- media session (lock screen / headphone buttons) ---------- */
 let lastMedia = '';
+/* v579 (Mike): in the Android app the notification is a mini radio (power, tune left/right on the band, dial) and the home
+   screen has widgets after the radio faces; a media service keeps the radio playing in the background. The app tells
+   the native side what the radio is doing (throttled), and their buttons come back as actions. */
+const RAD = (() => { try { return (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.Plugins && Capacitor.Plugins.Radio) || null; } catch (e) { return null; } })();
+let radKey = '', radT = 0, radAt = 0;
+function radSync() {
+  if (!RAD || radT) return;
+  const go = () => { radT = 0; radAt = Date.now();
+    try {
+      const band = S.band, b = BANDS[band], st = S.near;
+      const o = { power: !!S.power, band, unit: b.unit, freq: S.freq, freqTxt: b.fmt(S.freq), min: b.min, max: b.max, name: st ? st.name : '',
+        marks: band === 'am' ? [600, 800, 1000, 1200, 1400, 1600] : [88, 92, 96, 100, 104, 108],
+        dots: stations.filter(x => bandOf(x) === band).map(x => x.freq) };
+      const k = JSON.stringify(o); if (k === radKey) return; radKey = k;
+      RAD.update(o).catch(() => {});
+    } catch (e) {} };
+  const wait = Math.max(0, 250 - (Date.now() - radAt));
+  if (!wait) go(); else radT = setTimeout(go, wait);
+}
+if (RAD) {
+  const act = a => { if (a === 'on') { if (!S.power) setPower(true); } else if (a === 'off') { if (S.power) setPower(false); }
+    else if (a === 'power') setPower(!S.power); else if (a === 'left') seekStation(-1); else if (a === 'right') seekStation(1); };
+  try { RAD.addListener('action', e => act(e && e.a)); } catch (e) {}
+  (async () => {
+    await new Promise(r => { if (window.__dfmReady) r(); else addEventListener('dfm-ready', r, { once: true }); });
+    radSync();
+    try { const r = await RAD.launchAction(); if (r && r.a) setTimeout(() => act(r.a), 600); } catch (e) {}
+  })();
+}
 function updateMedia() {
+  if (RAD) { radSync(); return; }   /* v579: the native notification replaces the browser's media controls */
   if (!('mediaSession' in navigator)) return;
   const key = (S.near ? S.near.id : '-') + S.power;
   if (key === lastMedia) return; lastMedia = key;

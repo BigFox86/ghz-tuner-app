@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@drawable/bg_analog" android:padding="10dp">
+    <LinearLayout android:id="@+id/r_open" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:orientation="vertical" android:background="@drawable/bg_analog_glass" android:padding="6dp">
+        <ImageView android:id="@+id/r_dial" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+            android:scaleType="fitXY" android:contentDescription="Dial"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+            <TextView android:id="@+id/r_freq" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textSize="20sp" android:textStyle="bold" android:fontFamily="sans-serif-condensed" android:textColor="#FFF3B247" android:singleLine="true"/>
+            <TextView android:id="@+id/r_unit" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp"
+                android:textSize="11sp" android:fontFamily="sans-serif-condensed" android:textColor="#FFB89A6A" android:singleLine="true"/>
+            <TextView android:id="@+id/r_name" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="10dp"
+                android:textSize="13sp" android:textColor="#FFE8DCC0" android:singleLine="true" android:ellipsize="end" android:gravity="end"/>
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="8dp" android:orientation="horizontal">
+        <ImageButton android:id="@+id/r_left" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+            android:background="@drawable/bg_analog_key" android:src="@drawable/ic_tune_left" android:contentDescription="Tune left"/>
+        <ImageButton android:id="@+id/r_power" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="8dp"
+            android:background="@drawable/bg_analog_key" android:src="@drawable/ic_power_on" android:contentDescription="Power"/>
+        <ImageButton android:id="@+id/r_right" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="8dp"
+            android:background="@drawable/bg_analog_key" android:src="@drawable/ic_tune_right" android:contentDescription="Tune right"/>
+    </LinearLayout>
+</LinearLayout>
