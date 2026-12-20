@@ -31,7 +31,7 @@ public final class RadioArt {
 
     /** One set of light colours: display ink, button key colour, needle; already dimmed when the radio is off. */
     static final class Lights {
-        final int ink, key, needle, ghost;
+        final int ink, key, needle, ghost, led, ledOff;
         final boolean on;
         Lights(RadioState s, String face) {
             on = s.power;
@@ -42,6 +42,10 @@ public final class RadioArt {
             key = on ? k : RadioState.dim(k);
             needle = on ? n : RadioState.dim(n);
             ghost = alpha(i, on ? 26 : 14);
+            // v584 (Mike): the power light is the face's own Power LED colour, unlit as on the face
+            int l = s.color(face, "led", "#FF3A24");
+            led = l;
+            ledOff = "classic".equals(face) ? mix(l, 0xFF2A2A2A, .3f) : mix(l, 0xFF121214, .22f);
         }
     }
 
@@ -68,6 +72,13 @@ public final class RadioArt {
 
     static Paint text(int c, float size, Typeface tf, Paint.Align a) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setColor(c); p.setTextSize(size); p.setTypeface(tf); p.setTextAlign(a); return p;
+    }
+
+    /** k of colour a mixed into b (like CSS color-mix(a k, b)). */
+    static int mix(int a, int b, float k) {
+        int r = 0xFF000000;
+        for (int sh = 0; sh <= 16; sh += 8) r |= Math.round(((a >> sh) & 255) * k + ((b >> sh) & 255) * (1 - k)) << sh;
+        return r;
     }
 
     static int alpha(int c, int a) { return (c & 0x00FFFFFF) | (Math.max(0, Math.min(255, a)) << 24); }
@@ -110,6 +121,10 @@ public final class RadioArt {
 
     /** dotMid (v583, Mike): the red power light sits in the middle of the button. */
     static void knob(Canvas c, float cx, float cy, float r, float deg, int pointer, boolean dot, int dotColor, int ridges, boolean dotMid) {
+        knob(c, cx, cy, r, deg, pointer, dot, dotColor, ridges, dotMid, (dotColor >>> 24) == 255 && dotColor != 0xFF4A1A16);
+    }
+
+    static void knob(Canvas c, float cx, float cy, float r, float deg, int pointer, boolean dot, int dotColor, int ridges, boolean dotMid, boolean dotGlow) {
         c.drawCircle(cx, cy + r * .06f, r * 1.02f, fill(0x99000000));
         Paint ring = fill(0xFF141312);
         ring.setShader(new RadialGradient(cx, cy - r * .3f, r * 1.2f, new int[] { 0xFF3A3733, 0xFF121110 }, new float[] { 0f, 1f }, Shader.TileMode.CLAMP));
@@ -135,7 +150,7 @@ public final class RadioArt {
         }
         if (dot) {
             float dx = dotMid ? cx : cx + r * .34f, dy = dotMid ? cy : cy - r * .3f, dr = dotMid ? r * .11f : r * .08f;
-            if ((dotColor >>> 24) == 255 && dotColor != 0xFF4A1A16) c.drawCircle(dx, dy, dr * 2, fill(alpha(dotColor, 70)));
+            if (dotGlow) c.drawCircle(dx, dy, dr * 2, fill(alpha(dotColor, 70)));
             c.drawCircle(dx, dy, dr, fill(dotColor));
         }
     }
@@ -361,7 +376,7 @@ public final class RadioArt {
         analogGlass(c, s, L, new RectF(u * 4.5f, u * 4.5f, W - u * 4.5f, u * 63), true);
         float cy = u * 82, kr = Math.min(u * 14, W * .085f);
         // v582-v583 (Mike): a plain power button - no pointer line, no knurling, its red lamp in the middle
-        knob(c, W * .12f, cy, kr, 50, 0, true, L.on ? 0xFFFF3B2A : 0xFF4A1A16, RID_NONE, true);
+        knob(c, W * .12f, cy, kr, 50, 0, true, L.on ? L.led : L.ledOff, RID_NONE, true, L.on);
         Paint lab = text(L.on ? 0xFFE8E2D8 : 0xFF8F8980, u * 5, COND, Paint.Align.CENTER);
         lab.setLetterSpacing(.14f);
         float g = u * 1.4f;
@@ -550,6 +565,33 @@ public final class RadioArt {
         c.drawRect(new RectF(Math.min(bx, bx + d * s * .22f), cy - s * .7f, Math.max(bx, bx + d * s * .22f), cy + s * .7f), fill(col));
     }
 
+    /* ------------------------------------------------------------------ power on/off fades (v584, Mike) */
+
+    /** Analog Classic warming up or dying away: the whole face eases between its off and on looks (k 0 = off, 1 = on). */
+    public static Bitmap analogFade(RadioState off, RadioState on, int W, int H, float k) {
+        return blend(analog(off, W, H), analog(on, W, H), null, k, k);
+    }
+
+    /** Digital Classic: the display (kScreen) comes in almost at once, the keys and logo (kRest) fade a little slower. */
+    public static Bitmap digitalFade(RadioState off, RadioState on, int W, int H, float kScreen, float kRest) {
+        Bitmap b = make(W, H);
+        RectF f = box(b.getWidth(), b.getHeight(), DG);
+        float u = f.height() / 100f, fw = f.width();
+        RectF scr = new RectF(f.left + fw * .16f + u * 2, f.top + u * 10, f.left + fw * .76f - u * 2, f.top + u * 90);
+        return blend(digital(off, W, H), digital(on, W, H), scr, kScreen, kRest);
+    }
+
+    /** The on picture over the off one at k (inside the screen rect at kIn, elsewhere at kOut). */
+    static Bitmap blend(Bitmap a, Bitmap b, RectF in, float kIn, float kOut) {
+        Canvas c = new Canvas(a);
+        RectF all = new RectF(0, 0, a.getWidth(), a.getHeight());
+        Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
+        if (in == null) { p.setAlpha(Math.round(255 * kOut)); c.drawBitmap(b, null, all, p); return a; }
+        c.save(); c.clipOutRect(in); p.setAlpha(Math.round(255 * kOut)); c.drawBitmap(b, null, all, p); c.restore();
+        c.save(); c.clipRect(in); p.setAlpha(Math.round(255 * kIn)); c.drawBitmap(b, null, all, p); c.restore();
+        return a;
+    }
+
     /** The Digital Classic widget: power knob, display, seek pair. */
     public static Bitmap digital(RadioState s, int W, int H) {
         Bitmap b = make(W, H);
@@ -565,7 +607,7 @@ public final class RadioArt {
         Lights L = new Lights(s, "digital");
         digitalCase(c, W, H, u);
         float kr = Math.min(u * 25, W * .055f);
-        knob(c, W * .08f, u * 37, kr, 40, 0, true, L.on ? 0xFFFF3B2A : 0xFF4A1A16, RID_LOW, true);   // v582: moved up, no upper knurling; v583: light in the middle
+        knob(c, W * .08f, u * 37, kr, 40, 0, true, L.on ? L.led : L.ledOff, RID_LOW, true, L.on);   // v582: moved up, no upper knurling; v583: light in the middle
         digitalLogo(c, s, L, W * .08f, u * 68, W * .14f, u * 26);
         digitalLcd(c, s, L, new RectF(W * .16f + u * 2, u * 10, W * .76f - u * 2, u * 90), true);
         digitalKeys(c, new RectF(W * .76f + u * 3, u * 20, W - u * 8, u * 80), u, L.key, L.on);   // v583: taller
