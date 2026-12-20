@@ -64,6 +64,7 @@ public class RadioPlugin extends Plugin {
             holdOn = 0;
         }
         if (j.optBoolean("power")) holdOn = 0;
+        else StaticPlayer.stop();
         RadioState.save(getContext(), j);
         if (j.optBoolean("power") && !asked && Build.VERSION.SDK_INT >= 33
             && ContextCompat.checkSelfPermission(getContext(), Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -71,6 +72,13 @@ public class RadioPlugin extends Plugin {
             getActivity().runOnUiThread(() -> ActivityCompat.requestPermissions(getActivity(), new String[] { Manifest.permission.POST_NOTIFICATIONS }, 4713));
         }
         RadioService.refresh(getContext());
+        call.resolve();
+    }
+
+    /** v585: the radio is playing - the start-up static (StaticPlayer) fades out. */
+    @PluginMethod
+    public void staticStop(PluginCall call) {
+        StaticPlayer.stop();
         call.resolve();
     }
 

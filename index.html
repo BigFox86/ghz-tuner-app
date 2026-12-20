@@ -4437,7 +4437,12 @@ if (RAD) {
     await new Promise(r => { if (window.__dfmReady) r(); else addEventListener('dfm-ready', r, { once: true }); });
     /* v583 (Mike): a widget's power tap started the app - turn on before the first report, so one tap plays the last station */
     let la = null; try { const r = await RAD.launchAction(); la = r && r.a; } catch (e) {}
-    if (la === 'on' || la === 'power') { if (!S.power) await setPower(true); la = null; }
+    if (la === 'on' || la === 'power') { if (!S.power) await setPower(true); la = null;
+      /* v585 (Mike): the phone plays static from the moment of the tap; stop it once a station is really playing (8 s at most) */
+      const t0 = Date.now(), iv = setInterval(() => {
+        let on = false; try { on = [...rt.values()].some(r => r.el && !r.el.paused && r.el.readyState >= 3 && r.el.currentTime > 0); } catch (e) {}
+        if (on || Date.now() - t0 > 8000) { clearInterval(iv); try { RAD.staticStop(); } catch (e) {} }
+      }, 200); }
     radSync();
     if (la) setTimeout(() => act(la), 600);
   })();
