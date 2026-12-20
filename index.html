@@ -6548,8 +6548,15 @@ function motionTick(now) {
     else if (motion.wasLive) bus.gain.setTargetAtTime(1, ctx.currentTime, 0.2);
     motion.wasLive = live && lvl > 0.01;
   }
-  requestAnimationFrame(motionTick);
+  motionNext();
 }
+/* v595 (Mike: movement static stopped in the background): frames stop while the app is off screen, so the loop runs on a
+   timer then, and the Android app reads the motion sensors itself (devicemotion stops too) - see motionBg */
+function motionNext() { const g = motion.gen; if (document.hidden) motion.tm = setTimeout(() => { if (g === motion.gen) motionTick(performance.now()); }, 33); else requestAnimationFrame(t => { if (g === motion.gen) motionTick(t); }); }
+function motionLoop() { motion.gen = (motion.gen || 0) + 1; clearTimeout(motion.tm); motion.lastT = 0; motionNext(); }
+function motionBg() { if (!RAD || !RAD.motion) return; const want = !!(motion.listening && S.motionOn && document.hidden); if (want === !!motion.bg) return; motion.bg = want; try { RAD.motion({ on: want }); } catch (e) {} }
+if (RAD && RAD.addListener) { try { RAD.addListener('motion', d => { if (!document.hidden || !motion.listening) return; onMotion({ rotationRate: { alpha: d.ra, beta: d.rb, gamma: d.rg }, acceleration: { x: d.ax, y: d.ay, z: d.az } }); }); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (motion.listening) motionLoop(); motionBg(); });
 function motionStatus(text) { const el = $('#motionStatus'); el.textContent = text; el.hidden = !text; }
 async function startMotion() {
   if (motion.listening) return;
@@ -6564,7 +6571,7 @@ async function startMotion() {
   window.addEventListener('devicemotion', onMotion);
   motion.listening = true; motion.gotData = false; motion.lastT = 0;
   $('#motionMeterRow').hidden = false;
-  requestAnimationFrame(motionTick);
+  motionLoop(); motionBg();
   clearTimeout(motion.checkT);
   motion.checkT = setTimeout(() => {
     if (!motion.gotData && motion.listening) motionStatus('No movement readings are coming in. Movement static needs a phone\'s motion sensors, so it won\'t run on a computer. If you opened the app inside the Claude viewer, open it from its home-screen icon instead, because the viewer blocks the sensors.');
@@ -6573,6 +6580,7 @@ async function startMotion() {
 function stopMotion() {
   window.removeEventListener('devicemotion', onMotion);
   motion.listening = false; motion.level = 0; motion.raw = 0; motion.prevG = null; clearTimeout(motion.checkT);
+  motion.gen = (motion.gen || 0) + 1; clearTimeout(motion.tm); motionBg();
   $('#motionMeterRow').hidden = true; motionStatus('');
   if (ctx && motionG) { motionG.gain.setTargetAtTime(0, ctx.currentTime, 0.05); bus.gain.setTargetAtTime(1, ctx.currentTime, 0.2); }
 }
