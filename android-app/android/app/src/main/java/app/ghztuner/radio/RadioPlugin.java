@@ -55,6 +55,12 @@ public class RadioPlugin extends Plugin {
         p.notifyListeners("action", o);
     }
 
+    /** For helpers outside the plugin (notifyListeners is protected). */
+    static void emit(String event, JSObject o) {
+        RadioPlugin p = instance;
+        if (p != null) p.notifyListeners(event, o);
+    }
+
     @PluginMethod
     public void update(PluginCall call) {
         JSONObject j = call.getData();

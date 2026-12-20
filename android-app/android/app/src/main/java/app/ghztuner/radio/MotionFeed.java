@@ -62,13 +62,10 @@ final class MotionFeed implements SensorEventListener {
         long now = SystemClock.uptimeMillis();
         if (now - sentAt < 33) return;   // ~30 a second is plenty for the fuzz
         sentAt = now;
-        RadioPlugin p = RadioPlugin.instance;
-        if (p != null) {
-            JSObject o = new JSObject();
-            o.put("ra", rz); o.put("rb", rx); o.put("rg", ry);
-            o.put("ax", ax); o.put("ay", ay); o.put("az", az);
-            p.notifyListeners("motion", o);
-        }
+        JSObject o = new JSObject();
+        o.put("ra", rz); o.put("rb", rx); o.put("rg", ry);
+        o.put("ax", ax); o.put("ay", ay); o.put("az", az);
+        RadioPlugin.emit("motion", o);
         rx = ry = rz = ax = ay = az = 0;
     }
 
