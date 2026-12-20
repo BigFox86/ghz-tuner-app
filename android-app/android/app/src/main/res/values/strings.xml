@@ -7,6 +7,10 @@
     <string name="widget_analog">Ghz Tuner · Analog Classic</string>
     <string name="widget_digital">Ghz Tuner · Digital Classic</string>
     <string name="widget_desktop">Ghz Tuner · Desktop</string>
+    <string name="widget_mini_analog">Ghz Tuner · Analog Classic buttons</string>
+    <string name="widget_mini_digital">Ghz Tuner · Digital Classic buttons</string>
+    <string name="widget_mini_desktop">Ghz Tuner · Desktop buttons</string>
+    <string name="widget_mini_desc">Power and seek left and right</string>
     <string name="widget_analog_desc">Power, tune left and right, and the dial</string>
     <string name="widget_digital_desc">Power, tune left and right, and the display</string>
     <string name="widget_desktop_desc">Power, tune left and right, and the display</string>

@@ -23,6 +23,9 @@ public abstract class RadioWidget extends AppWidgetProvider {
     abstract float[] range();
     abstract int defW();   // dp, used until the launcher tells us the real size
     abstract int defH();
+    boolean opens() { return true; }
+    /** Drawn by the power fade (analog and digital looks) rather than straight away. */
+    boolean fades() { return false; }
 
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
@@ -73,7 +76,7 @@ public abstract class RadioWidget extends AppWidgetProvider {
         v.setViewPadding(R.id.r_zones, Math.round(f.left), Math.round(f.top), Math.round(pw - f.right), Math.round(ph - f.bottom));
         RadioActionReceiver.wire(c, v);
         PendingIntent open = openApp(c);
-        v.setOnClickPendingIntent(R.id.r_open, open);
+        if (w.opens()) v.setOnClickPendingIntent(R.id.r_open, open);   // v592: the button-only widgets have no display to tap
         if (w instanceof Analog) v.setOnClickPendingIntent(R.id.r_open2, open);
         return v;
     }
@@ -93,9 +96,9 @@ public abstract class RadioWidget extends AppWidgetProvider {
         android.content.SharedPreferences pr = c.getSharedPreferences("ghz_widget", Context.MODE_PRIVATE);
         boolean was = pr.getBoolean("drawnPower", s.power);
         if (was != s.power) { pr.edit().putBoolean("drawnPower", s.power).apply(); startFade(c, s.power); }
-        RadioWidget[] all = { new Analog(), new Digital(), new Desktop() };
+        RadioWidget[] all = { new Analog(), new Digital(), new Desktop(), new AnalogMini(), new DigitalMini(), new DesktopMini() };
         for (RadioWidget w : all) {
-            if (fading() && !(w instanceof Desktop)) continue;   // the fade draws these
+            if (fading() && w.fades()) continue;   // the fade draws these
             each(c, m, w, s);
         }
     }
@@ -136,8 +139,8 @@ public abstract class RadioWidget extends AppWidgetProvider {
                 fadeOnS = RadioState.load(app); fadeOnS.power = true;
                 float a = ease(t / (float) AN_MS), k = ease(t / (float) DG_MS), sc = ease(t / (float) DG_SCR_MS);
                 kAn = fadeOn ? a : 1 - a; kKeys = fadeOn ? k : 1 - k; kScr = fadeOn ? sc : 1 - sc;
-                if (!anFin) { anFin = t >= AN_MS; RadioState keep = fadeOff; if (anFin) fadeOff = null; each(app, m, new Analog(), s); fadeOff = keep; }
-                if (!dgFin) { dgFin = t >= DG_MS; if (dgFin) fadeOff = null; each(app, m, new Digital(), s); }
+                if (!anFin) { anFin = t >= AN_MS; RadioState keep = fadeOff; if (anFin) fadeOff = null; each(app, m, new Analog(), s); each(app, m, new AnalogMini(), s); fadeOff = keep; }
+                if (!dgFin) { dgFin = t >= DG_MS; if (dgFin) fadeOff = null; each(app, m, new Digital(), s); each(app, m, new DigitalMini(), s); }
                 fadeOff = null; fadeOnS = null;
                 if (anFin && dgFin) { fadeT0 = 0; return; }   // last frames were drawn plain
                 fadeH.postDelayed(this, FRAME_MS);
@@ -158,6 +161,7 @@ public abstract class RadioWidget extends AppWidgetProvider {
     }
 
     public static class Analog extends RadioWidget {
+        boolean fades() { return true; }
         int layout() { return R.layout.widget_analog; }
         Bitmap draw(RadioState s, int w, int h) { return fadeOff != null ? RadioArt.analogFade(fadeOff, fadeOnS, w, h, kAn) : RadioArt.analog(s, w, h); }
         float[] range() { return RadioArt.AN; }
@@ -166,6 +170,7 @@ public abstract class RadioWidget extends AppWidgetProvider {
     }
 
     public static class Digital extends RadioWidget {
+        boolean fades() { return true; }
         int layout() { return R.layout.widget_digital; }
         Bitmap draw(RadioState s, int w, int h) { return fadeOff != null ? RadioArt.digitalFade(fadeOff, fadeOnS, w, h, kScr, kKeys) : RadioArt.digital(s, w, h); }
         float[] range() { return RadioArt.DG; }
@@ -179,5 +184,36 @@ public abstract class RadioWidget extends AppWidgetProvider {
         float[] range() { return RadioArt.DK; }
         int defW() { return 240; }
         int defH() { return 160; }
+    }
+
+    /* v592 (Mike): smaller widgets with only power and the two seek buttons */
+
+    public static class AnalogMini extends RadioWidget {
+        boolean opens() { return false; }
+        boolean fades() { return true; }
+        int layout() { return R.layout.widget_mini_analog; }
+        Bitmap draw(RadioState s, int w, int h) { return fadeOff != null ? RadioArt.blend(RadioArt.analogMini(fadeOff, w, h), RadioArt.analogMini(fadeOnS, w, h), null, kAn, kAn) : RadioArt.analogMini(s, w, h); }
+        float[] range() { return RadioArt.MN; }
+        int defW() { return 250; }
+        int defH() { return 72; }
+    }
+
+    public static class DigitalMini extends RadioWidget {
+        boolean opens() { return false; }
+        boolean fades() { return true; }
+        int layout() { return R.layout.widget_mini_digital; }
+        Bitmap draw(RadioState s, int w, int h) { return fadeOff != null ? RadioArt.blend(RadioArt.digitalMini(fadeOff, w, h), RadioArt.digitalMini(fadeOnS, w, h), null, kKeys, kKeys) : RadioArt.digitalMini(s, w, h); }
+        float[] range() { return RadioArt.MN; }
+        int defW() { return 250; }
+        int defH() { return 72; }
+    }
+
+    public static class DesktopMini extends RadioWidget {
+        boolean opens() { return false; }
+        int layout() { return R.layout.widget_mini_desktop; }
+        Bitmap draw(RadioState s, int w, int h) { return RadioArt.desktopMini(s, w, h); }
+        float[] range() { return RadioArt.MK; }
+        int defW() { return 250; }
+        int defH() { return 72; }
     }
 }

@@ -478,17 +478,19 @@ public final class RadioArt {
     /** v582 (Mike): the seek keys as two separate, squarer keys with rounded corners. */
     static void digitalKeys(Canvas c, RectF r, float u, int col, boolean on) {
         float gap = u * 3, kw = (r.width() - gap) / 2, kh = Math.min(r.height(), kw * 1.3f), top = r.centerY() - kh / 2;
-        for (int i = 0; i < 2; i++) {
-            RectF k = new RectF(r.left + i * (kw + gap), top, r.left + i * (kw + gap) + kw, top + kh);
-            float rad = Math.min(k.width(), k.height()) * .2f;
-            c.drawRoundRect(new RectF(k.left, k.top + u, k.right, k.bottom + u), rad, rad, fill(0xAA000000));
-            Paint p = fill(0xFF000000);   // opaque: Android multiplies a shader by the paint's alpha
-            vgrad(p, k.top, k.bottom, 0xFF33373B, 0xFF212427);
-            c.drawRoundRect(k, rad, rad, p);
-            c.drawRoundRect(k, rad, rad, line(0xFF111315, Math.max(1f, u * .6f)));
-            c.drawLine(k.left + rad, k.top + u * .8f, k.right - rad, k.top + u * .8f, line(0x26FFFFFF, Math.max(1f, u * .6f)));
-            skip(c, k.centerX(), k.centerY(), Math.min(k.height() * .24f, k.width() * .25f), i == 1, col, on);   // v583: a touch bigger
-        }
+        for (int i = 0; i < 2; i++) digitalKey(c, new RectF(r.left + i * (kw + gap), top, r.left + i * (kw + gap) + kw, top + kh), u, col, on, i == 1);
+    }
+
+    /** One Digital Classic seek key. */
+    static void digitalKey(Canvas c, RectF k, float u, int col, boolean on, boolean right) {
+        float rad = Math.min(k.width(), k.height()) * .2f;
+        c.drawRoundRect(new RectF(k.left, k.top + u, k.right, k.bottom + u), rad, rad, fill(0xAA000000));
+        Paint p = fill(0xFF000000);   // opaque: Android multiplies a shader by the paint's alpha
+        vgrad(p, k.top, k.bottom, 0xFF33373B, 0xFF212427);
+        c.drawRoundRect(k, rad, rad, p);
+        c.drawRoundRect(k, rad, rad, line(0xFF111315, Math.max(1f, u * .6f)));
+        c.drawLine(k.left + rad, k.top + u * .8f, k.right - rad, k.top + u * .8f, line(0x26FFFFFF, Math.max(1f, u * .6f)));
+        skip(c, k.centerX(), k.centerY(), Math.min(k.height() * .24f, k.width() * .25f), right, col, on);   // v583: a touch bigger
     }
 
     /** Digital Classic's corner logo, on two lines: GHZ TUNER / APP, the G, T and A in the logo light colour. */
@@ -724,6 +726,8 @@ public final class RadioArt {
         bevel(c, r, u, xp, false);
         Paint t = text(0xFF000000, r.height() * .34f, BOLD, Paint.Align.CENTER);   // v583 (Mike): a little bigger and bolder
         t.setStyle(Paint.Style.FILL_AND_STROKE); t.setStrokeWidth(r.height() * .018f); t.setStrokeJoin(Paint.Join.ROUND);
+        float tw = t.measureText("Power"), tm = r.width() * .84f;
+        if (tw > tm) t.setTextSize(t.getTextSize() * tm / tw);   // v592: never wider than the button
         c.drawText("Power", r.centerX(), r.top + r.height() * .52f, t);
         float bw = r.width() * .4f, by = r.top + r.height() * .7f;
         RectF lamp = new RectF(r.centerX() - bw / 2, by - r.height() * .05f, r.centerX() + bw / 2, by + r.height() * .05f);
@@ -755,6 +759,76 @@ public final class RadioArt {
         float sz = (y1 - y0) * .28f;
         skip(c, a.centerX(), a.centerY(), sz, false, 0xFF000000, false);
         skip(c, d.centerX(), d.centerY(), sz, true, 0xFF000000, false);
+    }
+
+    /* ------------------------------------------------------------------ button-only widgets (v592, Mike) */
+
+    /** Width:height of the small widgets: Analog / Digital (seek, power in the middle, seek) and Desktop (power, then seek, seek). */
+    static final float[] MN = { 2.6f, 4.2f }, MK = { 2.8f, 4.6f };
+
+    /** Analog Classic, power and the two SEEK keys only: SEEK on the outside, the power button in the middle. */
+    public static Bitmap analogMini(RadioState s, int W, int H) {
+        Bitmap b = make(W, H);
+        RectF f = box(b.getWidth(), b.getHeight(), MN);
+        Canvas c = new Canvas(b);
+        c.translate(f.left, f.top);
+        float W0 = f.width(), u = f.height() / 100f;
+        Lights L = new Lights(s, "classic");
+        analogCase(c, Math.round(W0), Math.round(f.height()), u * .8f);
+        knob(c, W0 * .5f, u * 50, Math.min(u * 31, W0 * .1f), 50, 0, true, L.on ? L.led : L.ledOff, RID_NONE, true, L.on);
+        RectF kl = new RectF(u * 8, u * 24, W0 * .37f - u * 2, u * 76), kr = new RectF(W0 * .63f + u * 2, u * 24, W0 - u * 8, u * 76);
+        analogKey(c, kl, u * 2.2f); analogKey(c, kr, u * 2.2f);
+        Paint kt = text(L.key, u * 19, COND, Paint.Align.CENTER);
+        kt.setLetterSpacing(.06f);
+        float tw = kt.measureText("SEEK"), ty = kl.centerY() + u * 6.6f, ts = u * 11, off = u * 6.5f;
+        glowText(c, "SEEK", kl.centerX() + off, ty, kt, L.on);
+        tri(c, kl.centerX() + off - tw / 2 - ts, kl.centerY(), ts, false, L.key);
+        glowText(c, "SEEK", kr.centerX() - off, ty, kt, L.on);
+        tri(c, kr.centerX() - off + tw / 2 + ts, kr.centerY(), ts, true, L.key);
+        return b;
+    }
+
+    /** Digital Classic, power and the two seek keys only: keys on the outside, the power button in the middle. */
+    public static Bitmap digitalMini(RadioState s, int W, int H) {
+        Bitmap b = make(W, H);
+        RectF f = box(b.getWidth(), b.getHeight(), MN);
+        Canvas c = new Canvas(b);
+        c.translate(f.left, f.top);
+        float W0 = f.width(), u = f.height() / 100f;
+        Lights L = new Lights(s, "digital");
+        digitalCase(c, Math.round(W0), Math.round(f.height()), u * .8f);
+        knob(c, W0 * .5f, u * 50, Math.min(u * 31, W0 * .1f), 40, 0, true, L.on ? L.led : L.ledOff, RID_LOW, true, L.on);
+        float kh = u * 62, kw = Math.min(W0 * .25f, kh * 1.25f);
+        float lx = W0 * .185f, rx = W0 * .815f;
+        digitalKey(c, new RectF(lx - kw / 2, u * 50 - kh / 2, lx + kw / 2, u * 50 + kh / 2), u * 2.2f, L.key, L.on, false);
+        digitalKey(c, new RectF(rx - kw / 2, u * 50 - kh / 2, rx + kw / 2, u * 50 + kh / 2), u * 2.2f, L.key, L.on, true);
+        return b;
+    }
+
+    /** Desktop player (98 or XP skin), power and the two seek buttons only: Power on the left, seek to its right. */
+    public static Bitmap desktopMini(RadioState s, int W, int H) {
+        Bitmap b = make(W, H);
+        RectF f = box(b.getWidth(), b.getHeight(), MK);
+        Canvas c = new Canvas(b);
+        c.translate(f.left, f.top);
+        float W0 = f.width(), H0 = f.height(), u = H0 / 100f;
+        boolean xp = "xp".equals(s.skin);
+        Lights L = new Lights(s, "desktop");
+        if (xp) {
+            c.drawRoundRect(new RectF(0, 0, W0, H0), u * 8, u * 8, fill(0xFF0831D9));
+            c.drawRoundRect(new RectF(u * 4, u * 4, W0 - u * 4, H0 - u * 4), u * 5, u * 5, fill(0xFFECE9D8));
+        } else {
+            c.drawRect(new RectF(0, 0, W0, H0), fill(0xFFC0C0C0));
+            bevel(c, new RectF(u * 1.2f, u * 1.2f, W0 - u * 1.2f, H0 - u * 1.2f), u * 2.4f, false, false);
+        }
+        float y0 = u * 15, y1 = u * 85, bu = u * 2.4f;
+        desktopPower(c, new RectF(W0 * .035f, y0, W0 * .35f, y1), bu, xp, L);
+        RectF a = new RectF(W0 * .38f, y0, W0 * .67f, y1), d = new RectF(W0 * .685f, y0, W0 * .965f, y1);
+        bevel(c, a, bu, xp, false); bevel(c, d, bu, xp, false);
+        float sz = (y1 - y0) * .26f;
+        skip(c, a.centerX(), a.centerY(), sz, false, 0xFF000000, false);
+        skip(c, d.centerX(), d.centerY(), sz, true, 0xFF000000, false);
+        return b;
     }
 
     /* ------------------------------------------------------------------ collapsed notification strip */

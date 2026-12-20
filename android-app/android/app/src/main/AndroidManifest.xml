@@ -46,6 +46,18 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_desktop_info" />
         </receiver>
+        <receiver android:name=".RadioWidget$AnalogMini" android:exported="true" android:label="@string/widget_mini_analog">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_mini_analog_info" />
+        </receiver>
+        <receiver android:name=".RadioWidget$DigitalMini" android:exported="true" android:label="@string/widget_mini_digital">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_mini_digital_info" />
+        </receiver>
+        <receiver android:name=".RadioWidget$DesktopMini" android:exported="true" android:label="@string/widget_mini_desktop">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_mini_desktop_info" />
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"
