@@ -44,8 +44,13 @@ public final class RadioArt {
             ghost = alpha(i, on ? 26 : 14);
             // v584 (Mike): the power light is the face's own Power LED colour, unlit as on the face
             int l = s.color(face, "led", "#FF3A24");
-            led = l;
-            ledOff = "classic".equals(face) ? mix(l, 0xFF2A2A2A, .3f) : mix(l, 0xFF121214, .22f);
+            if ("desktop".equals(face)) {   // v589 (Mike): the desktop players' Power lamp has its own on and off colours
+                led = s.color(face, "pwrOn", "#28EB46");
+                ledOff = s.color(face, "pwrOff", "#FF281E");
+            } else {
+                led = l;
+                ledOff = "classic".equals(face) ? mix(l, 0xFF2A2A2A, .3f) : mix(l, 0xFF121214, .22f);
+            }
         }
     }
 
@@ -721,7 +726,10 @@ public final class RadioArt {
         t.setStyle(Paint.Style.FILL_AND_STROKE); t.setStrokeWidth(r.height() * .018f); t.setStrokeJoin(Paint.Join.ROUND);
         c.drawText("Power", r.centerX(), r.top + r.height() * .52f, t);
         float bw = r.width() * .4f, by = r.top + r.height() * .7f;
-        c.drawRect(new RectF(r.centerX() - bw / 2, by - r.height() * .05f, r.centerX() + bw / 2, by + r.height() * .05f), fill(L.on ? L.ink : 0xFF8A8A8A));
+        RectF lamp = new RectF(r.centerX() - bw / 2, by - r.height() * .05f, r.centerX() + bw / 2, by + r.height() * .05f);
+        int lc = L.on ? L.led : L.ledOff;   // v589: lit in its on or off colour, as on the player
+        c.drawRect(new RectF(lamp.left - u * .8f, lamp.top - u * .8f, lamp.right + u * .8f, lamp.bottom + u * .8f), fill(alpha(lc, 70)));
+        c.drawRect(lamp, fill(lc));
     }
 
     /** The desktop player widget, in the skin the user picked (98 or XP). */

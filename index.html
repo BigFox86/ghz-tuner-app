@@ -3419,7 +3419,7 @@ const S = {
   face: (function (f) { return f === 'w98' || f === 'xp' || f === 'robo' ? '90s' : f; })(store.get('face', 'classic')), tone: Object.assign({ bass: 0, treb: 0, bal: 0, loud: false }, store.get('tone', {})),
   light: (() => { const d = { classic: { face: 'amber', faceInt: 1, led: 'red', ledInt: 1 }, '90s': { face: 'aqua', faceInt: 1, led: 'red', ledInt: 1 } }, sv = store.get('light', {});
     const L = { classic: Object.assign(d.classic, sv.classic), '90s': Object.assign(d['90s'], sv['90s']),
-      w98: Object.assign({ disp: null, star: null }, sv.w98), xp: Object.assign({ disp: null, star: null }, sv.xp) };   /* desktop players: display and star colours */
+      w98: Object.assign({ disp: null, star: null, pwrOn: 'dgreen', pwrOff: 'red' }, sv.w98), xp: Object.assign({ disp: null, star: null, pwrOn: 'dgreen', pwrOff: 'red' }, sv.xp) };   /* v589 (Mike): Power light on/off colours */   /* desktop players: display and star colours */
     for (const f of ['classic', '90s']) if (!L[f].key) { L[f].key = L[f].face; L[f].keyInt = L[f].faceInt; }   /* button lights used to follow the glow */
     for (const f of ['classic', '90s']) if (!L[f].fab) { L[f].fab = L[f].key; L[f].fabInt = L[f].keyInt; }   /* v383: the corner settings buttons start out matching the button lights */
     for (const f of ['classic', '90s']) if (!L[f].star) { L[f].star = f === 'classic' ? L[f].key : L[f].face; L[f].starInt = f === 'classic' ? L[f].keyInt : L[f].faceInt; }   /* star lights used to follow the buttons (classic) or the display ('90s) */
@@ -4431,7 +4431,7 @@ function radLights() {
   const classic = { ink: hx(lightRGB(Lc.face)), key: hx(lightRGB(Lc.key || Lc.face)), needle: Lc.needle ? hx(lightRGB(Lc.needle)) : '#e0452c', led: hx(lightRGB(Lc.led || 'red')) };   /* v584: the power light's colour */
   const digital = { ink: hx(lightRGB(L9.face)), key: hx(lightRGB(L9.key || L9.face)), brand: hx(lightRGB(L9.brand || L9.face)), led: hx(lightRGB(L9.led || 'red')) };   /* v582: brand = the logo's G, T, A */
   const dsp = hx(Ld.disp ? lightRGB(Ld.disp) : (typeof DSTAR_READOUT !== 'undefined' ? DSTAR_READOUT[dk] : '57 255 90'));
-  const desktop = { ink: dsp, key: '#000000' };
+  const desktop = { ink: dsp, key: '#000000', pwrOn: hx(pwrRGB(Ld.pwrOn, true)), pwrOff: hx(pwrRGB(Ld.pwrOff, false)) };   /* v589: the Power lamp's colours */
   return { classic, digital, desktop, cur: S.face === 'classic' ? classic : S.skin ? { ink: dsp, key: dsp } : digital };
 }
 if (RAD) {
@@ -8264,8 +8264,16 @@ const LIGHTS = [
 // the desktop players' list: their own green where digital lime green sits, and a plain blue for digital blue
 const DESK_LIGHTS = LIGHTS.map(l => l[0] === 'lime' ? ['dgreen', 'Green', '57 255 90'] : l[0] === 'blue' ? ['tblue', 'Blue', '45 105 255'] : l);
 const lightRGB = k => (LIGHTS.find(l => l[0] === k) || DESK_LIGHTS.find(l => l[0] === k) || LIGHTS[1])[2];
+/* v589 (Mike): the desktop players' Power light colours; the default picks keep the lamp's original green and red */
+const pwrRGB = (k, on) => on ? (k === 'dgreen' || !k ? '40 235 70' : lightRGB(k)) : (k === 'red' || !k ? '255 40 30' : lightRGB(k));
+function applyPwrLight() {
+  const dk = store.get('face', 'classic') === 'xp' ? 'xp' : 'w98', D = S.light[dk] || {};
+  for (const id of ['w98Pwr', 'dvPwr']) { const b = document.getElementById(id); if (!b) continue;
+    b.style.setProperty('--pwr-on', pwrRGB(D.pwrOn, true)); b.style.setProperty('--pwr-off', pwrRGB(D.pwrOff, false)); }
+}
 function applyLight() {
   if (typeof radSync === 'function') setTimeout(radSync, 0);   /* v579: widgets follow the face lights */
+  try { applyPwrLight(); } catch (e) {}
   const L = S.light[S.preview ? S.preview.face : S.face] || S.light.classic;
   root.style.setProperty('--face-rgb', lightRGB(L.face)); root.style.setProperty('--face-int', String(L.faceInt));
   root.style.setProperty('--led-rgb', lightRGB(L.led)); root.style.setProperty('--led-int', String(L.ledInt));
@@ -8316,7 +8324,7 @@ function buildDStar() {
     }
     return r;
   };
-  box.append(row('Display', 'disp'), row('Star lights', 'star'));
+  box.append(row('Display', 'disp'), row('Star lights', 'star'), row('Power light on', 'pwrOn'), row('Power light off', 'pwrOff'));   /* v589 (Mike) */
 }
 function buildLightUI() {
   document.querySelectorAll('.sub-in[data-light]').forEach(box => {
