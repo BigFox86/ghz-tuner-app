@@ -344,6 +344,15 @@ public final class RadioArt {
         c.drawLine(r.left + u * 2, r.top + u * .7f, r.right - u * 2, r.top + u * .7f, line(0x30FFFFFF, Math.max(1f, u * .5f)));
     }
 
+    /** v593 (Mike): SEEK as the Analog Classic face writes it - bold sans (what the phone shows for the face's font), wide letter spacing; shrunk to fit maxW. */
+    static Paint seekPaint(int col, float size, float maxW) {
+        Paint p = text(col, size, BOLD, Paint.Align.CENTER);
+        p.setLetterSpacing(.16f);
+        float w = p.measureText("SEEK");
+        if (w > maxW && maxW > 0) p.setTextSize(size * maxW / w);
+        return p;
+    }
+
     static void tri(Canvas c, float cx, float cy, float s, boolean right, int col) {
         Path p = new Path();
         if (right) { p.moveTo(cx - s * .45f, cy - s * .55f); p.lineTo(cx + s * .55f, cy); p.lineTo(cx - s * .45f, cy + s * .55f); }
@@ -387,9 +396,8 @@ public final class RadioArt {
         float g = u * 1.4f;
         RectF kl = new RectF(W * .24f + g, u * 71, W * .5f - g * .5f, u * 92), kr2 = new RectF(W * .5f + g * .5f, u * 71, W * .76f - g, u * 92);
         analogKey(c, kl, u); analogKey(c, kr2, u);
-        Paint kt = text(L.key, u * 8.5f, COND, Paint.Align.CENTER);
-        kt.setLetterSpacing(.06f);
-        float ty = kl.centerY() + u * 3;
+        Paint kt = seekPaint(L.key, u * 8.5f, kl.width() - u * 16);   // v593 (Mike): the face's SEEK lettering
+        float ty = kl.centerY() + kt.getTextSize() * .35f;
         float tw = kt.measureText("SEEK");
         glowText(c, "SEEK", kl.centerX() + u * 3, ty, kt, L.on);
         tri(c, kl.centerX() + u * 3 - tw / 2 - u * 5, kl.centerY(), u * 5, false, L.key);
@@ -724,8 +732,7 @@ public final class RadioArt {
 
     static void desktopPower(Canvas c, RectF r, float u, boolean xp, Lights L) {
         bevel(c, r, u, xp, false);
-        Paint t = text(0xFF000000, r.height() * .34f, BOLD, Paint.Align.CENTER);   // v583 (Mike): a little bigger and bolder
-        t.setStyle(Paint.Style.FILL_AND_STROKE); t.setStrokeWidth(r.height() * .018f); t.setStrokeJoin(Paint.Join.ROUND);
+        Paint t = text(0xFF000000, r.height() * .34f, BOLD, Paint.Align.CENTER);   // v583 (Mike): a little bigger; v593 (Mike): plain bold again, as on the players
         float tw = t.measureText("Power"), tm = r.width() * .84f;
         if (tw > tm) t.setTextSize(t.getTextSize() * tm / tw);   // v592: never wider than the button
         c.drawText("Power", r.centerX(), r.top + r.height() * .52f, t);
@@ -778,9 +785,8 @@ public final class RadioArt {
         knob(c, W0 * .5f, u * 50, Math.min(u * 31, W0 * .1f), 50, 0, true, L.on ? L.led : L.ledOff, RID_NONE, true, L.on);
         RectF kl = new RectF(u * 8, u * 24, W0 * .37f - u * 2, u * 76), kr = new RectF(W0 * .63f + u * 2, u * 24, W0 - u * 8, u * 76);
         analogKey(c, kl, u * 2.2f); analogKey(c, kr, u * 2.2f);
-        Paint kt = text(L.key, u * 19, COND, Paint.Align.CENTER);
-        kt.setLetterSpacing(.06f);
-        float tw = kt.measureText("SEEK"), ty = kl.centerY() + u * 6.6f, ts = u * 11, off = u * 6.5f;
+        Paint kt = seekPaint(L.key, u * 19, kl.width() - u * 36);   // v593 (Mike): the face's SEEK lettering
+        float tw = kt.measureText("SEEK"), ty = kl.centerY() + kt.getTextSize() * .35f, ts = u * 11, off = u * 6.5f;
         glowText(c, "SEEK", kl.centerX() + off, ty, kt, L.on);
         tri(c, kl.centerX() + off - tw / 2 - ts, kl.centerY(), ts, false, L.key);
         glowText(c, "SEEK", kr.centerX() - off, ty, kt, L.on);
