@@ -80,8 +80,15 @@ public class MainActivity extends BridgeActivity {
 
     /** v596: the icon follows the menu theme; switched once the app is off screen. */
     @Override
+    public void onStart() {
+        super.onStart();
+        IconSwitch.visible = true;
+    }
+
+    @Override
     public void onStop() {
         super.onStop();
+        IconSwitch.visible = false;
         IconSwitch.apply(getApplicationContext());
     }
 

@@ -133,6 +133,7 @@
 <!-- v588 (Mike): bottom face tabs touch the radio face's bottom edge (gap 0), portrait and landscape, both faces. -->
 <!-- v587 (Mike): face tabs on the bottom edge sit just under the radio face (same gap on Analog and Digital), not at the bottom of the screen; never lower than the screen bottom. -->
 <!-- v559 (Mike): face tabs (#ftabs) sit on the radio's first screen and scroll with the page instead of staying fixed over the settings. -->
+<!-- v608 (Mike): seasonal app icons (Android app) - Basic options > App Theme Options > Seasonal icons switch; on 15 holidays the launcher icon is the picked logo with holiday accents, switched just after midnight. -->
 <!-- v607 (Mike): on Analog + Digital Classic the settings panel starts where the bottom face tabs end (12px lower), whether the tabs are shown or not, portrait and landscape. -->
 <!-- v605 (Mike): face tabs Visualizer and Sharing are the same size - each tab holds an invisible 'Visualizer' sizer so Sharing is as wide, and the word is centred (letter-spacing evened out). -->
 <!-- v604 (Mike): new defaults for a fresh install - constant static 12, intensity 15, intermittency 35, Realistic AM on, button and knob sounds 50, sunset and sunrise fade 5 min, computer sounds off with hard drive 10 / fan 15 / activity 10. Saved settings are kept. -->
@@ -3205,6 +3206,13 @@ body.win-open { overflow: hidden; }
           <option value="iii">Liberty logo</option><option value="vc">Prosperity logo</option><option value="sa">Family logo</option><option value="auto">Follow the app theme</option>
         </select></div>
         <small class="gnote">The icon on the home screen and in the app list. It changes once you leave the app. Some phones take the old icon off the home screen when it changes: add it again from the app list.</small>
+      </div>
+      <div class="group" id="holGrp" hidden>   <!-- v608 (Mike) -->
+        <div class="switch-row">
+          <label for="holOn">Seasonal icons</label>
+          <input type="checkbox" role="switch" id="holOn" class="switch">
+        </div>
+        <small class="gnote">On holidays the app icon wears that holiday's colours: New Year's, Valentine's Day, St. Patrick's Day, Easter, May the 4th, Cinco de Mayo, Mother's Day, Memorial Day, Flag Day, Father's Day, 4th of July, Halloween, Veterans Day, Thanksgiving and Christmas. It uses the logo picked above and goes back to it the day after.</small>
       </div>
   </div>
 </div>
@@ -7119,12 +7127,16 @@ function renderThemes() {
    following the menu theme; Basic options > Menu Theme Options > App icon (Android app only) */
 function appIconSync() {
   try { const R = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Radio; if (!(R && R.icon && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
-    const pick = store.get('appIcon', 'iii'); R.icon({ theme: pick === 'auto' ? root.dataset.mt : pick }); } catch (e) {}
+    const pick = store.get('appIcon', 'iii'); R.icon({ theme: pick === 'auto' ? root.dataset.mt : pick, holidays: !!store.get('holIcons', false) }); } catch (e) {}
 }
 (() => { const sel = document.getElementById('appIcon'), g = document.getElementById('aiGrp'); if (!sel || !g) return;
   let nat = false; try { nat = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.Plugins && Capacitor.Plugins.Radio); } catch (e) {}
   if (!nat) return; g.hidden = false; sel.value = store.get('appIcon', 'iii');
-  sel.addEventListener('change', () => { store.set('appIcon', sel.value); appIconSync(); }); })();
+  sel.addEventListener('change', () => { store.set('appIcon', sel.value); appIconSync(); });
+  /* v608 (Mike): seasonal icons on/off (off by default) */
+  const hg = document.getElementById('holGrp'), ho = document.getElementById('holOn');
+  if (hg && ho) { hg.hidden = false; ho.checked = !!store.get('holIcons', false);
+    ho.addEventListener('change', () => { store.set('holIcons', ho.checked); appIconSync(); }); } })();
 function applyUi() {
   root.dataset.mt = mtOf()[0];
   appIconSync();
