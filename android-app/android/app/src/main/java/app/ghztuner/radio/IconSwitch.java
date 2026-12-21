@@ -100,10 +100,11 @@ final class IconSwitch {
     }
 
     /** Turns on the wanted icon (if it isn't already) and turns all the others off. */
-    static void apply(Context c) {
+    /** v622: the alias that should be showing today (null before the page has said which logo). */
+    static String target(Context c) {
         SharedPreferences p = prefs(c);
         String want = p.getString("want", null);
-        if (want == null) return;
+        if (want == null) return null;
         int w = 0;
         for (int i = 0; i < THEMES.length; i++) if (THEMES[i].equals(want)) w = i;
         boolean hol = p.getBoolean("holidays", false);
@@ -112,7 +113,31 @@ final class IconSwitch {
         boolean trying = !tryId.isEmpty() && today.toString().equals(p.getString("tryDay", ""));   // v621: "Show it today"
         if (trying) h = tryId;
         else h = hol ? holiday(today, p.getString("ranges", "")) : null;
-        String target = h == null ? ALIAS[w] : ".Icon_" + THEMES[w] + "_" + h;
+        return h == null ? ALIAS[w] : ".Icon_" + THEMES[w] + "_" + h;
+    }
+
+    /** v622: the alias that is on right now. */
+    static String current(Context c) {
+        PackageManager pm = c.getPackageManager();
+        String pkg = c.getPackageName();
+        for (String a : ALIAS) if (on(pm, pkg, a)) return a;
+        for (String t : THEMES) for (String x : HOLIDAYS) if (on(pm, pkg, ".Icon_" + t + "_" + x)) return ".Icon_" + t + "_" + x;
+        return "";
+    }
+
+    private static boolean on(PackageManager pm, String pkg, String alias) {
+        try {
+            int s = pm.getComponentEnabledSetting(new ComponentName(pkg, pkg + alias));
+            return s == PackageManager.COMPONENT_ENABLED_STATE_ENABLED || (s == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && alias.equals(".IconIII"));
+        } catch (Exception e) { return false; }
+    }
+
+    static void apply(Context c) {
+        SharedPreferences p = prefs(c);
+        String target = target(c);
+        if (target == null) return;
+        boolean hol = p.getBoolean("holidays", false);
+        boolean trying = !p.getString("tryId", "").isEmpty() && LocalDate.now().toString().equals(p.getString("tryDay", ""));
         PackageManager pm = c.getPackageManager();
         String pkg = c.getPackageName();
         try {
@@ -128,11 +153,11 @@ final class IconSwitch {
 
     /** Changes an alias only when it isn't in that state already (.IconIII is the one on by default). */
     private static void set(PackageManager pm, String pkg, String alias, boolean on) {
-        ComponentName cn = new ComponentName(pkg, pkg + alias);
-        int s = pm.getComponentEnabledSetting(cn);
-        boolean isOn = s == PackageManager.COMPONENT_ENABLED_STATE_ENABLED || (s == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && alias.equals(".IconIII"));
-        if (isOn == on) return;
-        pm.setComponentEnabledSetting(cn, on ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+        try {   // v622: one alias failing must not stop the others
+            ComponentName cn = new ComponentName(pkg, pkg + alias);
+            if (on(pm, pkg, alias) == on) return;
+            pm.setComponentEnabledSetting(cn, on ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+        } catch (Exception e) { /* skip this one */ }
     }
 
     /** With seasonal icons on, wakes up once just after the next midnight to change the icon for the new day. */
