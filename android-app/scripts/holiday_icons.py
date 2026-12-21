@@ -1,7 +1,7 @@
 """v608 (Mike): seasonal launcher icons - the three theme logos (III / VC / SA) with holiday accents, for 15 holidays.
 Each icon is an adaptive icon: a holiday background (shared by the three logos) + the logo with its accents in front.
 Usage: python3 scripts/holiday_icons.py [preview.png]   (run from android-app/; needs Pillow)
-Writes res/mipmap-xxxhdpi/ic_hol_<holiday>_bg.png, ic_hol_<theme>_<holiday>.png, res/mipmap-anydpi-v26/ic_hol_<theme>_<holiday>.xml
+Writes res/mipmap-xxxhdpi/ic_hol_<holiday>_bg.png, ic_hol_<theme>_<holiday>_fg.png, res/mipmap-anydpi-v26/ic_hol_<theme>_<holiday>.xml
 and the activity-aliases in AndroidManifest.xml between the HOLIDAY-ICONS markers. Holiday ids must match IconSwitch.HOLIDAYS."""
 import math, os, random, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
@@ -508,11 +508,11 @@ def main():
             fg = layer(); fg.alpha_composite(back); fg.alpha_composite(logos[t]); fg.alpha_composite(front)
             fg = fg.resize((OUT, OUT), Image.LANCZOS)
             name = 'ic_hol_' + t + '_' + h
-            fg.save(os.path.join(mip, name + '.png'))
+            fg.save(os.path.join(mip, name + '_fg.png'))   # own name: the adaptive xml is ic_hol_*, so a same-named png would make it point at itself
             open(os.path.join(anyd, name + '.xml'), 'w').write(
                 '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
                 '    <background android:drawable="@mipmap/ic_hol_' + h + '_bg"/>\n'
-                '    <foreground android:drawable="@mipmap/' + name + '"/>\n</adaptive-icon>\n')
+                '    <foreground android:drawable="@mipmap/' + name + '_fg"/>\n</adaptive-icon>\n')
             if sheet:   # preview as a launcher shows it: the middle 72 of 108 dp, in a rounded square
                 full = bg_small.convert('RGBA'); full.alpha_composite(fg)
                 c = full.crop((OUT // 6, OUT // 6, OUT * 5 // 6, OUT * 5 // 6)).resize((240, 240), Image.LANCZOS)
