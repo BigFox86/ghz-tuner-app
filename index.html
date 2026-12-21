@@ -133,6 +133,7 @@
 <!-- v588 (Mike): bottom face tabs touch the radio face's bottom edge (gap 0), portrait and landscape, both faces. -->
 <!-- v587 (Mike): face tabs on the bottom edge sit just under the radio face (same gap on Analog and Digital), not at the bottom of the screen; never lower than the screen bottom. -->
 <!-- v559 (Mike): face tabs (#ftabs) sit on the radio's first screen and scroll with the page instead of staying fixed over the settings. -->
+<!-- v612 (Mike): plays nearly any sound file (WMA, AIFF, ALAC, AC3, DTS, APE, WavPack and more are converted once by a built-in sound-only FFmpeg, codecs/) and takes the sound from video files (pulled out into its own audio file, so playback never decodes the picture). -->
 <!-- v607 (Mike): on Analog + Digital Classic the settings panel starts where the bottom face tabs end (12px lower), whether the tabs are shown or not, portrait and landscape. -->
 <!-- v605 (Mike): face tabs Visualizer and Sharing are the same size - each tab holds an invisible 'Visualizer' sizer so Sharing is as wide, and the word is centred (letter-spacing evened out). -->
 <!-- v604 (Mike): new defaults for a fresh install - constant static 12, intensity 15, intermittency 35, Realistic AM on, button and knob sounds 50, sunset and sunrise fade 5 min, computer sounds off with hard drive 10 / fan 15 / activity 10. Saved settings are kept. -->
@@ -2847,7 +2848,7 @@ body.win-open { overflow: hidden; }
       <div id="stTop" class="st-top">
         <div class="add"><button class="btn" id="stNew" type="button">Add station</button><label class="icon-btn" for="file">Add stations from files</label></div>
         <div class="st-bands" role="tablist" aria-label="Band"><button type="button" role="tab" class="st-bt" data-band="fm">FM</button><button type="button" role="tab" class="st-bt" data-band="am">AM</button></div>
-        <input type="file" id="file" accept="audio/*,.mp3,.m4a,.ogg,.wav,.flac,.aac,.opus" multiple class="sr">
+        <input type="file" id="file" accept="audio/*,video/*,.mp3,.m4a,.ogg,.wav,.flac,.aac,.opus,.wma,.aif,.aiff,.alac,.ape,.wv,.ac3,.dts,.amr,.mka,.mp2,.tta,.caf,.mp4,.mov,.mkv,.webm,.avi,.wmv,.flv,.3gp,.ts,.mpg,.m4v" multiple class="sr">
       </div>
       <span class="msg" id="msg"></span>
       <div class="list" id="list"></div>
@@ -2960,7 +2961,7 @@ body.win-open { overflow: hidden; }
   <div class="win-b win-stations-b">
       <div id="luTop">
         <div class="add"><button class="btn" id="luNew" type="button">New lineup</button><label class="icon-btn" for="luFile">New lineup from files</label><button class="icon-btn" id="luDiv" type="button">Divide lineup</button><button class="icon-btn" id="luPick" type="button">New lineup from tracks</button>
-          <input type="file" id="luFile" accept="audio/*,.mp3,.m4a,.ogg,.wav,.flac,.aac,.opus" multiple class="sr"></div>
+          <input type="file" id="luFile" accept="audio/*,video/*,.mp3,.m4a,.ogg,.wav,.flac,.aac,.opus,.wma,.aif,.aiff,.alac,.ape,.wv,.ac3,.dts,.amr,.mka,.mp2,.tta,.caf,.mp4,.mov,.mkv,.webm,.avi,.wmv,.flv,.3gp,.ts,.mpg,.m4v" multiple class="sr"></div>
       </div>
       <span class="msg" id="luMsg"></span>
       <div class="lu-list" id="luList"></div>
@@ -3634,6 +3635,7 @@ if (GF) {
   // the phone's own file picker, which says where each file is (the web picker only hands over copies)
   const MIME = acc => { const a = String(acc || '').toLowerCase(), m = [];
     if (/audio|\.mp3|\.m4a|\.ogg|\.wav|\.flac/.test(a)) m.push('audio/*', 'application/ogg');
+    if (/video/.test(a)) m.push('video/*', 'application/x-matroska', 'application/octet-stream');   /* v612: video files (their sound is used) and sound files the phone gives no type */
     if (/zip/.test(a)) m.push('application/zip', 'application/x-zip-compressed', 'application/octet-stream');
     if (/json/.test(a)) m.push('application/json', 'text/plain', 'application/octet-stream');
     return [...new Set(m)]; };
@@ -5007,7 +5009,7 @@ function fillTracks(st, L, tb) {
   }
   const add = document.createElement('label'); add.className = 'icon-btn'; add.textContent = st.demo ? 'Use my own tracks' : 'Add tracks';
   const ain = document.createElement('input'); ain.type = 'file'; ain.multiple = true; ain.className = 'sr'; ain.id = 'at-' + key;
-  ain.accept = 'audio/*,.mp3,.m4a,.ogg,.wav,.flac,.aac,.opus'; add.appendChild(ain);
+  ain.accept = SOUND_ACCEPT; add.appendChild(ain);
   ain.addEventListener('change', async () => {
     const files = [...ain.files]; ain.value = ''; if (!files.length) return;
     const tracks = await readTracks(files); if (!tracks.length) return;
@@ -5187,24 +5189,110 @@ const addBusy = (() => { let el = null, tot = 0, done = 0, t = 0;
   const keep = '';
   return {
     read: (i, n) => show('Reading tracks… ' + i + ' of ' + n + keep),
+    conv: (name, at, dur, i, n) => show('Getting the sound from ' + name + '… ' + (dur > 0 ? Math.min(99, Math.round(at / dur * 100)) + '%' : Math.round(at / 60) + ' min') + (n > 1 ? '\n(track ' + i + ' of ' + n + ')' : '')),   /* v612 */
     expect: n => { tot = n; done = 0; if (!n) hide(0); },
     save: () => { if (done >= tot) tot = done + 1; show('Saving tracks… ' + (done + 1) + ' of ' + tot + keep); },
     saved: () => { done++; if (done >= tot) { tot = done = 0; show('Tracks saved.'); hide(1200); } else show('Saving tracks… ' + (done + 1) + ' of ' + tot + keep); }
   }; })();
+/* v612 (Mike): play nearly any sound file, and the sound of video files (without being a video player).
+   The phone's own player handles MP3, AAC/M4A, FLAC, OGG/Opus and WAV. Anything else (WMA, AIFF, ALAC, AC3, DTS,
+   APE, WavPack, MP2, TrueHD...) and every video goes through codecs/conv-worker.js (FFmpeg, sound only, LGPL):
+   a video's sound is pulled out into its own audio file (copied as is when the phone can play it, so it is quick and
+   loses nothing), so playback never has to read or decode the picture. Other sound is converted once to AAC (.m4a).
+   Natively the result is kept as a phone file in Documents > Ghz Tuner > Converted tracks; on the web it is saved
+   like any other added track. */
+const VID_EXT = /\.(mp4|m4v|mov|qt|mkv|mk3d|webm|avi|divx|xvid|wmv|asf|flv|f4v|3gp|3g2|ts|mts|m2ts|m2t|mpg|mpeg|mpe|m1v|m2v|vob|ogv|ogm|rm|rmvb|mxf|dv|nut|y4m)$/i;
+const AUD_EXT_RE = /\.(mp3|m4a|m4b|aac|flac|ogg|oga|opus|wav|wave|weba|mka|wma|aif|aiff|aifc|alac|ape|wv|ac3|eac3|dts|amr|awb|mp2|mpa|au|snd|tta|tak|ra|caf|thd|mlp|spx|gsm|w64|voc|dsf|dff|mpc|ofr|shn|8svx|xa)$/i;
+const isVidFile = f => { const n = (f && f.name) || '', ty = String((f && f.type) || '').toLowerCase();
+  return AUD_EXT_RE.test(n) ? false : VID_EXT.test(n) || ty.startsWith('video/') || ty === 'application/x-matroska'; };
+const SOUND_ACCEPT = 'audio/*,video/*,.mp3,.m4a,.ogg,.wav,.flac,.aac,.opus,.wma,.aif,.aiff,.alac,.ape,.wv,.ac3,.dts,.amr,.mka,.mp2,.tta,.caf,.mp4,.mov,.mkv,.webm,.avi,.wmv,.flv,.3gp,.ts,.mpg,.m4v';
+const conv = (() => {
+  let w = null, idle = 0, q = Promise.resolve(), blobW = false;
+  const base = () => new URL('codecs/', location.href).href;
+  const make = async () => {
+    if (w) return w; clearTimeout(idle);
+    if (!blobW) { try { w = new Worker(base() + 'conv-worker.js'); return w; } catch (e) { blobW = true; } }
+    // a page without its own origin (the claude.ai preview) can't start a worker from a file: start it from a copy
+    const src = await (await fetch(base() + 'conv-worker.js')).text();
+    w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); return w;
+  };
+  const kill = () => { if (w) { try { w.terminate(); } catch (e) {} w = null; } };
+  const once = (f, opt, prog, src) => new Promise(async res => {
+    let wk; try { wk = await make(); } catch (e) { return res({ err: 'the sound converter couldn\'t start (' + ((e && e.message) || e) + ')' }); }
+    wk.onmessage = e => { const m = e.data || {}; if (m.prog != null) { prog && prog(m.prog, m.dur); return; } if (m.done || m.err || m.probed) res(m); };
+    wk.onerror = e => { e.preventDefault && e.preventDefault(); kill(); res({ err: 'the sound converter stopped (' + ((e && e.message) || 'it may have run out of memory') + ')' }); };
+    wk.postMessage({ base: base(), src, size: f.size, mode: opt.mode || 'auto', probe: !!opt.probe, kbps: 192 });
+  });
+  const run = async (f, opt = {}, prog) => {
+    const nat = GF && f.__src;
+    let r = await once(f, opt, prog, nat ? { url: new URL(exUrl(f.__src), location.href).href } : { blob: f });
+    if (r.rd && nat) {   // the worker couldn't read the phone file directly: hand it the file instead
+      window.__dfmLog && window.__dfmLog('converter: direct read failed (' + r.err + '), reading through the app');
+      let b = null; try { b = await (await fetch(f.__url)).blob(); } catch (e) {}
+      if (b) r = await once(f, opt, prog, { blob: b });
+    }
+    return r;
+  };
+  return {
+    run: (f, opt, prog) => { const p = q.then(() => run(f, opt, prog)); q = p.catch(() => {}).then(() => { clearTimeout(idle); idle = setTimeout(kill, 30000); }); return p; },
+    stop: kill
+  };
+})();
+const sndBase = n => String(n || 'Track').replace(/\.[^.]+$/, '') || 'Track';
+const sndKind = info => info ? (info.codec || '?').toUpperCase().replace(/^PCM_.*/, 'PCM').replace(/^WMAV\d$/, 'WMA') : '';
+/* a sound file the app can play, from whatever was picked: { file, dur, how: ''|'copy'|'aac', info } (throws with a reason) */
+async function soundFile(f, prog) {
+  const vid = isVidFile(f);
+  if (!vid) { const d = await getDuration(f); if (d && d >= 2) return { file: f, dur: d, how: '' }; }
+  if (vid) {   // a video-type file with no picture (an audio-only .mp4 / .webm) plays as it is
+    const p = await conv.run(f, { probe: true });
+    if (!p.err && p.info && !p.info.video) { const d = await getDuration(f); if (d && d >= 2) return { file: f, dur: d, how: '' }; }
+    else if (p.err) throw new Error(p.err);
+  }
+  let r = await conv.run(f, {}, prog);
+  if (r.err) throw new Error(r.err);
+  let out = new File([r.blob], sndBase(f.name) + '.' + r.ext, { type: r.type }), d = await getDuration(out);
+  if (!(d >= 2) && r.how === 'copy') {   // the copied sound wouldn't play here after all: convert it properly
+    r = await conv.run(f, { mode: 'aac' }, prog); if (r.err) throw new Error(r.err);
+    out = new File([r.blob], sndBase(f.name) + '.m4a', { type: r.type }); d = await getDuration(out);
+  }
+  if (!(d >= 2)) throw new Error(d ? 'it is too short' : 'the converted sound wouldn\'t play either');
+  window.__dfmLog && window.__dfmLog('converted ' + f.name + ' (' + (r.info && r.info.fmt) + ', ' + sndKind(r.info) + (r.info && r.info.video ? ', video' : '') + ') -> ' + out.name + ' ' + (r.how === 'copy' ? 'copied' : 'AAC') + ', ' + Math.round(out.size / 1048576 * 10) / 10 + ' MB');
+  return { file: out, dur: d, how: r.how, info: r.info, video: !!(r.info && r.info.video) };
+}
+/* native: keep a converted sound as a phone file (Documents > Ghz Tuner > Converted tracks), read in place like the rest */
+async function convKeep(file) {
+  const FS = GF && window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Filesystem; if (!FS) return file;
+  try { const dir = BK_DIR + '/Converted tracks/', nm0 = fileSafe(file.name) || 'Track.m4a', d = nm0.lastIndexOf('.');
+    let want = nm0;   // two different files with the same name (song.wma, song.mkv) must not overwrite each other; the same one again reuses its copy
+    for (let k = 2; k < 200; k++) { let s = null; try { s = await FS.stat({ path: dir + want, directory: 'DOCUMENTS' }); } catch (e) { s = null; }
+      if (!s || s.size == null || +s.size === file.size) break; want = nm0.slice(0, d) + ' (' + k + ')' + nm0.slice(d); }
+    const got = String(await folderSave(file, want, null, 'Converted tracks')), nm = got.split(' › ').pop();
+    const u = await FS.getUri({ path: dir + nm, directory: 'DOCUMENTS' });
+    const p = decodeURIComponent(String((u && u.uri) || '').replace(/^file:\/\//, '')); if (!p) throw new Error('no path');
+    return exFile({ u: p, s: file.size, t: file.type, n: nm }, file.name);
+  } catch (e) { window.__dfmLog && window.__dfmLog('converted copy kept inside the app (' + ((e && e.message) || e) + ')'); return file; }
+}
 async function readTracks(files, msg = $('#msg')) { msg.className = 'msg'; msg.textContent = 'Reading ' + files.length + (files.length > 1 ? ' files…' : ' file…');
-  const out = [], bad = [];
+  const out = [], bad = [], why = {}; let nVid = 0, nConv = 0;
   for (const f of files) {
-    addBusy.read(out.length + bad.length + 1, files.length);
-    const dur = await getDuration(f);
-    if (!dur || dur < 2) bad.push(f.name);
-    else out.push({ name: f.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim().slice(0, 200), duration: dur, blob: f });
+    const k = out.length + bad.length + 1;
+    addBusy.read(k, files.length);
+    let s = null;
+    try { s = await soundFile(f, (at, dur) => addBusy.conv(f.name, at, dur, k, files.length)); }
+    catch (e) { why[f.name] = (e && e.message) || String(e); }
+    if (!s) { bad.push(f.name); continue; }
+    if (s.how) { s.video ? nVid++ : nConv++; addBusy.read(k, files.length); s.file = await convKeep(s.file); }
+    out.push({ name: f.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim().slice(0, 200), duration: s.dur, blob: s.file });
   }
   msg.className = bad.length ? 'msg err' : 'msg';
   /* v570 (Mike: 'couldn't read x.mp3, try an MP3'): say whether the file wouldn't open or the phone can't play it */
   const noOpen = [], noPlay = [];
   for (const n of bad) { const f = files.find(x => x.name === n); let ok = false; try { await f.slice(0, 4096).arrayBuffer(); ok = true; } catch (e) {} (ok ? noPlay : noOpen).push(n); }
-  msg.textContent = !bad.length ? '' : [noOpen.length ? `Couldn't open ${noOpen.join(', ')}. The phone wouldn't let the app read ${noOpen.length > 1 ? 'them' : 'it'}; if ${noOpen.length > 1 ? 'they are' : 'it is'} in the cloud or on a memory card, copy ${noOpen.length > 1 ? 'them' : 'it'} to the phone first.` : '',
-    noPlay.length ? `This phone couldn't play ${noPlay.join(', ')}. The file may be damaged or in an unusual format; re-saving ${noPlay.length > 1 ? 'them' : 'it'} with a converter app usually fixes it.` : ''].filter(Boolean).join(' ');
+  /* v612: what was converted, and why a file still couldn't be used */
+  const done = [nVid ? 'Took the sound from ' + nVid + (nVid > 1 ? ' videos' : ' video') : '', nConv ? (nVid ? 'converted ' : 'Converted ') + nConv + (nConv > 1 ? ' files' : ' file') + ' this phone can\'t play as they are' : ''].filter(Boolean).join(' and ');
+  msg.textContent = [done ? done + '.' : '', noOpen.length ? `Couldn't open ${noOpen.join(', ')}. The phone wouldn't let the app read ${noOpen.length > 1 ? 'them' : 'it'}; if ${noOpen.length > 1 ? 'they are' : 'it is'} in the cloud or on a memory card, copy ${noOpen.length > 1 ? 'them' : 'it'} to the phone first.` : '',
+    noPlay.length ? `Couldn't get any sound from ${noPlay.map(n => n + (why[n] ? ' (' + why[n] + ')' : '')).join(', ')}.` : ''].filter(Boolean).join(' ');
   addBusy.expect(out.length);
   return out;
 }
@@ -7412,8 +7500,11 @@ async function introAdd(t, accept, key) {
   let fs = await medPick(accept, room > 1); if (!fs.length) return;
   const over = fs.length > room; fs = fs.slice(0, room);
   introMsg = 'Saving…'; introRender();
-  let bad = 0; for (const f of fs) { try { c[key].push({ id: await medPut(f), n: fileBase(f.name), on: true }); } catch (e) { bad++; } }
-  introMsg = bad ? 'Could not save ' + bad + (bad > 1 ? ' files' : ' file') + '. The phone may be out of space.'
+  let bad = 0, noSnd = [];
+  for (const f of fs) { let g = f;
+    if (key === 'tracks') { try { g = (await soundFile(f, (at, dur) => addBusy.conv(f.name, at, dur, 1, 1))).file; } catch (e) { noSnd.push(f.name); continue; } finally { addBusy.expect(0); } }   /* v612: any sound file or video */
+    try { c[key].push({ id: await medPut(g), n: fileBase(f.name), on: true }); } catch (e) { bad++; } }
+  introMsg = noSnd.length ? 'Couldn\'t get any sound from ' + noSnd.join(', ') + '.' : bad ? 'Could not save ' + bad + (bad > 1 ? ' files' : ' file') + '. The phone may be out of space.'
     : over ? 'Only ' + INTRO_MAX[key] + ' ' + w[1] + ' can be saved, so the first ' + room + ' you picked were added.' : '';
   introSave(); introRender(); medGc();
 }
@@ -7441,7 +7532,7 @@ function introRender() {
     r.append(sw, thmMk('span', 'mtp-n', B[0]), thmMk('span', 'mtp-tag', 'Built in'), thmBtn('Play', e => medPlay(B[1], e.currentTarget))); g.appendChild(r); }
   c.tracks.forEach((x, i) => g.appendChild(itemRow(x, i, c.tracks, 'tracks', true)));
   if (!c.binc && !introOn(c.tracks).length) g.appendChild(thmMk('div', 'msx-f', 'All switched off, so the intro has no music.'));
-  g.appendChild(addBtn('tracks', 'audio/*', 'Add tracks'));
+  g.appendChild(addBtn('tracks', SOUND_ACCEPT, 'Add tracks'));
   g.appendChild(thmMk('small', 'gnote', 'The built-in track is always first and can\'t be removed, only switched off. Each start picks one of the tracks that are switched on, at random, never the same one twice in a row. The intro ends when the track ends or when you tap.'));
   box.appendChild(g);
   // logo position (v490)
