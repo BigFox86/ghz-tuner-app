@@ -133,7 +133,10 @@
 <!-- v588 (Mike): bottom face tabs touch the radio face's bottom edge (gap 0), portrait and landscape, both faces. -->
 <!-- v587 (Mike): face tabs on the bottom edge sit just under the radio face (same gap on Analog and Digital), not at the bottom of the screen; never lower than the screen bottom. -->
 <!-- v559 (Mike): face tabs (#ftabs) sit on the radio's first screen and scroll with the page instead of staying fixed over the settings. -->
-<!-- v608 (Mike): seasonal app icons (Android app) - Basic options > App Theme Options > Seasonal icons switch; on 15 holidays the launcher icon is the picked logo with holiday accents, switched just after midnight. -->
+<!-- v613 (Mike): seasonal app icons (Android app) - Basic options > App Theme Options > Seasonal icons switch; on 15 holidays the launcher icon is the picked logo with holiday accents, switched just after midnight. -->
+<!-- v612 (Mike): Android app - Back up now / Back up with tracks open the share sheet too (like stations and lineups), plus 'Send the backup again'. -->
+<!-- v608 (Mike): Android app - making a share file (Send / Broadcast / Shared) opens Android's share sheet, so it can go by messages, email, Drive, Bluetooth, Quick Share or any app; Send tab has 'Send it again' for the file just made. -->
+<!-- v608 (Mike): end credits list the app's fonts and their designers (Fonts section after Musical Direction). -->
 <!-- v607 (Mike): on Analog + Digital Classic the settings panel starts where the bottom face tabs end (12px lower), whether the tabs are shown or not, portrait and landscape. -->
 <!-- v605 (Mike): face tabs Visualizer and Sharing are the same size - each tab holds an invisible 'Visualizer' sizer so Sharing is as wide, and the word is centred (letter-spacing evened out). -->
 <!-- v604 (Mike): new defaults for a fresh install - constant static 12, intensity 15, intermittency 35, Realistic AM on, button and knob sounds 50, sunset and sunrise fade 5 min, computer sounds off with hard drive 10 / fan 15 / activity 10. Saved settings are kept. -->
@@ -2384,6 +2387,7 @@ body.win-open { overflow: hidden; }
 .cr-n { font-size: 20px; color: var(--m-head); line-height: 1.35; font-variant-caps: small-caps; }
 .cr-n2 { font-size: 17px; color: var(--m-head); line-height: 1.9; font-variant-caps: small-caps; }
 .cr-s { font-size: 13px; color: var(--m-soft); margin-top: 6px; line-height: 1.5; font-variant-caps: normal; }
+.cr-s + .cr-n { margin-top: 16px; } /* v608: font list */
 .cr-p { font-size: 14px; line-height: 1.65; color: var(--m-fg); margin: 0 auto 18px; max-width: 520px; font-variant-caps: normal; }
 .cr-p.cr-fine { font-size: 11px; color: var(--m-soft); opacity: .75; margin-top: 26px; }
 .cr-hint { position: absolute; left: 0; right: 0; bottom: 14px; font-size: 11px; letter-spacing: .1em; color: var(--m-soft); opacity: 0; animation: crHint 4.5s ease 1s 1 both; pointer-events: none; }
@@ -3094,6 +3098,7 @@ body.win-open { overflow: hidden; }
           <small class="gnote" id="bkNote"></small>
           <button class="icon-btn" id="bkNow" type="button">Back up now</button>
           <button class="icon-btn" id="bkAll" type="button">Back up with tracks</button>
+          <button class="icon-btn" id="bkSend" type="button" hidden>Send the backup again</button>   <!-- v612 (Mike) -->
           <small class="gnote">"Back up with tracks" also packs every track's audio, so it can be a very big file.</small>
           <button class="icon-btn" id="bkRes" type="button">Restore from a backup</button>
           <button class="icon-btn" id="bkPick" type="button" hidden>Pick your music files</button>
@@ -3207,7 +3212,7 @@ body.win-open { overflow: hidden; }
         </select></div>
         <small class="gnote">The icon on the home screen and in the app list. It changes once you leave the app. Some phones take the old icon off the home screen when it changes: add it again from the app list.</small>
       </div>
-      <div class="group" id="holGrp" hidden>   <!-- v608 (Mike) -->
+      <div class="group" id="holGrp" hidden>   <!-- v613 (Mike) -->
         <div class="switch-row">
           <label for="holOn">Seasonal icons</label>
           <input type="checkbox" role="switch" id="holOn" class="switch">
@@ -6053,6 +6058,12 @@ async function sharePack(kind, item, prog, sync) {
   return zipBuild([{ name: 'ghz-share.json', blob: head }, ...entries], prog);
 }
 const dlCap = () => dlCap.p || (dlCap.p = (async () => { try { return window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) { return null; } })());
+/* v608 (Mike): Android app - hand a saved file in Documents/Ghz Tuner to the share sheet (any app on the phone) */
+async function shareSheet(path, name) {
+  if (!GF || !GF.share) return false;
+  try { await GF.share({ path, title: 'Send with' }); return true; }
+  catch (e) { diag('Share sheet failed: ' + ((e && e.message) || e)); return false; }
+}
 async function shareSave(blob, filename, sub) {
   if (NATIVE) return 'folder:' + await folderSave(blob, filename, null, sub);   /* v570: native app - Documents/Ghz Tuner */
   const dl = await dlCap();
@@ -6118,7 +6129,10 @@ async function bkBuild(withTracks, prog) {
 }
 const bkStamp = () => new Date().toISOString().slice(0, 10);
 async function bkSave(blob, name, prog) {
-  if (NATIVE) return 'Saved to Documents › Ghz Tuner › ' + await folderSave(blob, name, prog, 'Backups') + '.';
+  if (NATIVE) { const at = await folderSave(blob, name, prog, 'Backups');
+    /* v612 (Mike): backups go out through the share sheet too, like stations and lineups */
+    bkSave.last = { path: at.split(' › ').join('/'), name }; const b = document.getElementById('bkSend'); if (b) b.hidden = false;
+    return 'Saved to Documents › Ghz Tuner › ' + at + '.' + (await shareSheet(bkSave.last.path, name) ? ' Pick an app to send it with.' : ' You can send it from the Files app.'); }
   const r = await shareSave(blob, name); return r === 'declined' ? 'Not saved.' : r === 'shared' ? 'Sent to the share sheet.' : 'Saved ' + name + ' to your Downloads.';
 }
 const bkAt = () => { try { return +localStorage.getItem('dfm-bk-at') || 0; } catch (e) { return 0; } };
@@ -6203,9 +6217,11 @@ async function bkRelink(need, files, say) {
       say('Saving ' + (b.size / 1048576).toFixed(0) + ' MB…');
       const r = await bkSave(b, 'Ghz Tuner backup with tracks ' + bkStamp() + '.zip', f => say('Saving… ' + Math.round(f * 100) + '%'));
       if (!/^Not/.test(r)) { localStorage.setItem('dfm-bk-at', String(Date.now())); bkRow(); } say(r); }));
+    const snd = $('#bkSend'); if (snd) snd.addEventListener('click', () => job(snd, async () => { const L = bkSave.last; if (!L) return;   /* v612 (Mike) */
+      say(await shareSheet(L.path, L.name) ? 'Pick an app to send it with.' : 'Couldn\'t open the share sheet. The backup is in Documents › Ghz Tuner › ' + L.path.split('/').join(' › ') + '.', false); }));
     res.addEventListener('click', () => job(res, async () => {
       if (armed) { const { M, z } = armed; armed = null; res.textContent = 'Restore from a backup';
-        need = await bkRestore(M, z, say); res.hidden = true; now.hidden = all.hidden = true; go.hidden = false;
+        need = await bkRestore(M, z, say); res.hidden = true; now.hidden = all.hidden = true; if (snd) snd.hidden = true; go.hidden = false;
         if (!need.size) { say('Restored. Restarting the app…'); setTimeout(() => location.reload(), 1200); return; }
         pick.hidden = false;
         say('Restored. ' + need.size + (need.size === 1 ? ' track needs its' : ' tracks need their') + ' music file. Tap "Pick your music files" and choose them (you can pick many at once): they are matched by file name. Then restart the app.');
@@ -6422,7 +6438,12 @@ function openShare(startTab, fromFace) {
       prog(1); say('Saving ' + mb(blob.size) + '…');
       const name = fileSafe(x.name) + (isSt ? (sync ? ' (Ghz Tuner broadcast)' : ' (Ghz Tuner station)') : ' (Ghz Tuner lineup)') + '.zip';
       const r = await shareSave(blob, name, 'Sync & Share/' + (isSt ? (sync ? 'Broadcasts' : 'Stations') : 'Lineups'));   /* v573 (Mike) */
-      if (String(r).startsWith('folder:')) return 'Saved to Documents › Ghz Tuner › ' + r.slice(7) + '. Send it with Quick Share from the Files app; the other phone opens it under Receive.';
+      if (String(r).startsWith('folder:')) {   /* v608 (Mike): open Android's share sheet - messages, email, Drive, Bluetooth, Quick Share... */
+        const at = r.slice(7), path = at.split(' › ').join('/');
+        openShare.last = { x, path, name };
+        if (await shareSheet(path, name)) return 'Saved to Documents › Ghz Tuner › ' + at + '. Pick an app to send it with; the other phone opens it under Receive.';
+        return 'Saved to Documents › Ghz Tuner › ' + at + '. Send it from the Files app with any app (Quick Share, messages, email, Drive); the other phone opens it under Receive.';
+      }
       return r === 'declined' ? 'Not saved.' : r === 'shared' ? 'Sent to the share sheet.' : 'Saved ' + name + '. Send it with Quick Share from your Files or Downloads; the other phone opens it under Receive.';
     } catch (e) { diag('Share failed: ' + ((e && e.message) || e)); throw e; }
     finally { busy(false); prog(null); }
@@ -6445,6 +6466,9 @@ function openShare(startTab, fromFace) {
         <dl class="shw-dl"><dt>Tracks</dt><dd>${tracks.length}</dd>${isSt ? `<dt>Lineups</dt><dd>${lus || 1}</dd><dt>Band</dt><dd>${bandOf(x).toUpperCase()}</dd>` : ''}<dt>Size</dt><dd class="shw-sz">…</dd></dl>
         <p>${isSt ? 'The other phone gets its own copy of this station and its lineups. It goes on the ' + bandOf(x).toUpperCase() + ' band at a free spot, away from their other stations, and plays on its own. To have both phones play the same thing at the same time, use Broadcast.'
           : 'The lineup arrives in the other phone\'s Lineups, ready to put on any station.'}</p>`;
+      const lst = openShare.last && openShare.last.x === x ? openShare.last : null;   /* v608: send the file just made again, without packing it again */
+      if (lst) { sd.insertAdjacentHTML('beforeend', '<p><button type="button" class="crw-b shw-again">Send it again</button></p>');
+        sd.querySelector('.shw-again').addEventListener('click', async () => { if (openShare.busy) return; say(await shareSheet(lst.path, lst.name) ? 'Pick an app to send it with.' : 'Couldn\'t open the share sheet. The file is in Documents › Ghz Tuner › ' + lst.path.split('/').join(' › ') + '.', false); }); }
       const sz = sd.querySelector('.shw-sz'); sizeOf(tracks).then(n => { sz.textContent = mb(n); }).catch(() => { sz.textContent = '?'; });
       setGo('Make share file', async () => { try { const m = await makeFile(x, isSt, false); sendTab(); say(m); } catch (e) { say('Couldn\'t make the share file: ' + ((e && e.message) || e), true); } });
     }
@@ -7133,7 +7157,7 @@ function appIconSync() {
   let nat = false; try { nat = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.Plugins && Capacitor.Plugins.Radio); } catch (e) {}
   if (!nat) return; g.hidden = false; sel.value = store.get('appIcon', 'iii');
   sel.addEventListener('change', () => { store.set('appIcon', sel.value); appIconSync(); });
-  /* v608 (Mike): seasonal icons on/off (off by default) */
+  /* v613 (Mike): seasonal icons on/off (off by default) */
   const hg = document.getElementById('holGrp'), ho = document.getElementById('holOn');
   if (hg && ho) { hg.hidden = false; ho.checked = !!store.get('holIcons', false);
     ho.addEventListener('change', () => { store.set('holIcons', ho.checked); appIconSync(); }); } })();
@@ -7546,6 +7570,11 @@ const CR_L = [
   ['r', 'Department of Moving Them Back'], ['n', 'Also Fox'], ['gap'],
   ['r', 'Original Music'], ['n', 'Suno'], ['q', '\u201CNeighborhood Stroll\u201D'], ['q', '\u201CProsperity in Neon\u201D'], ['q', '\u201COrange Grove\u201D'], ['gap'],
   ['r', 'Musical Direction'], ['n', 'A Guy Who Kept Typing Different Adjectives'], ['s', '(Fox)'], ['gap'],
+  /* v608 (Mike): the app's fonts */
+  ['r', 'Fonts'], ['n', 'Pricedown'], ['s', 'Ray Larabie \u00B7 Typodermic Fonts'], ['n', 'Rage Italic'], ['s', 'Ron Zwingelberg'],
+  ['n', 'Michroma'], ['s', 'Vernon Adams'], ['n', 'Pirata One'], ['s', 'Rodrigo Fuenzalida & Nicol\u00E1s Massi'],
+  ['n', 'Big Shoulders Display'], ['s', 'Patric King'], ['n', 'Saira'], ['s', 'Omnibus-Type'], ['n', 'Archivo'], ['s', 'Omnibus-Type'],
+  ['n', 'Generic Mobile System'], ['s', 'Jayvee Enaguas'], ['n', 'Passion One'], ['s', 'Fontstage'], ['n', 'Yellowtail'], ['s', 'Astigmatic'], ['gap'],
   ['r', 'Quality Assurance'], ['n', 'Fox'], ['gap'],
   ['r', 'Discovery of Problems Immediately After Declaring Them Fixed'], ['n', 'Also Fox'], ['gap'],
   ['r', 'Financial Backing'], ['n', 'Fox’s Wallet'], ['gap'],
