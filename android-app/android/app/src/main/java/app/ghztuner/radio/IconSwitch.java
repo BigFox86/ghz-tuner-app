@@ -9,6 +9,10 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.time.temporal.TemporalAdjusters;
 import java.util.Calendar;
 
 /**
@@ -19,6 +23,8 @@ import java.util.Calendar;
  * v608 (Mike): seasonal icons - when turned on (Basic options > App Theme Options), on a holiday the same logo is shown
  * with that holiday's accents (aliases .Icon_<theme>_<holiday>, made by scripts/holiday_icons.py). A daily alarm just
  * after midnight puts the holiday icon on and takes it off again even when the app isn't opened that day.
+ * v621 (Mike): each holiday's days can reach up to 30 days before / after it (Holiday days), and "Show it today" shows
+ * any holiday's icon until midnight.
  */
 final class IconSwitch {
 
@@ -32,33 +38,57 @@ final class IconSwitch {
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("ghz_icon", Context.MODE_PRIVATE); }
 
-    static void want(Context c, String theme, boolean holidays) {
+    static void want(Context c, String theme, boolean holidays, String ranges, String tryId, String tryDay) {
         if (theme == null) return;
-        prefs(c).edit().putString("want", theme).putBoolean("holidays", holidays).apply();
+        prefs(c).edit().putString("want", theme).putBoolean("holidays", holidays).putString("ranges", ranges == null ? "" : ranges)
+            .putString("tryId", tryId == null ? "" : tryId).putString("tryDay", tryDay == null ? "" : tryDay).apply();
     }
 
-    /** The holiday shown on this day (US dates), or null. */
-    static String holiday(Calendar d) {
-        int m = d.get(Calendar.MONTH) + 1, day = d.get(Calendar.DAY_OF_MONTH), y = d.get(Calendar.YEAR);
-        int dow = d.get(Calendar.DAY_OF_WEEK), nth = (day - 1) / 7 + 1;
-        boolean lastWeek = day + 7 > d.getActualMaximum(Calendar.DAY_OF_MONTH);
-        if ((m == 12 && day == 31) || (m == 1 && day == 1)) return "newyear";
-        if (m == 2 && day == 14) return "valentine";
-        if (m == 3 && day == 17) return "stpatrick";
-        int[] e = easter(y);
-        if (m == e[0] && day == e[1]) return "easter";
-        if (m == 5 && day == 4) return "starwars";
-        if (m == 5 && day == 5) return "cinco";
-        if (m == 5 && dow == Calendar.SUNDAY && nth == 2) return "mother";
-        if (m == 5 && dow == Calendar.MONDAY && lastWeek) return "memorial";
-        if (m == 6 && day == 14) return "flag";
-        if (m == 6 && dow == Calendar.SUNDAY && nth == 3) return "father";
-        if (m == 7 && day == 4) return "july4";
-        if (m == 10 && day == 31) return "halloween";
-        if (m == 11 && day == 11) return "veterans";
-        if (m == 11 && dow == Calendar.THURSDAY && nth == 4) return "thanksgiving";
-        if (m == 12 && (day == 24 || day == 25)) return "christmas";
-        return null;
+    /** The holiday's date in year y (US dates). */
+    static LocalDate dateOf(String h, int y) {
+        switch (h) {
+            case "newyear": return LocalDate.of(y, 1, 1);
+            case "valentine": return LocalDate.of(y, 2, 14);
+            case "stpatrick": return LocalDate.of(y, 3, 17);
+            case "easter": { int[] e = easter(y); return LocalDate.of(y, e[0], e[1]); }
+            case "starwars": return LocalDate.of(y, 5, 4);
+            case "cinco": return LocalDate.of(y, 5, 5);
+            case "mother": return LocalDate.of(y, 5, 1).with(TemporalAdjusters.dayOfWeekInMonth(2, DayOfWeek.SUNDAY));
+            case "memorial": return LocalDate.of(y, 5, 1).with(TemporalAdjusters.lastInMonth(DayOfWeek.MONDAY));
+            case "flag": return LocalDate.of(y, 6, 14);
+            case "father": return LocalDate.of(y, 6, 1).with(TemporalAdjusters.dayOfWeekInMonth(3, DayOfWeek.SUNDAY));
+            case "july4": return LocalDate.of(y, 7, 4);
+            case "halloween": return LocalDate.of(y, 10, 31);
+            case "veterans": return LocalDate.of(y, 11, 11);
+            case "thanksgiving": return LocalDate.of(y, 11, 1).with(TemporalAdjusters.dayOfWeekInMonth(4, DayOfWeek.THURSDAY));
+            default: return LocalDate.of(y, 12, 25);   // christmas
+        }
+    }
+
+    /** v621 (Mike): "id:before:after,..." from Holiday days (each 0-30 days; missing = the day itself). */
+    static int[] range(String ranges, String h) {
+        if (ranges != null) for (String part : ranges.split(",")) {
+            String[] f = part.split(":");
+            if (f.length == 3 && f[0].equals(h)) try {
+                return new int[] { Math.max(0, Math.min(30, Integer.parseInt(f[1]))), Math.max(0, Math.min(30, Integer.parseInt(f[2]))) };
+            } catch (NumberFormatException e) { break; }
+        }
+        return new int[] { 0, 0 };
+    }
+
+    /** The holiday whose days include today, or null. Where two overlap, the one whose own day is nearest wins. */
+    static String holiday(LocalDate t, String ranges) {
+        String best = null; long bestDist = Long.MAX_VALUE;
+        for (String h : HOLIDAYS) {
+            int[] r = range(ranges, h);
+            for (int y = t.getYear() - 1; y <= t.getYear() + 1; y++) {
+                LocalDate d = dateOf(h, y);
+                if (t.isBefore(d.minusDays(r[0])) || t.isAfter(d.plusDays(r[1]))) continue;
+                long dist = Math.abs(ChronoUnit.DAYS.between(t, d));
+                if (dist < bestDist) { best = h; bestDist = dist; }
+            }
+        }
+        return best;
     }
 
     /** Easter Sunday (Gregorian), as { month, day }. */
@@ -77,7 +107,11 @@ final class IconSwitch {
         int w = 0;
         for (int i = 0; i < THEMES.length; i++) if (THEMES[i].equals(want)) w = i;
         boolean hol = p.getBoolean("holidays", false);
-        String h = hol ? holiday(Calendar.getInstance()) : null;
+        LocalDate today = LocalDate.now();
+        String tryId = p.getString("tryId", ""), h;
+        boolean trying = !tryId.isEmpty() && today.toString().equals(p.getString("tryDay", ""));   // v621: "Show it today"
+        if (trying) h = tryId;
+        else h = hol ? holiday(today, p.getString("ranges", "")) : null;
         String target = h == null ? ALIAS[w] : ".Icon_" + THEMES[w] + "_" + h;
         PackageManager pm = c.getPackageManager();
         String pkg = c.getPackageName();
@@ -89,7 +123,7 @@ final class IconSwitch {
                 if (!a.equals(target)) set(pm, pkg, a, false);
             }
         } catch (Exception e) { /* keep the current icon */ }
-        schedule(c, hol);
+        schedule(c, hol || trying);
     }
 
     /** Changes an alias only when it isn't in that state already (.IconIII is the one on by default). */
@@ -119,7 +153,7 @@ final class IconSwitch {
     public static class Daily extends BroadcastReceiver {
         @Override
         public void onReceive(Context c, Intent i) {
-            if (visible) { schedule(c, prefs(c).getBoolean("holidays", false)); return; }   // switched when the app is left
+            if (visible) { schedule(c, true); return; }   // switched when the app is left
             apply(c.getApplicationContext());
         }
     }
