@@ -101,6 +101,7 @@ public class RadioPlugin extends Plugin {
         String t = IconSwitch.target(getContext());
         o.put("target", t == null ? "" : t);
         o.put("current", IconSwitch.current(getContext()));
+        o.put("info", IconSwitch.info(getContext()));
         call.resolve(o);
     }
 

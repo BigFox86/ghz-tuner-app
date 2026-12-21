@@ -7538,7 +7538,8 @@ function holState() {
     : today ? 'Today counts as ' + today[1] + '.' : 'No holiday today with these days.';
   st.textContent = line;
   if (R && R.iconState) R.iconState().then(o => { if (!o) return;
-    st.textContent = line + ' Icon now: ' + (holName(o.current) || 'unknown') + '.' + (o.target && o.target !== o.current ? ' After you leave the app: ' + holName(o.target) + '.' : ''); }).catch(() => {});
+    st.textContent = line + ' Icon now: ' + (holName(o.current) || 'unknown') + '.' + (o.target && o.target !== o.current ? ' After you leave the app: ' + holName(o.target) + '.' : '')
+      + (o.info ? ' [' + o.info + ']' : ''); }).catch(() => {});
 }
 document.getElementById('holOn2').addEventListener('change', e => { store.set('holIcons', e.target.checked);
   const m = document.getElementById('holOn'); if (m) m.checked = e.target.checked; appIconSync(); setTimeout(holState, 150); });

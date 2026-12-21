@@ -116,6 +116,14 @@ final class IconSwitch {
         return h == null ? ALIAS[w] : ".Icon_" + THEMES[w] + "_" + h;
     }
 
+    /** v622: what the page last sent and what the last switch did, for the Holiday days page. */
+    static String info(Context c) {
+        SharedPreferences p = prefs(c);
+        return "logo " + p.getString("want", "?") + ", seasonal " + (p.getBoolean("holidays", false) ? "on" : "off")
+            + ", christmas days " + java.util.Arrays.toString(range(p.getString("ranges", ""), "christmas"))
+            + ", last switch " + p.getString("last", "never");
+    }
+
     /** v622: the alias that is on right now. */
     static String current(Context c) {
         PackageManager pm = c.getPackageManager();
@@ -140,6 +148,7 @@ final class IconSwitch {
         boolean trying = !p.getString("tryId", "").isEmpty() && LocalDate.now().toString().equals(p.getString("tryDay", ""));
         PackageManager pm = c.getPackageManager();
         String pkg = c.getPackageName();
+        lastErr = "";
         try {
             set(pm, pkg, target, true);
             for (String a : ALIAS) if (!a.equals(target)) set(pm, pkg, a, false);
@@ -147,17 +156,21 @@ final class IconSwitch {
                 String a = ".Icon_" + t + "_" + x;
                 if (!a.equals(target)) set(pm, pkg, a, false);
             }
-        } catch (Exception e) { /* keep the current icon */ }
+        } catch (Exception e) { lastErr = e.toString(); }
+        // v622: what happened, for the Holiday days page
+        p.edit().putString("last", new java.text.SimpleDateFormat("MMM d h:mm a", java.util.Locale.US).format(new java.util.Date())
+            + " -> " + target + (lastErr.isEmpty() ? "" : " (error " + lastErr + ")")).apply();
         schedule(c, hol || trying);
     }
 
     /** Changes an alias only when it isn't in that state already (.IconIII is the one on by default). */
+    static String lastErr = "";
     private static void set(PackageManager pm, String pkg, String alias, boolean on) {
         try {   // v622: one alias failing must not stop the others
             ComponentName cn = new ComponentName(pkg, pkg + alias);
             if (on(pm, pkg, alias) == on) return;
             pm.setComponentEnabledSetting(cn, on ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
-        } catch (Exception e) { /* skip this one */ }
+        } catch (Exception e) { if (lastErr.isEmpty()) lastErr = alias + ": " + e; }
     }
 
     /** With seasonal icons on, wakes up once just after the next midnight to change the icon for the new day. */
