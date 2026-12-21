@@ -94,6 +94,17 @@ public class RadioPlugin extends Plugin {
         call.resolve();
     }
 
+    /** v622: which icon is on now and which one shows once the app is left (Holiday days shows it). */
+    @PluginMethod
+    public void iconState(PluginCall call) {
+        JSObject o = new JSObject();
+        String t = IconSwitch.target(getContext());
+        o.put("target", t == null ? "" : t);
+        o.put("current", IconSwitch.current(getContext()));
+        o.put("info", IconSwitch.info(getContext()));
+        call.resolve(o);
+    }
+
     /** v595: the page asks for motion readings while it is in the background with movement static on. */
     @PluginMethod
     public void motion(PluginCall call) {
