@@ -4,6 +4,7 @@ import android.content.Context;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
 import android.webkit.MimeTypeMap;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
@@ -36,6 +37,15 @@ public class GhzWebViewClient extends BridgeWebViewClient {
         Uri url = request.getUrl();
         if ("/_ghz/f".equals(url.getPath())) return serve(request);
         return super.shouldInterceptRequest(view, request);
+    }
+
+    /** v609: the page's process died (Android ran out of memory, or it crashed) - keep a crash report for the next start. */
+    @Override
+    public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+        boolean crashed = detail != null && detail.didCrash();
+        CrashPlugin.write("webview", crashed ? "The app's page crashed" : "Android closed the app's page to free memory",
+                "", "web view page process" + (detail != null ? " (priority " + detail.rendererPriorityAtExit() + ")" : ""));
+        return super.onRenderProcessGone(view, detail);
     }
 
     static ParcelFileDescriptor open(Context ctx, String src) throws IOException {

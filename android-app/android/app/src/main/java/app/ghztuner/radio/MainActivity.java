@@ -24,6 +24,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(GhzFilesPlugin.class);
         registerPlugin(OrientationPlugin.class);
         registerPlugin(RadioPlugin.class);
+        registerPlugin(CrashPlugin.class);
+        CrashPlugin.install(this);   // v609: native crashes kept for Basic options > Crash reports
         // v582 (Mike): a widget started the app - it starts behind the home screen and skips its intros.
         // v604: only for a fresh tap - not when Android rebuilds the app from Recents (that intent is the old one).
         Intent first = getIntent();
@@ -80,8 +82,15 @@ public class MainActivity extends BridgeActivity {
 
     /** v596: the icon follows the menu theme; switched once the app is off screen. */
     @Override
+    public void onStart() {
+        super.onStart();
+        IconSwitch.visible = true;
+    }
+
+    @Override
     public void onStop() {
         super.onStop();
+        IconSwitch.visible = false;
         IconSwitch.apply(getApplicationContext());
     }
 
