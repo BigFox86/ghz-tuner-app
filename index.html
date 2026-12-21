@@ -133,6 +133,7 @@
 <!-- v588 (Mike): bottom face tabs touch the radio face's bottom edge (gap 0), portrait and landscape, both faces. -->
 <!-- v587 (Mike): face tabs on the bottom edge sit just under the radio face (same gap on Analog and Digital), not at the bottom of the screen; never lower than the screen bottom. -->
 <!-- v559 (Mike): face tabs (#ftabs) sit on the radio's first screen and scroll with the page instead of staying fixed over the settings. -->
+<!-- v608 (Mike): end credits list the app's fonts and their designers (Fonts section after Musical Direction). -->
 <!-- v607 (Mike): on Analog + Digital Classic the settings panel starts where the bottom face tabs end (12px lower), whether the tabs are shown or not, portrait and landscape. -->
 <!-- v605 (Mike): face tabs Visualizer and Sharing are the same size - each tab holds an invisible 'Visualizer' sizer so Sharing is as wide, and the word is centred (letter-spacing evened out). -->
 <!-- v604 (Mike): new defaults for a fresh install - constant static 12, intensity 15, intermittency 35, Realistic AM on, button and knob sounds 50, sunset and sunrise fade 5 min, computer sounds off with hard drive 10 / fan 15 / activity 10. Saved settings are kept. -->
@@ -2383,6 +2384,7 @@ body.win-open { overflow: hidden; }
 .cr-n { font-size: 20px; color: var(--m-head); line-height: 1.35; font-variant-caps: small-caps; }
 .cr-n2 { font-size: 17px; color: var(--m-head); line-height: 1.9; font-variant-caps: small-caps; }
 .cr-s { font-size: 13px; color: var(--m-soft); margin-top: 6px; line-height: 1.5; font-variant-caps: normal; }
+.cr-s + .cr-n { margin-top: 16px; } /* v608: font list */
 .cr-p { font-size: 14px; line-height: 1.65; color: var(--m-fg); margin: 0 auto 18px; max-width: 520px; font-variant-caps: normal; }
 .cr-p.cr-fine { font-size: 11px; color: var(--m-soft); opacity: .75; margin-top: 26px; }
 .cr-hint { position: absolute; left: 0; right: 0; bottom: 14px; font-size: 11px; letter-spacing: .1em; color: var(--m-soft); opacity: 0; animation: crHint 4.5s ease 1s 1 both; pointer-events: none; }
@@ -7534,6 +7536,11 @@ const CR_L = [
   ['r', 'Department of Moving Them Back'], ['n', 'Also Fox'], ['gap'],
   ['r', 'Original Music'], ['n', 'Suno'], ['q', '\u201CNeighborhood Stroll\u201D'], ['q', '\u201CProsperity in Neon\u201D'], ['q', '\u201COrange Grove\u201D'], ['gap'],
   ['r', 'Musical Direction'], ['n', 'A Guy Who Kept Typing Different Adjectives'], ['s', '(Fox)'], ['gap'],
+  /* v608 (Mike): the app's fonts */
+  ['r', 'Fonts'], ['n', 'Pricedown'], ['s', 'Ray Larabie \u00B7 Typodermic Fonts'], ['n', 'Rage Italic'], ['s', 'Ron Zwingelberg'],
+  ['n', 'Michroma'], ['s', 'Vernon Adams'], ['n', 'Pirata One'], ['s', 'Rodrigo Fuenzalida & Nicol\u00E1s Massi'],
+  ['n', 'Big Shoulders Display'], ['s', 'Patric King'], ['n', 'Saira'], ['s', 'Omnibus-Type'], ['n', 'Archivo'], ['s', 'Omnibus-Type'],
+  ['n', 'Generic Mobile System'], ['s', 'Jayvee Enaguas'], ['n', 'Passion One'], ['s', 'Fontstage'], ['n', 'Yellowtail'], ['s', 'Astigmatic'], ['gap'],
   ['r', 'Quality Assurance'], ['n', 'Fox'], ['gap'],
   ['r', 'Discovery of Problems Immediately After Declaring Them Fixed'], ['n', 'Also Fox'], ['gap'],
   ['r', 'Financial Backing'], ['n', 'Fox’s Wallet'], ['gap'],
