@@ -2655,6 +2655,14 @@ body.win-open { overflow: hidden; }
 :root:is([data-xp], [data-fxp]) .ft-grp { border: 1px solid #d0d0bf; border-radius: 4px; box-shadow: none; }
 :root:is([data-xp], [data-fxp]) .ft-lg { color: #0046d5; }
 :root:is([data-xp], [data-fxp]) .ft-sel { border: 1px solid #7f9db9; border-radius: 2px; box-shadow: none; }
+/* v606 (Mike): landscape Analog face as tall as the Digital one (286px). FM/AM and SEEK/SCAN stay put at the top;
+   the logo, corner buttons and face tabs ride the bottom edge (all anchored to it); knobs, dial, presets and
+   star plate move down together so they sit centred between the face's top and bottom. */
+@media (min-width: 601px) {
+  :root[data-face="classic"] .plate { box-sizing: border-box; min-height: 286px; align-content: start; --cl-dy: 16px; }
+  :root[data-face="classic"] .plate > .kw, :root[data-face="classic"] .plate > .center, :root[data-face="classic"] .plate > .prow { position: relative; top: var(--cl-dy); }
+  :root[data-face="classic"] .cstars { bottom: calc(7px + 42px - var(--cl-dy)); }
+}
 </style>
 
 <div class="app">
