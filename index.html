@@ -133,6 +133,7 @@
 <!-- v588 (Mike): bottom face tabs touch the radio face's bottom edge (gap 0), portrait and landscape, both faces. -->
 <!-- v587 (Mike): face tabs on the bottom edge sit just under the radio face (same gap on Analog and Digital), not at the bottom of the screen; never lower than the screen bottom. -->
 <!-- v559 (Mike): face tabs (#ftabs) sit on the radio's first screen and scroll with the page instead of staying fixed over the settings. -->
+<!-- v612 (Mike): Android app - Back up now / Back up with tracks open the share sheet too (like stations and lineups), plus 'Send the backup again'. -->
 <!-- v608 (Mike): Android app - making a share file (Send / Broadcast / Shared) opens Android's share sheet, so it can go by messages, email, Drive, Bluetooth, Quick Share or any app; Send tab has 'Send it again' for the file just made. -->
 <!-- v607 (Mike): on Analog + Digital Classic the settings panel starts where the bottom face tabs end (12px lower), whether the tabs are shown or not, portrait and landscape. -->
 <!-- v605 (Mike): face tabs Visualizer and Sharing are the same size - each tab holds an invisible 'Visualizer' sizer so Sharing is as wide, and the word is centred (letter-spacing evened out). -->
@@ -3094,6 +3095,7 @@ body.win-open { overflow: hidden; }
           <small class="gnote" id="bkNote"></small>
           <button class="icon-btn" id="bkNow" type="button">Back up now</button>
           <button class="icon-btn" id="bkAll" type="button">Back up with tracks</button>
+          <button class="icon-btn" id="bkSend" type="button" hidden>Send the backup again</button>   <!-- v612 (Mike) -->
           <small class="gnote">"Back up with tracks" also packs every track's audio, so it can be a very big file.</small>
           <button class="icon-btn" id="bkRes" type="button">Restore from a backup</button>
           <button class="icon-btn" id="bkPick" type="button" hidden>Pick your music files</button>
@@ -6117,7 +6119,10 @@ async function bkBuild(withTracks, prog) {
 }
 const bkStamp = () => new Date().toISOString().slice(0, 10);
 async function bkSave(blob, name, prog) {
-  if (NATIVE) return 'Saved to Documents › Ghz Tuner › ' + await folderSave(blob, name, prog, 'Backups') + '.';
+  if (NATIVE) { const at = await folderSave(blob, name, prog, 'Backups');
+    /* v612 (Mike): backups go out through the share sheet too, like stations and lineups */
+    bkSave.last = { path: at.split(' › ').join('/'), name }; const b = document.getElementById('bkSend'); if (b) b.hidden = false;
+    return 'Saved to Documents › Ghz Tuner › ' + at + '.' + (await shareSheet(bkSave.last.path, name) ? ' Pick an app to send it with.' : ' You can send it from the Files app.'); }
   const r = await shareSave(blob, name); return r === 'declined' ? 'Not saved.' : r === 'shared' ? 'Sent to the share sheet.' : 'Saved ' + name + ' to your Downloads.';
 }
 const bkAt = () => { try { return +localStorage.getItem('dfm-bk-at') || 0; } catch (e) { return 0; } };
@@ -6202,9 +6207,11 @@ async function bkRelink(need, files, say) {
       say('Saving ' + (b.size / 1048576).toFixed(0) + ' MB…');
       const r = await bkSave(b, 'Ghz Tuner backup with tracks ' + bkStamp() + '.zip', f => say('Saving… ' + Math.round(f * 100) + '%'));
       if (!/^Not/.test(r)) { localStorage.setItem('dfm-bk-at', String(Date.now())); bkRow(); } say(r); }));
+    const snd = $('#bkSend'); if (snd) snd.addEventListener('click', () => job(snd, async () => { const L = bkSave.last; if (!L) return;   /* v612 (Mike) */
+      say(await shareSheet(L.path, L.name) ? 'Pick an app to send it with.' : 'Couldn\'t open the share sheet. The backup is in Documents › Ghz Tuner › ' + L.path.split('/').join(' › ') + '.', false); }));
     res.addEventListener('click', () => job(res, async () => {
       if (armed) { const { M, z } = armed; armed = null; res.textContent = 'Restore from a backup';
-        need = await bkRestore(M, z, say); res.hidden = true; now.hidden = all.hidden = true; go.hidden = false;
+        need = await bkRestore(M, z, say); res.hidden = true; now.hidden = all.hidden = true; if (snd) snd.hidden = true; go.hidden = false;
         if (!need.size) { say('Restored. Restarting the app…'); setTimeout(() => location.reload(), 1200); return; }
         pick.hidden = false;
         say('Restored. ' + need.size + (need.size === 1 ? ' track needs its' : ' tracks need their') + ' music file. Tap "Pick your music files" and choose them (you can pick many at once): they are matched by file name. Then restart the app.');
