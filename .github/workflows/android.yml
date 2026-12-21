@@ -37,6 +37,8 @@ jobs:
 
       - name: Copy the web app into the Android project
         working-directory: android-app
+        env:
+          APP_BUILD: ${{ github.run_number }}
         run: |
           npm ci
           npm run sync
