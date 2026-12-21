@@ -53,6 +53,7 @@ public class RadioService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        CrashPlugin.install(this);   // v609
         instance = this;
         channel(this);
         session = new MediaSession(this, "GhzTuner");
