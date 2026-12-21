@@ -1,19 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}/* v621 (Mike): Holiday days - list + two-dot slider */
-#holList { display: grid; gap: 8px; margin: 10px 0; }
-.hol-it { border-radius: 9px; }
-.hol-it .lt-btn { width: 100%; }
-.hol-ed { padding: 8px 6px 4px; }
-.hol-dual { position: relative; height: 30px; margin: 6px 4px; }
-.hol-dual .hol-tr { position: absolute; left: 10px; right: 10px; top: 12px; height: 6px; border-radius: 3px; background: var(--m-sloff); }
-.hol-dual .hol-on { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--m-slon); }
-.hol-dual .hol-mid { position: absolute; top: -5px; width: 2px; height: 16px; margin-left: -1px; background: var(--m-thon); opacity: .7; }
-.win .hol-dual input[type="range"] { position: absolute; left: 0; top: 2px; width: 100%; margin: 0; pointer-events: none; }
-.win .hol-dual input[type="range"]::-webkit-slider-runnable-track { background: transparent; }
-.win .hol-dual input[type="range"]::-webkit-slider-thumb { pointer-events: auto; position: relative; z-index: 2; }
-.win .hol-dual input[type="range"]::-moz-range-thumb { pointer-events: auto; }
-.hol-sum { text-align: center; font-weight: 600; margin: 2px 0 8px; }
-.hol-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
 <!-- v519 (Mike): startup sky - each lineup a cluster of its track stars round its beacon (dfm-boot lx), counts tally up as things appear. -->
 <!-- v518 (Mike): startup sequence = night sky only: stations + lineups are bright beacons (stations accent with a cross flare, lineups second colour with a halo, bigger = more tracks), every track a star twinkling more the longer it is (dfm-boot d = lengths); towers, rings and horizon gone. -->
 <!-- v517 (Mike): startup sequence 10.6 s with opening credits (Claude / ChatGPT / Suno). -->
@@ -148,6 +133,7 @@
 <!-- v588 (Mike): bottom face tabs touch the radio face's bottom edge (gap 0), portrait and landscape, both faces. -->
 <!-- v587 (Mike): face tabs on the bottom edge sit just under the radio face (same gap on Analog and Digital), not at the bottom of the screen; never lower than the screen bottom. -->
 <!-- v559 (Mike): face tabs (#ftabs) sit on the radio's first screen and scroll with the page instead of staying fixed over the settings. -->
+<!-- v624 (Mike): Holiday days list shows each holiday's icon (picked logo) beside its name and a tick box per holiday - all ticked by default, tap for X to skip that holiday. -->
 <!-- v622 (Mike): Holiday days shows which app icon is on now and which one shows after leaving the app, has its own Seasonal icons switch, and moving a holiday's dots turns Seasonal icons on. -->
 <!-- v621 (Mike): Seasonal icons > Holiday days - every holiday can show its icon from up to 30 days before to 30 days after (two-dot slider, default the day itself), and 'Show it today' tries any holiday's icon until midnight. -->
 <!-- v620 (Mike): plays nearly any sound file (WMA, AIFF, ALAC, AC3, DTS, APE, WavPack and more are converted once by a built-in sound-only FFmpeg, codecs/) and takes the sound from video files (pulled out into its own audio file, so playback never decodes the picture). -->
@@ -279,6 +265,27 @@
 #spl.np .spl-tap { filter: opacity(0); transition: none; }   /* v553 (Mike): the hint fades in as the stars start rolling off */
 #spl.out img.spl-lg { opacity: 0; transition: opacity 1.6s cubic-bezier(.45,0,.7,1) 1.4s; }
 @media (prefers-reduced-motion: reduce) { #spl img.spl-lg, #spl.in img.spl-lg { translate: none; } #spl.in img.spl-lg { transition: opacity 1.4s ease; } }
+/* v621 (Mike): Holiday days - list + two-dot slider */
+#holList { display: grid; gap: 8px; margin: 10px 0; }
+.hol-it { border-radius: 9px; }
+.hol-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: stretch; }
+.hol-row .lt-btn { width: 100%; }
+.hol-row .lt-btn .srow-t { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 10px; align-items: center; }
+.hol-row .lt-btn .srow-t img { grid-row: 1 / span 2; width: 44px; height: 44px; border-radius: 11px; }
+.hol-ck { width: 52px; border-radius: 9px; border: 1px solid var(--m-bd); background: var(--m-card); color: var(--m-fg); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.hol-ck svg { width: 28px; height: 28px; }
+.hol-it.off .lt-btn { opacity: .5; }
+.hol-ed { padding: 8px 6px 4px; }
+.hol-dual { position: relative; height: 30px; margin: 6px 4px; }
+.hol-dual .hol-tr { position: absolute; left: 10px; right: 10px; top: 12px; height: 6px; border-radius: 3px; background: var(--m-sloff); }
+.hol-dual .hol-on { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--m-slon); }
+.hol-dual .hol-mid { position: absolute; top: -5px; width: 2px; height: 16px; margin-left: -1px; background: var(--m-thon); opacity: .7; }
+.win .hol-dual input[type="range"] { position: absolute; left: 0; top: 2px; width: 100%; margin: 0; pointer-events: none; }
+.win .hol-dual input[type="range"]::-webkit-slider-runnable-track { background: transparent; }
+.win .hol-dual input[type="range"]::-webkit-slider-thumb { pointer-events: auto; position: relative; z-index: 2; }
+.win .hol-dual input[type="range"]::-moz-range-thumb { pointer-events: auto; }
+.hol-sum { text-align: center; font-weight: 600; margin: 2px 0 8px; }
+.hol-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 </style>
 <script>
 /* v609 (Mike): crash reports. Any error the app doesn't handle is saved here, on this phone only (localStorage dfm-crash,
@@ -7473,6 +7480,8 @@ function holDate(id, y) {
 }
 function holDays() { const o = store.get('holDays', {}); return o && typeof o === 'object' ? o : {}; }
 function holRange(id) { const r = holDays()[id]; return Array.isArray(r) ? [Math.max(0, Math.min(30, r[0] | 0)), Math.max(0, Math.min(30, r[1] | 0))] : [0, 0]; }
+function holOff() { const o = store.get('holOff', []); return Array.isArray(o) ? o : []; }
+function holLogo() { const p = store.get('appIcon', 'iii'), t = p === 'auto' ? root.dataset.mt : p; return ['iii', 'vc', 'sa'].includes(t) ? t : 'iii'; }
 function holToday() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function holTry() { const t = store.get('holTry', null); return t && t.day === holToday() ? t.id : null; }
 /* the holiday's next showing: this year's, unless its last day has passed */
@@ -7488,12 +7497,22 @@ function holRender() {
   const list = document.getElementById('holList'); if (!list) return; list.textContent = '';
   const tr = holTry();
   for (const [id, name] of HOLS) {
-    const it = document.createElement('div'); it.className = 'hol-it';
+    const off = holOff().includes(id);
+    const it = document.createElement('div'); it.className = 'hol-it' + (off ? ' off' : '');
+    const row = document.createElement('div'); row.className = 'hol-row';
     const b = document.createElement('button'); b.type = 'button'; b.className = 'lt-btn'; b.setAttribute('aria-expanded', String(holOpen === id));
-    b.innerHTML = '<span class="srow-t"><b></b><span class="srow-v"></span></span>';
-    b.querySelector('b').textContent = name + (tr === id ? ' (showing today)' : ''); b.querySelector('.srow-v').textContent = holSpan(id);
+    b.innerHTML = '<span class="srow-t"><img alt="" loading="lazy"><b></b><span class="srow-v"></span></span>';
+    b.querySelector('img').src = 'icons/holiday/' + holLogo() + '_' + id + '.webp';   /* v624 (Mike): the icon beside its name */
+    b.querySelector('b').textContent = name + (tr === id ? ' (showing today)' : ''); b.querySelector('.srow-v').textContent = off ? 'Off' : holSpan(id);
     b.addEventListener('click', () => { holOpen = holOpen === id ? null : id; holRender(); });
-    it.appendChild(b);
+    /* v624 (Mike): tick box per holiday, all on by default; X = that holiday is skipped */
+    const ck = document.createElement('button'); ck.type = 'button'; ck.className = 'hol-ck'; ck.setAttribute('role', 'checkbox'); ck.setAttribute('aria-checked', String(!off));
+    ck.setAttribute('aria-label', name + (off ? ' off' : ' on'));
+    ck.innerHTML = '<svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="3" width="22" height="22" rx="4" fill="none" stroke="currentColor" stroke-width="2.2"/>'
+      + (off ? '<path d="M9 9l10 10M19 9L9 19" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>'
+             : '<path d="M8 14.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>') + '</svg>';
+    ck.addEventListener('click', () => { const o = holOff().filter(x => x !== id); if (!off) o.push(id); store.set('holOff', o); appIconSync(); holRender(); setTimeout(holState, 150); });
+    row.appendChild(b); row.appendChild(ck); it.appendChild(row);
     if (holOpen === id) {
       const ed = document.createElement('div'); ed.className = 'hol-ed'; const [bf, af] = holRange(id);
       ed.innerHTML = '<div class="hol-dual"><div class="hol-tr"><div class="hol-on"></div><div class="hol-mid" style="left:50%"></div></div>'
@@ -7532,7 +7551,7 @@ function holState() {
   const g = document.getElementById('holNow'), sw = document.getElementById('holOn2'), st = document.getElementById('holState'); if (!g) return;
   let R = null; try { R = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Radio; } catch (e) {}
   g.hidden = false; sw.checked = !!store.get('holIcons', false);
-  const today = HOLS.find(([id]) => { const [b, a] = holRange(id), t = new Date(); t.setHours(0, 0, 0, 0);
+  const today = HOLS.find(([id]) => { if (holOff().includes(id)) return false; const [b, a] = holRange(id), t = new Date(); t.setHours(0, 0, 0, 0);
     return [-1, 0, 1].some(k => { const d = holDate(id, t.getFullYear() + k); return t >= d.getTime() - b * 864e5 && t <= d.getTime() + a * 864e5; }); });
   let line = holTry() ? 'Trying an icon today.' : !sw.checked ? 'Seasonal icons are off, so only Show it today changes the icon.'
     : today ? 'Today counts as ' + today[1] + '.' : 'No holiday today with these days.';
@@ -7548,7 +7567,7 @@ document.querySelectorAll('[data-win="bhol"]').forEach(b => b.addEventListener('
 function appIconSync() {
   try { const R = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Radio; if (!(R && R.icon && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
     const pick = store.get('appIcon', 'iii'); R.icon({ theme: pick === 'auto' ? root.dataset.mt : pick, holidays: !!store.get('holIcons', false),
-      ranges: HOLS.map(([id]) => id + ':' + holRange(id).join(':')).join(','), tryId: holTry() || '', tryDay: holToday() });   /* v621 */ } catch (e) {}
+      ranges: HOLS.map(([id]) => id + ':' + (holOff().includes(id) ? 'x' : holRange(id).join(':'))).join(','), tryId: holTry() || '', tryDay: holToday() });   /* v621 */ } catch (e) {}
 }
 (() => { const sel = document.getElementById('appIcon'), g = document.getElementById('aiGrp'); if (!sel || !g) return;
   let nat = false; try { nat = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.Plugins && Capacitor.Plugins.Radio); } catch (e) {}

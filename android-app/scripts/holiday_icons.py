@@ -499,6 +499,7 @@ def logo_layer(theme):
 def main():
     mip, anyd = os.path.join(res, 'mipmap-xxxhdpi'), os.path.join(res, 'mipmap-anydpi-v26')
     logos = {t: logo_layer(t) for t in THEMES}
+    thumbs = os.path.join(root, '..', 'icons', 'holiday')
     sheet = Image.new('RGB', (40 + 3 * 260, 40 + len(HOLIDAYS) * 260), (60, 60, 64)) if len(sys.argv) > 1 else None
     for row, h in enumerate(HOLIDAYS):
         bg = bg_for(h).convert('RGB'); bg_small = bg.resize((OUT, OUT), Image.LANCZOS)
@@ -513,6 +514,12 @@ def main():
                 '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
                 '    <background android:drawable="@mipmap/ic_hol_' + h + '_bg"/>\n'
                 '    <foreground android:drawable="@mipmap/' + name + '_fg"/>\n</adaptive-icon>\n')
+            # v624: small picture of the icon for the Holiday days list (repo root icons/holiday/, copied into the app)
+            full = bg_small.convert('RGBA'); full.alpha_composite(fg)
+            th = full.crop((OUT // 6, OUT // 6, OUT * 5 // 6, OUT * 5 // 6)).resize((96, 96), Image.LANCZOS)
+            mk = Image.new('L', (384, 384), 0); ImageDraw.Draw(mk).rounded_rectangle((0, 0, 383, 383), radius=110, fill=255)
+            th.putalpha(mk.resize((96, 96), Image.LANCZOS))
+            os.makedirs(thumbs, exist_ok=True); th.save(os.path.join(thumbs, t + '_' + h + '.webp'), quality=88)
             if sheet:   # preview as a launcher shows it: the middle 72 of 108 dp, in a rounded square
                 full = bg_small.convert('RGBA'); full.alpha_composite(fg)
                 c = full.crop((OUT // 6, OUT // 6, OUT * 5 // 6, OUT * 5 // 6)).resize((240, 240), Image.LANCZOS)
