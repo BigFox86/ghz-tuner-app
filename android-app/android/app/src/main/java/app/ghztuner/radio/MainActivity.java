@@ -45,15 +45,13 @@ public class MainActivity extends BridgeActivity {
         if (RadioPlugin.alive()) RadioPlugin.fire(a); else RadioPlugin.pending = a;
     }
 
-    /* v600 (Mike): in landscape the status bar and navigation buttons hide while the app is open (swipe from an edge
-       brings them back for a moment); portrait keeps them */
+    /* v600 (Mike): the status bar and navigation buttons hide while the app is open (swipe from an edge brings them
+       back for a moment). v603 (Mike): portrait too, not just landscape */
     private void applyBars() {
         try {
             WindowInsetsControllerCompat w = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-            if (getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE) {
-                w.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-                w.hide(WindowInsetsCompat.Type.systemBars());
-            } else w.show(WindowInsetsCompat.Type.systemBars());
+            w.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            w.hide(WindowInsetsCompat.Type.systemBars());
         } catch (Exception e) { /* bars stay */ }
     }
 
