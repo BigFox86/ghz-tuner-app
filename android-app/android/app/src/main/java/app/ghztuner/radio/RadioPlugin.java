@@ -89,7 +89,7 @@ public class RadioPlugin extends Plugin {
     /** v596: the menu theme, so the launcher icon can follow it (switched when the app leaves the screen). */
     @PluginMethod
     public void icon(PluginCall call) {
-        IconSwitch.want(getContext(), call.getString("theme", "iii"));
+        IconSwitch.want(getContext(), call.getString("theme", "iii"), call.getBoolean("holidays", false));   // v608 seasonal icons
         call.resolve();
     }
 
