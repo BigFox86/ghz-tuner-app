@@ -1,4 +1,4 @@
-# Sound converter (v612)
+# Sound converter (v620)
 
 The app plays MP3, AAC/M4A, FLAC, OGG/Opus and WAV with the phone's own player. For everything else it uses
 `ghzconv.wasm`, a small sound-only build of [FFmpeg](https://ffmpeg.org) 7.1 (LGPL 2.1 or later), run in

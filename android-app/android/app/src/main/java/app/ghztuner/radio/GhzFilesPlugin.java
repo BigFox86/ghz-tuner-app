@@ -318,4 +318,37 @@ public class GhzFilesPlugin extends Plugin {
             call.resolve(r);
         }).start();
     }
+
+    /**
+     * v608 (Mike): open Android's share sheet for a file the app saved in Documents/Ghz Tuner, so it can go by
+     * messages, email, Drive, Bluetooth, Quick Share or any other app. path = path inside Documents/Ghz Tuner.
+     * The file is handed over through our FileProvider (or, after a reinstall, through the folder the person allowed).
+     */
+    @PluginMethod
+    public void share(PluginCall call) {
+        String path = call.getString("path", ""), title = call.getString("title", "Send with");
+        if (path.isEmpty() || path.startsWith("/") || java.util.Arrays.asList(path.split("/")).contains("..")) { call.reject("no file"); return; }
+        Context c = getContext();
+        Uri u = null;
+        File f = new File(home(), path);
+        try { if (f.isFile() && f.canRead()) u = androidx.core.content.FileProvider.getUriForFile(c, c.getPackageName() + ".fileprovider", f); }
+        catch (Exception e) { u = null; }
+        if (u == null) u = Saf.homeDoc(c, path);
+        if (u == null) { call.reject("Couldn't open the saved file to send it"); return; }
+        String name = f.getName(), low = name.toLowerCase(java.util.Locale.ROOT);
+        Intent send = new Intent(Intent.ACTION_SEND);
+        send.setType(low.endsWith(".zip") ? "application/zip" : low.endsWith(".json") ? "application/json" : "application/octet-stream");
+        send.putExtra(Intent.EXTRA_STREAM, u);
+        send.putExtra(Intent.EXTRA_SUBJECT, name.replaceAll("\\.[^.]+$", ""));
+        send.putExtra(Intent.EXTRA_TITLE, name);
+        send.setClipData(android.content.ClipData.newUri(c.getContentResolver(), name, u));
+        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        Intent chooser = Intent.createChooser(send, title);
+        chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            Activity a = getActivity();
+            if (a != null) a.startActivity(chooser); else { chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); c.startActivity(chooser); }
+            call.resolve();
+        } catch (Exception e) { call.reject("Couldn't open the share sheet: " + e.getMessage()); }
+    }
 }

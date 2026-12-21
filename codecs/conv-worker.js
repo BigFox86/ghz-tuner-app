@@ -1,4 +1,4 @@
-/* Ghz Tuner sound converter worker (v612). Runs ghzconv.wasm (FFmpeg, LGPL, sound only) on one file:
+/* Ghz Tuner sound converter worker (v620). Runs ghzconv.wasm (FFmpeg, LGPL, sound only) on one file:
    keeps only the sound track; copies it when the phone's player can already play that kind of sound,
    otherwise turns it into AAC (.m4a). Message in: { base, src: {blob} | {url}, size, mode: 'auto'|'aac', probe, kbps }.
    Messages out: { info }, { prog: seconds, dur }, then { probed, info } / { done: true, blob, type, ext, how, info, dur } / { err, rd (a read failed) }. */
