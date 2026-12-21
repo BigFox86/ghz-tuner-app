@@ -69,6 +69,7 @@ final class IconSwitch {
     static int[] range(String ranges, String h) {
         if (ranges != null) for (String part : ranges.split(",")) {
             String[] f = part.split(":");
+            if (f.length == 2 && f[0].equals(h) && f[1].equals("x")) return null;   // v624: holiday ticked off
             if (f.length == 3 && f[0].equals(h)) try {
                 return new int[] { Math.max(0, Math.min(30, Integer.parseInt(f[1]))), Math.max(0, Math.min(30, Integer.parseInt(f[2]))) };
             } catch (NumberFormatException e) { break; }
@@ -81,6 +82,7 @@ final class IconSwitch {
         String best = null; long bestDist = Long.MAX_VALUE;
         for (String h : HOLIDAYS) {
             int[] r = range(ranges, h);
+            if (r == null) continue;
             for (int y = t.getYear() - 1; y <= t.getYear() + 1; y++) {
                 LocalDate d = dateOf(h, y);
                 if (t.isBefore(d.minusDays(r[0])) || t.isAfter(d.plusDays(r[1]))) continue;
