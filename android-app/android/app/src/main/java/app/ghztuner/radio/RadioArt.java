@@ -507,19 +507,20 @@ public final class RadioArt {
         skip(c, k.centerX(), k.centerY(), Math.min(k.height() * .24f, k.width() * .25f), right, col, on);   // v583: a touch bigger
     }
 
-    /** Digital Classic's corner logo, on two lines: GHZ TUNER / APP, the G, T and A in the logo light colour. */
+    /** Digital Classic's corner logo, on three centred lines: GHZ / TUNER / APP, the G, T and A in the logo light colour. */
     static void digitalLogo(Canvas c, RadioState s, Lights L, float cx, float y, float maxW, float maxH) {
         int base = L.on ? 0xFFEEF1F4 : 0xFF8E9198;
         int brand = L.on ? s.color("digital", "brand", String.format("#%06X", s.color("digital", "ink", "#7DFFE4") & 0xFFFFFF)) : 0xFF8E9198;
-        // v583 (Mike): both lines centred under the power button. Spacing is added by hand between letters
+        // v583 (Mike): centred under the power button. Spacing is added by hand between letters
         // (not after the last one), so a line's width is exactly its letters and it centres true.
-        Paint p = text(base, maxH * .36f, COND, Paint.Align.LEFT);
-        float w1 = lineW("GHZ TUNER", p);
-        if (w1 > maxW) { p.setTextSize(p.getTextSize() * maxW / w1); w1 = maxW; }
-        float lh = p.getTextSize() * 1.25f;
-        float y1 = y + p.getTextSize() * .9f, y2 = y1 + lh;
-        logoLine(c, "GHZ TUNER", cx - w1 / 2, y1, p, base, brand, L.on);
-        logoLine(c, "APP", cx - lineW("APP", p) / 2, y2, p, base, brand, L.on);
+        // v601 (Mike): stacked GHZ over TUNER over APP, each line centred on the one below.
+        Paint p = text(base, maxH * .3f, COND, Paint.Align.LEFT);
+        float w = lineW("TUNER", p);
+        if (w > maxW) p.setTextSize(p.getTextSize() * maxW / w);
+        float lh = p.getTextSize() * 1.18f;
+        float y1 = y + p.getTextSize() * .9f;
+        String[] t = { "GHZ", "TUNER", "APP" };
+        for (int i = 0; i < 3; i++) logoLine(c, t[i], cx - lineW(t[i], p) / 2, y1 + lh * i, p, base, brand, L.on);
     }
 
     private static float lineW(String t, Paint p) {
