@@ -133,6 +133,7 @@
 <!-- v588 (Mike): bottom face tabs touch the radio face's bottom edge (gap 0), portrait and landscape, both faces. -->
 <!-- v587 (Mike): face tabs on the bottom edge sit just under the radio face (same gap on Analog and Digital), not at the bottom of the screen; never lower than the screen bottom. -->
 <!-- v559 (Mike): face tabs (#ftabs) sit on the radio's first screen and scroll with the page instead of staying fixed over the settings. -->
+<!-- v608 (Mike): Android app - making a share file (Send / Broadcast / Shared) opens Android's share sheet, so it can go by messages, email, Drive, Bluetooth, Quick Share or any app; Send tab has 'Send it again' for the file just made. -->
 <!-- v607 (Mike): on Analog + Digital Classic the settings panel starts where the bottom face tabs end (12px lower), whether the tabs are shown or not, portrait and landscape. -->
 <!-- v605 (Mike): face tabs Visualizer and Sharing are the same size - each tab holds an invisible 'Visualizer' sizer so Sharing is as wide, and the word is centred (letter-spacing evened out). -->
 <!-- v604 (Mike): new defaults for a fresh install - constant static 12, intensity 15, intermittency 35, Realistic AM on, button and knob sounds 50, sunset and sunrise fade 5 min, computer sounds off with hard drive 10 / fan 15 / activity 10. Saved settings are kept. -->
@@ -6045,6 +6046,12 @@ async function sharePack(kind, item, prog, sync) {
   return zipBuild([{ name: 'ghz-share.json', blob: head }, ...entries], prog);
 }
 const dlCap = () => dlCap.p || (dlCap.p = (async () => { try { return window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) { return null; } })());
+/* v608 (Mike): Android app - hand a saved file in Documents/Ghz Tuner to the share sheet (any app on the phone) */
+async function shareSheet(path, name) {
+  if (!GF || !GF.share) return false;
+  try { await GF.share({ path, title: 'Send with' }); return true; }
+  catch (e) { diag('Share sheet failed: ' + ((e && e.message) || e)); return false; }
+}
 async function shareSave(blob, filename, sub) {
   if (NATIVE) return 'folder:' + await folderSave(blob, filename, null, sub);   /* v570: native app - Documents/Ghz Tuner */
   const dl = await dlCap();
@@ -6414,7 +6421,12 @@ function openShare(startTab, fromFace) {
       prog(1); say('Saving ' + mb(blob.size) + '…');
       const name = fileSafe(x.name) + (isSt ? (sync ? ' (Ghz Tuner broadcast)' : ' (Ghz Tuner station)') : ' (Ghz Tuner lineup)') + '.zip';
       const r = await shareSave(blob, name, 'Sync & Share/' + (isSt ? (sync ? 'Broadcasts' : 'Stations') : 'Lineups'));   /* v573 (Mike) */
-      if (String(r).startsWith('folder:')) return 'Saved to Documents › Ghz Tuner › ' + r.slice(7) + '. Send it with Quick Share from the Files app; the other phone opens it under Receive.';
+      if (String(r).startsWith('folder:')) {   /* v608 (Mike): open Android's share sheet - messages, email, Drive, Bluetooth, Quick Share... */
+        const at = r.slice(7), path = at.split(' › ').join('/');
+        openShare.last = { x, path, name };
+        if (await shareSheet(path, name)) return 'Saved to Documents › Ghz Tuner › ' + at + '. Pick an app to send it with; the other phone opens it under Receive.';
+        return 'Saved to Documents › Ghz Tuner › ' + at + '. Send it from the Files app with any app (Quick Share, messages, email, Drive); the other phone opens it under Receive.';
+      }
       return r === 'declined' ? 'Not saved.' : r === 'shared' ? 'Sent to the share sheet.' : 'Saved ' + name + '. Send it with Quick Share from your Files or Downloads; the other phone opens it under Receive.';
     } catch (e) { diag('Share failed: ' + ((e && e.message) || e)); throw e; }
     finally { busy(false); prog(null); }
@@ -6437,6 +6449,9 @@ function openShare(startTab, fromFace) {
         <dl class="shw-dl"><dt>Tracks</dt><dd>${tracks.length}</dd>${isSt ? `<dt>Lineups</dt><dd>${lus || 1}</dd><dt>Band</dt><dd>${bandOf(x).toUpperCase()}</dd>` : ''}<dt>Size</dt><dd class="shw-sz">…</dd></dl>
         <p>${isSt ? 'The other phone gets its own copy of this station and its lineups. It goes on the ' + bandOf(x).toUpperCase() + ' band at a free spot, away from their other stations, and plays on its own. To have both phones play the same thing at the same time, use Broadcast.'
           : 'The lineup arrives in the other phone\'s Lineups, ready to put on any station.'}</p>`;
+      const lst = openShare.last && openShare.last.x === x ? openShare.last : null;   /* v608: send the file just made again, without packing it again */
+      if (lst) { sd.insertAdjacentHTML('beforeend', '<p><button type="button" class="crw-b shw-again">Send it again</button></p>');
+        sd.querySelector('.shw-again').addEventListener('click', async () => { if (openShare.busy) return; say(await shareSheet(lst.path, lst.name) ? 'Pick an app to send it with.' : 'Couldn\'t open the share sheet. The file is in Documents › Ghz Tuner › ' + lst.path.split('/').join(' › ') + '.', false); }); }
       const sz = sd.querySelector('.shw-sz'); sizeOf(tracks).then(n => { sz.textContent = mb(n); }).catch(() => { sz.textContent = '?'; });
       setGo('Make share file', async () => { try { const m = await makeFile(x, isSt, false); sendTab(); say(m); } catch (e) { say('Couldn\'t make the share file: ' + ((e && e.message) || e), true); } });
     }
