@@ -133,6 +133,7 @@
 <!-- v588 (Mike): bottom face tabs touch the radio face's bottom edge (gap 0), portrait and landscape, both faces. -->
 <!-- v587 (Mike): face tabs on the bottom edge sit just under the radio face (same gap on Analog and Digital), not at the bottom of the screen; never lower than the screen bottom. -->
 <!-- v559 (Mike): face tabs (#ftabs) sit on the radio's first screen and scroll with the page instead of staying fixed over the settings. -->
+<!-- v605 (Mike): face tabs Visualizer and Sharing are the same size - each tab holds an invisible 'Visualizer' sizer so Sharing is as wide, and the word is centred (letter-spacing evened out). -->
 <!-- v604 (Mike): new defaults for a fresh install - constant static 12, intensity 15, intermittency 35, Realistic AM on, button and knob sounds 50, sunset and sunrise fade 5 min, computer sounds off with hard drive 10 / fan 15 / activity 10. Saved settings are kept. -->
 <!-- v602 (Mike): Radio Tabs opens its own page inside the desktop window (dview ft), fold-out sections kept; no pop-up window. -->
 <!-- v601 (Mike): Radio Tabs window - Visualizer tab / Sharing tab are fold-out menus (one open at a time), window fits portrait. -->
@@ -2610,7 +2611,7 @@ body.win-open { overflow: hidden; }
 .ftg[data-e="bottom"][style*="--ft-y"] { bottom: auto; top: var(--ft-y); }   /* v587 (Mike): under the radio face (ftPlace) */
 .ftg[data-e="left"] { left: env(safe-area-inset-left, 0px); top: 50%; transform: translateY(-50%); flex-direction: column; }
 .ftg[data-e="right"] { right: env(safe-area-inset-right, 0px); top: 50%; transform: translateY(-50%); flex-direction: column; }
-.ftab { pointer-events: auto; flex: none; box-sizing: border-box; height: 28px; width: auto; min-width: 0; margin: 0; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center;
+.ftab { pointer-events: auto; flex: none; box-sizing: border-box; height: 28px; width: auto; min-width: 0; margin: 0; padding: 0 16px; display: inline-grid; place-items: center;
   white-space: nowrap; -webkit-tap-highlight-color: transparent; }
 .pb.ftab { font: 700 11px/1 var(--display); letter-spacing: .16em; text-transform: uppercase; }
 .key.ftab { font: 700 10.5px/1 "Saira", "Arial Narrow", Arial, sans-serif; letter-spacing: .12em; text-transform: uppercase; }
@@ -2621,6 +2622,11 @@ body.win-open { overflow: hidden; }
 .ftg[data-e="left"] .ftab { transform: rotate(180deg); border-radius: 7px 0 0 7px; }   /* reads bottom to top; turned, so its rounded side faces the middle */
 .ftg[data-e="right"] .ftab { border-radius: 7px 0 0 7px; }
 .ftg .ftab:active { filter: brightness(1.25); }
+/* v605 (Mike): both tabs as wide as 'Visualizer'; letter-spacing leaves a gap after the last letter, so the same gap goes before the first */
+.ftab > span { grid-area: 1 / 1; }
+.ftab > .ft-sz { visibility: hidden; }
+.pb.ftab > span { padding-inline-start: .16em; }
+.key.ftab > span { padding-inline-start: .12em; }
 .ftg[data-e="top"] .ftab:active, .ftg[data-e="bottom"] .ftab:active, .ftg[data-e="right"] .ftab:active { transform: none; }
 .ftg[data-e="left"] .ftab:active { transform: rotate(180deg); }
 .vfx-fsb.fvb { background-image: none !important; border-radius: 5px; box-shadow: 0 1px 4px rgba(0,0,0,.6); overflow: hidden; }
@@ -9337,7 +9343,7 @@ function ftPaint() {
   if (box._sig !== sig) { box._sig = sig; box.textContent = '';
     if (face) for (const k of ['vis', 'share']) { const v = FT[k][face]; if (!v.by) continue;
       let g = box.querySelector(`.ftg[data-e="${v.edge}"]`); if (!g) { g = document.createElement('div'); g.className = 'ftg'; g.dataset.e = v.edge; box.appendChild(g); }
-      const b = document.createElement('button'); b.type = 'button'; b.className = (face === 'classic' ? 'pb' : 'key') + ' ftab'; b.dataset.k = k; b.textContent = FT_KIND[k];
+      const b = document.createElement('button'); b.type = 'button'; b.className = (face === 'classic' ? 'pb' : 'key') + ' ftab'; b.dataset.k = k; b.innerHTML = `<span>${FT_KIND[k]}</span><span class="ft-sz" aria-hidden="true">${FT_KIND.vis}</span>`;
       b.setAttribute('aria-label', k === 'vis' ? 'Visualizer, full screen' : 'Sharing'); if (k === 'share') b.setAttribute('aria-haspopup', 'dialog');
       b.addEventListener('click', e => { e.stopPropagation(); sfx('keyDown'); if (k === 'vis') ftVisOpen(face); else ftShareOpen(face); });
       g.appendChild(b); } }
