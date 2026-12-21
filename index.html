@@ -133,6 +133,7 @@
 <!-- v588 (Mike): bottom face tabs touch the radio face's bottom edge (gap 0), portrait and landscape, both faces. -->
 <!-- v587 (Mike): face tabs on the bottom edge sit just under the radio face (same gap on Analog and Digital), not at the bottom of the screen; never lower than the screen bottom. -->
 <!-- v559 (Mike): face tabs (#ftabs) sit on the radio's first screen and scroll with the page instead of staying fixed over the settings. -->
+<!-- v607 (Mike): on Analog + Digital Classic the settings panel starts where the bottom face tabs end (12px lower), whether the tabs are shown or not, portrait and landscape. -->
 <!-- v605 (Mike): face tabs Visualizer and Sharing are the same size - each tab holds an invisible 'Visualizer' sizer so Sharing is as wide, and the word is centred (letter-spacing evened out). -->
 <!-- v604 (Mike): new defaults for a fresh install - constant static 12, intensity 15, intermittency 35, Realistic AM on, button and knob sounds 50, sunset and sunrise fade 5 min, computer sounds off with hard drive 10 / fan 15 / activity 10. Saved settings are kept. -->
 <!-- v602 (Mike): Radio Tabs opens its own page inside the desktop window (dview ft), fold-out sections kept; no pop-up window. -->
@@ -2605,6 +2606,8 @@ body.win-open { overflow: hidden; }
 #ftabs { position: absolute; top: 0; left: 0; right: 0; height: 100vh; height: 100dvh; z-index: 30; pointer-events: none; }   /* v559 (Mike): on the first screen with the radio, so the tabs scroll away with it when the settings are scrolled to */
 #ftabs[hidden] { display: none; }
 #pSettings:not([hidden]) { position: relative; z-index: 31; }   /* v559: the settings list covers a face tab it scrolls over */
+/* v607 (Mike): on Analog + Digital Classic the settings start where the bottom face tabs end (28px tab = 16px wrap gap + 12px), tabs or not */
+:root[data-face="classic"] #pSettings, :root[data-face="90s"]:is([data-skin=""], :not([data-skin])) #pSettings { margin-top: 12px; }
 .ftg { position: absolute; display: flex; gap: 8px; }
 .ftg[data-e="top"] { top: env(safe-area-inset-top, 0px); left: 50%; transform: translateX(-50%); }
 .ftg[data-e="bottom"] { bottom: env(safe-area-inset-bottom, 0px); left: 50%; transform: translateX(-50%); }
