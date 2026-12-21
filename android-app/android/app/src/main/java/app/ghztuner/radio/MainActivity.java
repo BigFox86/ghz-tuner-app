@@ -15,6 +15,8 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
 
+    private long created;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(MediaScanPlugin.class);
@@ -22,12 +24,15 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(GhzFilesPlugin.class);
         registerPlugin(OrientationPlugin.class);
         registerPlugin(RadioPlugin.class);
-        // v582 (Mike): a widget started the app - it starts behind the home screen and skips its intros
+        // v582 (Mike): a widget started the app - it starts behind the home screen and skips its intros.
+        // v604: only for a fresh tap - not when Android rebuilds the app from Recents (that intent is the old one).
         Intent first = getIntent();
-        boolean bg = savedInstanceState == null && first != null && first.getBooleanExtra("ghz_bg", false);
+        boolean fresh = savedInstanceState == null && first != null && (first.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0;
+        boolean bg = fresh && first.getBooleanExtra("ghz_bg", false);
         if (first != null) first.removeExtra("ghz_bg");
         RadioPlugin.bgStart = bg;
-        takeRadioAction(first);
+        if (fresh) takeRadioAction(first); else if (first != null) first.removeExtra("ghz_action");
+        created = System.currentTimeMillis();
         super.onCreate(savedInstanceState);
         if (bg) moveTaskToBack(true);
         // tracks play straight from where they are on the phone (see GhzWebViewClient)
@@ -83,6 +88,14 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        /* v604 (Mike: about half the widget starts played the intro with the station, or didn't turn on): when Android
+           had closed the app in the background, a widget tap rebuilds it from its old task and the tap arrives here,
+           not in onCreate - so the background start (no intros, behind the home screen) is honoured here too */
+        if (intent != null && intent.getBooleanExtra("ghz_bg", false)) {
+            intent.removeExtra("ghz_bg");
+            if (System.currentTimeMillis() - created < 15000 && !RadioPlugin.pageAsked) RadioPlugin.bgStart = true;
+            moveTaskToBack(true);
+        }
         takeRadioAction(intent);
     }
 

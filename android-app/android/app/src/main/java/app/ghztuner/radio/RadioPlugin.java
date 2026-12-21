@@ -20,21 +20,22 @@ public class RadioPlugin extends Plugin {
     static RadioPlugin instance;
     static String pending;
     /** True when a widget started the app in the background: the page then skips its startup sequence and splash. */
-    static boolean bgStart;
+    static volatile boolean bgStart;
     static long holdOn;   // v583: set when a tap turned the radio on before the app had started
 
     /** Read by the page's first script (window.GhzLaunch.bg()), before anything is drawn. */
     public static class Launch {
-        private final boolean bg;
-        Launch(boolean bg) { this.bg = bg; }
-        @JavascriptInterface public boolean bg() { return bg; }
+        @JavascriptInterface public boolean bg() { return bgStart; }   // v604: read live (a rebuilt app learns it in onNewIntent)
     }
+    /** v604: the page has asked for its launch action, so it listens for 'action' events from now on. */
+    static volatile boolean pageAsked;
     private boolean asked;
 
     @Override
     public void load() {
         instance = this;
-        try { getBridge().getWebView().addJavascriptInterface(new Launch(bgStart), "GhzLaunch"); } catch (Exception e) { /* page starts normally */ }
+        pageAsked = false;
+        try { getBridge().getWebView().addJavascriptInterface(new Launch(), "GhzLaunch"); } catch (Exception e) { /* page starts normally */ }
         RadioWidget.updateAll(getContext());
     }
 
@@ -45,11 +46,14 @@ public class RadioPlugin extends Plugin {
         RadioWidget.updateAll(getContext());
     }
 
-    static boolean alive() { return instance != null && instance.getBridge() != null && instance.getActivity() != null && !instance.getActivity().isFinishing(); }
+    static boolean alive() {
+        return instance != null && instance.getBridge() != null && instance.getActivity() != null
+            && !instance.getActivity().isFinishing() && !instance.getActivity().isDestroyed();   // v604: a closed app isn't alive
+    }
 
     static void fire(String a) {
         RadioPlugin p = instance;
-        if (p == null) { pending = a; return; }
+        if (p == null || !pageAsked) { pending = a; return; }   // v604: the page isn't listening yet - it picks this up at boot
         JSObject o = new JSObject();
         o.put("a", a);
         p.notifyListeners("action", o);
@@ -109,6 +113,7 @@ public class RadioPlugin extends Plugin {
         JSObject r = new JSObject();
         r.put("a", pending);
         pending = null;
+        pageAsked = true;
         call.resolve(r);
     }
 }
