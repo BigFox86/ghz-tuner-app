@@ -133,6 +133,7 @@
 <!-- v588 (Mike): bottom face tabs touch the radio face's bottom edge (gap 0), portrait and landscape, both faces. -->
 <!-- v587 (Mike): face tabs on the bottom edge sit just under the radio face (same gap on Analog and Digital), not at the bottom of the screen; never lower than the screen bottom. -->
 <!-- v559 (Mike): face tabs (#ftabs) sit on the radio's first screen and scroll with the page instead of staying fixed over the settings. -->
+<!-- v604 (Mike): new defaults for a fresh install - constant static 12, intensity 15, intermittency 35, Realistic AM on, button and knob sounds 50, sunset and sunrise fade 5 min, computer sounds off with hard drive 10 / fan 15 / activity 10. Saved settings are kept. -->
 <!-- v602 (Mike): Radio Tabs opens its own page inside the desktop window (dview ft), fold-out sections kept; no pop-up window. -->
 <!-- v601 (Mike): Radio Tabs window - Visualizer tab / Sharing tab are fold-out menus (one open at a time), window fits portrait. -->
 <!-- v602 (Mike): Basic options > Updates (above Debugging): Check for updates; Android app compares its build (window.__ghzBuild) with the android-latest release notes and hands the APK link to the phone; web/installed site compares its version notes and reloads. -->
@@ -3474,9 +3475,9 @@ const store = {
   set(k, v) { try { localStorage.setItem('dfm.' + k, JSON.stringify(v)); } catch (e) {} }
 };
 const S = {
-  band: store.get('band', 'fm'), pos: store.get('pos', null), amReal: store.get('amReal', false), vol: store.get('vol', 0.7),
-  intensity: store.get('intensity', 0.45), intermit: store.get('intermit', 0.35), bed: store.get('bed', 0.18),
-  tod: store.get('tod', 'auto'), todFade: store.get('todFade', 90), mt: store.get('mt', 'iii'), presets: store.get('presets2', { fm: store.get('presets', null), am: null }),
+  band: store.get('band', 'fm'), pos: store.get('pos', null), amReal: store.get('amReal', true), vol: store.get('vol', 0.7),
+  intensity: store.get('intensity', 0.15), intermit: store.get('intermit', 0.35), bed: store.get('bed', 0.12),
+  tod: store.get('tod', 'auto'), todFade: store.get('todFade', 300), mt: store.get('mt', 'iii'), presets: store.get('presets2', { fm: store.get('presets', null), am: null }),
   face: (function (f) { return f === 'w98' || f === 'xp' || f === 'robo' ? '90s' : f; })(store.get('face', 'classic')), tone: Object.assign({ bass: 0, treb: 0, bal: 0, loud: false }, store.get('tone', {})),
   light: (() => { const d = { classic: { face: 'amber', faceInt: 1, led: 'red', ledInt: 1 }, '90s': { face: 'aqua', faceInt: 1, led: 'red', ledInt: 1 } }, sv = store.get('light', {});
     const L = { classic: Object.assign(d.classic, sv.classic), '90s': Object.assign(d['90s'], sv['90s']),
@@ -3492,9 +3493,9 @@ const S = {
       if (!L[f][k]) L[f][k] = f === 'w98' ? 'dgreen' : 'aqua'; }   /* no "Original" any more: Vintage-1 starts green, Vintage-A aqua */
     return L; })(),
   mem: store.get('mem', { fm: null, am: null }), clk: store.get('clk', false), scanning: false,
-  scanAll: store.get('scanAll', 1), sfxOn: store.get('sfxOn', true), sfxVol: store.get('sfxVol', 0.6),
+  scanAll: store.get('scanAll', 1), sfxOn: store.get('sfxOn', true), sfxVol: store.get('sfxVol', 0.5),
   starPos: store.get('starPos', 'top'),
-  pcOn: store.get('pcOn', true), pcDrive: store.get('pcDrive', 0.5), pcFan: store.get('pcFan', 0.4), pcBusy: store.get('pcBusy', 0.4),
+  pcOn: store.get('pcOn', false), pcDrive: store.get('pcDrive', 0.1), pcFan: store.get('pcFan', 0.15), pcBusy: store.get('pcBusy', 0.1),
   xfOn: store.get('xfOn', true), xfLen: store.get('xfLen', 4), motionOn: store.get('motionOn', false), motionSens: store.get('motionSens', 0.5), motionAmt: store.get('motionAmt', 0.6),
   power: false, near: null, best: 0
 };
