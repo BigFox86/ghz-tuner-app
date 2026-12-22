@@ -523,6 +523,18 @@ public final class RadioArt {
         for (int i = 0; i < 3; i++) logoLine(c, t[i], cx - lineW(t[i], p) / 2, y1 + lh * i, p, base, brand, L.on);
     }
 
+    /** v629: the same stacked logo, centred on (cx, cy) in a box maxW x maxH (the small digital widget's left side). */
+    static void digitalLogoMid(Canvas c, RadioState s, Lights L, float cx, float cy, float maxW, float maxH) {
+        int base = L.on ? 0xFFEEF1F4 : 0xFF8E9198;
+        int brand = L.on ? s.color("digital", "brand", String.format("#%06X", s.color("digital", "ink", "#7DFFE4") & 0xFFFFFF)) : 0xFF8E9198;
+        Paint p = text(base, maxH / 3.3f, COND, Paint.Align.LEFT);
+        float w = lineW("TUNER", p);
+        if (w > maxW) p.setTextSize(p.getTextSize() * maxW / w);
+        float ts = p.getTextSize(), lh = ts * 1.18f, top = cy - (ts * .72f + lh * 2) / 2, y1 = top + ts * .72f;
+        String[] t = { "GHZ", "TUNER", "APP" };
+        for (int i = 0; i < 3; i++) logoLine(c, t[i], cx - lineW(t[i], p) / 2, y1 + lh * i, p, base, brand, L.on);
+    }
+
     private static float lineW(String t, Paint p) {
         float w = 0;
         for (int i = 0; i < t.length(); i++) w += p.measureText(t.substring(i, i + 1));
@@ -778,10 +790,52 @@ public final class RadioArt {
 
     /* ------------------------------------------------------------------ button-only widgets (v592, Mike) */
 
-    /** Width:height of the small widgets: Analog / Digital (seek, power in the middle, seek) and Desktop (power, then seek, seek). */
-    static final float[] MN = { 2.6f, 4.2f }, MK = { 2.8f, 4.6f };
+    /** Width:height of the small widgets. v629 (Mike): a screen on top (band, frequency, station name), the logo on the left
+     *  of Analog / Digital, the "Ghz Tuner App" title line on Desktop. The zone weights in widget_mini_*.xml must match:
+     *  Analog / Digital = logo column MLOGO of the width, then screen MSCR of the height over seek | power | seek (37/26/37);
+     *  Desktop = title + screen KTOP of the height over power | seek | seek (36/31.5/32.5). */
+    static final float[] MN = { 2.0f, 3.6f }, MK = { 1.9f, 3.4f };
+    static final float MLOGO = .2f, MSCR = .5f, KTOP = .56f;
 
-    /** Analog Classic, power and the two SEEK keys only: SEEK on the outside, the power button in the middle. */
+    /** The small widgets' screen text: band + frequency on the left, CH (when on a preset) on the right, the station name between. */
+    static void miniScreenText(Canvas c, RadioState s, RectF r, int ink, int dim, Typeface big, Typeface small, boolean glow, boolean seg, int ghost) {
+        float h = r.height(), pad = h * .16f, cy = r.centerY();
+        float x = r.left + pad, right = r.right - pad;
+        Paint bd = text(ink, h * .26f, small, Paint.Align.LEFT);
+        bd.setLetterSpacing(.06f);
+        glowText(c, bandName(s), x, cy + h * .09f, bd, glow);
+        x += bd.measureText(bandName(s)) + h * .14f;
+        String f = freqText(s);
+        if (seg) {
+            float dh = h * .46f, cells = 4, dr = x + cells * dh * .74f;
+            seg7(c, s.power ? f : "", dr, cy - dh / 2, dh, 4, ink, ghost, glow);
+            x = dr;
+        } else {
+            Paint fp = text(ink, h * .44f, big, Paint.Align.LEFT);
+            glowText(c, f, x, cy + h * .18f, fp, glow);
+            x += fp.measureText(f);
+        }
+        Paint un = text(dim, h * .2f, small, Paint.Align.LEFT);
+        glowText(c, s.unit, x + h * .06f, cy + h * .18f, un, glow);
+        x += h * .06f + un.measureText(s.unit) + h * .22f;
+        String nm = s.power ? s.name : "";
+        Paint np = text(ink, h * .28f, small, Paint.Align.CENTER);
+        if (s.power && s.ch > 0) {
+            Paint ch = text(ink, h * .22f, small, Paint.Align.RIGHT);
+            String t = "CH " + s.ch;
+            float cw = ch.measureText(t) + h * .22f;
+            // the station name comes first: CH is left out when the name wouldn't fit beside it
+            if (nm.isEmpty() || np.measureText(nm) <= right - cw - x) { glowText(c, t, right, cy + h * .08f, ch, glow); right -= cw; }
+        }
+        if (!nm.isEmpty() && right - x > h * .5f) {
+            float nw = np.measureText(nm);
+            if (nw > right - x) np.setTextSize(np.getTextSize() * Math.max(.72f, (right - x) / nw));   // a little smaller before it's cut short
+            float cx = (x + right) / 2;
+            glowText(c, fit(np, nm, right - x), cx, cy + h * .1f, np, glow);
+        }
+    }
+
+    /** Analog Classic, power and the two SEEK keys, a little dial window on top and the face's logo on the left. */
     public static Bitmap analogMini(RadioState s, int W, int H) {
         Bitmap b = make(W, H);
         RectF f = box(b.getWidth(), b.getHeight(), MN);
@@ -790,14 +844,34 @@ public final class RadioArt {
         float W0 = f.width(), u = f.height() / 100f;
         Lights L = new Lights(s, "classic");
         analogCase(c, Math.round(W0), Math.round(f.height()), u * .8f);
-        knob(c, W0 * .5f, u * 50, Math.min(u * 31, W0 * .1f), 50, 0, true, L.on ? L.led : L.ledOff, RID_NONE, true, L.on);
-        RectF kl = new RectF(u * 8, u * 24, W0 * .37f - u * 2, u * 76), kr = new RectF(W0 * .63f + u * 2, u * 24, W0 - u * 8, u * 76);
-        analogKey(c, kl, u * 2.2f); analogKey(c, kr, u * 2.2f);
+        float x0 = W0 * MLOGO, rw = W0 - x0;
+        // the face's Ghz Tuner App badge, letters lit by the dial colour (as on the big analog widget)
+        RectF lb = new RectF(u * 7, u * 14, x0 - u * 1, u * 86);
+        logo(c, L.on ? logoOn : logoOff, lb);
+        if (L.on) logoGlow(c, lb, L.ink);
+        // dial window
+        RectF g = new RectF(x0 + u * 2, u * 7, W0 - u * 7, u * 100 * MSCR - u * 3);
+        Paint gl = fill(0xFF000000);   // opaque: Android multiplies a shader by the paint's alpha
+        vgrad(gl, g.top, g.bottom, 0xFF211A13, 0xFF100D0A);
+        float gr = g.height() * .16f;
+        c.drawRoundRect(g, gr, gr, gl);
+        if (L.on) {
+            Paint glow = fill(0xFF000000);
+            glow.setShader(new RadialGradient(g.centerX(), g.centerY(), g.width() * .6f, new int[] { alpha(L.ink, 34), alpha(L.ink, 0) }, new float[] { 0f, 1f }, Shader.TileMode.CLAMP));
+            c.drawRoundRect(g, gr, gr, glow);
+        }
+        c.drawRoundRect(g, gr, gr, line(0xFF060504, Math.max(1f, u * 1.4f)));
+        miniScreenText(c, s, g, L.ink, alpha(L.ink, 170), COND, COND, L.on, false, L.ghost);
+        // seek | power | seek under it
+        float ky0 = u * 100 * MSCR + u * 4, ky1 = u * 92, kcy = (ky0 + ky1) / 2;
+        knob(c, x0 + rw * .5f, kcy, Math.min((ky1 - ky0) * .56f, rw * .1f), 50, 0, true, L.on ? L.led : L.ledOff, RID_NONE, true, L.on);
+        RectF kl = new RectF(x0 + u * 2, ky0, x0 + rw * .37f - u * 2, ky1), kr = new RectF(x0 + rw * .63f + u * 2, ky0, W0 - u * 7, ky1);
+        analogKey(c, kl, u * 1.6f); analogKey(c, kr, u * 1.6f);
         seekLabel(c, kl, false, L); seekLabel(c, kr, true, L);   // v594 (Mike): exactly the face's SEEK keys
         return b;
     }
 
-    /** Digital Classic, power and the two seek keys only: keys on the outside, the power button in the middle. */
+    /** Digital Classic, power and the two seek keys, a VFD window on top and the GHZ / TUNER / APP logo on the left. */
     public static Bitmap digitalMini(RadioState s, int W, int H) {
         Bitmap b = make(W, H);
         RectF f = box(b.getWidth(), b.getHeight(), MN);
@@ -806,15 +880,29 @@ public final class RadioArt {
         float W0 = f.width(), u = f.height() / 100f;
         Lights L = new Lights(s, "digital");
         digitalCase(c, Math.round(W0), Math.round(f.height()), u * .8f);
-        knob(c, W0 * .5f, u * 50, Math.min(u * 31, W0 * .1f), 40, 0, true, L.on ? L.led : L.ledOff, RID_LOW, true, L.on);
-        float kh = u * 62, kw = Math.min(W0 * .25f, kh * 1.25f);
-        float lx = W0 * .185f, rx = W0 * .815f;
-        digitalKey(c, new RectF(lx - kw / 2, u * 50 - kh / 2, lx + kw / 2, u * 50 + kh / 2), u * 2.2f, L.key, L.on, false);
-        digitalKey(c, new RectF(rx - kw / 2, u * 50 - kh / 2, rx + kw / 2, u * 50 + kh / 2), u * 2.2f, L.key, L.on, true);
+        float x0 = W0 * MLOGO, rw = W0 - x0;
+        digitalLogoMid(c, s, L, x0 / 2 + u * 2, u * 50, x0 - u * 10, u * 64);
+        RectF r = new RectF(x0 + u * 2, u * 8, W0 - u * 8, u * 100 * MSCR - u * 3);
+        Paint g = fill(0xFF000000);   // opaque: Android multiplies a shader by the paint's alpha
+        vgrad(g, r.top, r.bottom, 0xFF0C1615, 0xFF070D0C);
+        float rr = r.height() * .14f;
+        c.drawRoundRect(r, rr, rr, g);
+        c.drawRoundRect(r, rr, rr, line(0xFF000000, Math.max(1f, u * 1.2f)));
+        if (L.on) {
+            Paint gw = fill(0xFF000000);
+            gw.setShader(new RadialGradient(r.centerX(), r.centerY(), r.width() * .55f, new int[] { alpha(L.ink, 22), alpha(L.ink, 0) }, new float[] { 0f, 1f }, Shader.TileMode.CLAMP));
+            c.drawRoundRect(r, rr, rr, gw);
+        }
+        miniScreenText(c, s, r, L.on ? L.ink : L.ghost, L.on ? L.ink : L.ghost, BOLD, MED, L.on, true, L.ghost);
+        float ky0 = u * 100 * MSCR + u * 4, ky1 = u * 92, kcy = (ky0 + ky1) / 2, kh = ky1 - ky0;
+        knob(c, x0 + rw * .5f, kcy, Math.min(kh * .56f, rw * .1f), 40, 0, true, L.on ? L.led : L.ledOff, RID_LOW, true, L.on);
+        float kw = Math.min(rw * .25f, kh * 1.35f), lx = x0 + rw * .185f, rx = x0 + rw * .815f;
+        digitalKey(c, new RectF(lx - kw / 2, ky0, lx + kw / 2, ky1), u * 1.6f, L.key, L.on, false);
+        digitalKey(c, new RectF(rx - kw / 2, ky0, rx + kw / 2, ky1), u * 1.6f, L.key, L.on, true);
         return b;
     }
 
-    /** Desktop player (98 or XP skin), power and the two seek buttons only: Power on the left, seek to its right. */
+    /** Desktop player (98 or XP skin): the "Ghz Tuner App" title bar, a display, then Power on the left and seek to its right. */
     public static Bitmap desktopMini(RadioState s, int W, int H) {
         Bitmap b = make(W, H);
         RectF f = box(b.getWidth(), b.getHeight(), MK);
@@ -823,18 +911,22 @@ public final class RadioArt {
         float W0 = f.width(), H0 = f.height(), u = H0 / 100f;
         boolean xp = "xp".equals(s.skin);
         Lights L = new Lights(s, "desktop");
-        if (xp) {
-            c.drawRoundRect(new RectF(0, 0, W0, H0), u * 8, u * 8, fill(0xFF0831D9));
-            c.drawRoundRect(new RectF(u * 4, u * 4, W0 - u * 4, H0 - u * 4), u * 5, u * 5, fill(0xFFECE9D8));
-        } else {
-            c.drawRect(new RectF(0, 0, W0, H0), fill(0xFFC0C0C0));
-            bevel(c, new RectF(u * 1.2f, u * 1.2f, W0 - u * 1.2f, H0 - u * 1.2f), u * 2.4f, false, false);
+        desktopWindow(c, Math.round(W0), Math.round(H0), u, xp, u * 17);
+        RectF r = new RectF(u * 4, u * 22, W0 - u * 4, u * 100 * KTOP - u * 2);
+        if (xp) { c.drawRect(r, fill(0xFF0A1C3A)); c.drawRect(r, line(0xFF7F9DB9, Math.max(1f, u * .8f))); }
+        else {
+            c.drawRect(r, fill(0xFF000000));
+            float t = Math.max(1f, u * .8f);
+            Paint dk = line(0xFF808080, t), lt = line(0xFFFFFFFF, t);
+            c.drawLine(r.left, r.top, r.right, r.top, dk); c.drawLine(r.left, r.top, r.left, r.bottom, dk);
+            c.drawLine(r.left, r.bottom, r.right, r.bottom, lt); c.drawLine(r.right, r.top, r.right, r.bottom, lt);
         }
-        float y0 = u * 15, y1 = u * 85, bu = u * 2.4f;
+        if (L.on) miniScreenText(c, s, r, L.ink, L.ink, BOLD, BOLD, true, false, L.ink);   // v583: nothing shown while off, as on the players
+        float y0 = u * 100 * KTOP + u * 2, y1 = u * 94, bu = u * 1.6f;
         desktopPower(c, new RectF(W0 * .035f, y0, W0 * .35f, y1), bu, xp, L);
         RectF a = new RectF(W0 * .38f, y0, W0 * .67f, y1), d = new RectF(W0 * .685f, y0, W0 * .965f, y1);
         bevel(c, a, bu, xp, false); bevel(c, d, bu, xp, false);
-        float sz = (y1 - y0) * .26f;
+        float sz = (y1 - y0) * .3f;
         skip(c, a.centerX(), a.centerY(), sz, false, 0xFF000000, false);
         skip(c, d.centerX(), d.centerY(), sz, true, 0xFF000000, false);
         return b;
