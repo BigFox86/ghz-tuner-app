@@ -142,6 +142,7 @@
 <!-- v610 (Mike): Options > Obligatory Stuff & Things > Privacy policy - a page saying exactly what the app keeps on the phone, what leaves it (fonts, update check, only what the user shares), crash reports, permissions and how to remove data. -->
 <!-- v609 (Mike): Basic options > Crash reports (last button): errors and crashes are saved on the phone only (newest 20, dfm-crash), with Copy / Share / Delete all and a switch to stop saving them. The Android app also keeps native crashes (CrashPlugin). Next start after a crash shows a one-line notice. -->
 <!-- v625 (Mike): seasonal holiday icons removed (switch, Holiday days page, icons) - the app icon is the picked logo again; the Android app puts the theme icon back after updating. -->
+<!-- v628 (Mike): Skip intro switch moved onto its own page behind a Basic options button (like the other options). -->
 <!-- v627 (Mike): Basic options > Skip intro switch (above Backups, off by default) - on: no startup sequence or splash; the picked app icon shows on black only while the app loads, then the radio. -->
 <!-- v607 (Mike): on Analog + Digital Classic the settings panel starts where the bottom face tabs end (12px lower), whether the tabs are shown or not, portrait and landscape. -->
 <!-- v605 (Mike): face tabs Visualizer and Sharing are the same size - each tab holds an invisible 'Visualizer' sizer so Sharing is as wide, and the word is centred (letter-spacing evened out). -->
@@ -3229,13 +3230,7 @@ body.win-open { overflow: hidden; }
       <button class="lt-btn" data-win="brot"><span class="srow-t"><b>Rotate/What's Playing?</b><span class="srow-v" id="sv-brot"></span></span></button>
       <button class="lt-btn" data-win="bscan"><span class="srow-t"><b>Scanning/stars</b><span class="srow-v" id="sv-bscan"></span></span></button>
       <button class="lt-btn" data-win="bmenu"><span class="srow-t"><b>App Theme Options</b><span class="srow-v" id="sv-bmenu"></span></span></button>
-      <div class="group">   <!-- v627 (Mike) -->
-        <div class="switch-row">
-          <label for="skipIntro">Skip intro</label>
-          <input type="checkbox" role="switch" id="skipIntro" class="switch">
-        </div>
-        <small class="gnote">Starts straight to the radio: no startup sequence or splash, just the app icon on black while the app loads.</small>
-      </div>
+      <button class="lt-btn" data-win="bskip"><span class="srow-t"><b>Skip intro</b><span class="srow-v" id="sv-bskip"></span></span></button>   <!-- v628 (Mike) -->
       <button class="lt-btn" data-win="bbak"><span class="srow-t"><b>Backups</b><span class="srow-v" id="sv-bbak"></span></span></button>
       <button class="lt-btn" data-win="bstarter" id="bStarter" hidden><span class="srow-t"><b>Restore Starter Lineup</b></span></button>
       <button class="lt-btn" data-win="bupd"><span class="srow-t"><b>Updates</b><span class="srow-v" id="sv-bupd"></span></span></button>
@@ -3256,6 +3251,22 @@ body.win-open { overflow: hidden; }
           <button class="icon-btn" id="starterGo" type="button">Restore the Starter Lineup</button>
           <button class="icon-btn" id="starterOpen" type="button" hidden>Open it in Lineups</button>
           <small class="msg" id="starterMsg" role="status"></small>
+      </div>
+  </div>
+</div>
+<div class="win sub-set" id="win-bskip" data-parent="basic" role="dialog" aria-labelledby="wt-bskip" hidden>
+  <div class="win-h">
+    <button class="win-x back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <h3 id="wt-bskip">Skip intro</h3>
+    <button class="win-x close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  </div>
+  <div class="win-b">
+      <div class="group">   <!-- v627/v628 (Mike) -->
+        <div class="switch-row">
+          <label for="skipIntro">Skip intro</label>
+          <input type="checkbox" role="switch" id="skipIntro" class="switch">
+        </div>
+        <small class="gnote">Starts straight to the radio: no startup sequence or splash, just the app icon on black while the app loads.</small>
       </div>
   </div>
 </div>
@@ -7439,7 +7450,8 @@ function appIconSync() {
   sel.addEventListener('change', () => { store.set('appIcon', sel.value); appIconSync(); }); })();
 /* v627 (Mike): Skip intro switch (off by default; read by the startup sequence and splash at the next start) */
 (() => { const sw = document.getElementById('skipIntro'); if (!sw) return; sw.checked = store.get('skipIntro', false) === true;
-  sw.addEventListener('change', () => store.set('skipIntro', sw.checked)); })();
+  const sv = () => { const v = document.getElementById('sv-bskip'); if (v) v.textContent = sw.checked ? 'On' : 'Off'; }; sv();   /* v628: own page, summary on the button */
+  sw.addEventListener('change', () => { store.set('skipIntro', sw.checked); sv(); }); })();
 function applyUi() {
   root.dataset.mt = mtOf()[0];
   appIconSync();
