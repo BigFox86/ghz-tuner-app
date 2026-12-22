@@ -6,7 +6,7 @@
   <ImageView android:id="@+id/r_img" android:layout_width="match_parent" android:layout_height="match_parent"
       android:scaleType="fitCenter" android:src="@drawable/widget_prev_mini_analog" android:contentDescription="Ghz Tuner"/>
   <LinearLayout android:id="@+id/r_zones" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
-    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="50"/>
+    <ImageView android:id="@+id/r_open" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="50" android:contentDescription="Open Ghz Tuner"/>
     <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="50" android:orientation="horizontal">
       <ImageView android:id="@+id/r_left" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="37" android:contentDescription="Seek left"/>
       <ImageView android:id="@+id/r_power" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="26" android:contentDescription="Power"/>
