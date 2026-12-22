@@ -142,6 +142,7 @@
 <!-- v610 (Mike): Options > Obligatory Stuff & Things > Privacy policy - a page saying exactly what the app keeps on the phone, what leaves it (fonts, update check, only what the user shares), crash reports, permissions and how to remove data. -->
 <!-- v609 (Mike): Basic options > Crash reports (last button): errors and crashes are saved on the phone only (newest 20, dfm-crash), with Copy / Share / Delete all and a switch to stop saving them. The Android app also keeps native crashes (CrashPlugin). Next start after a crash shows a one-line notice. -->
 <!-- v625 (Mike): seasonal holiday icons removed (switch, Holiday days page, icons) - the app icon is the picked logo again; the Android app puts the theme icon back after updating. -->
+<!-- v627 (Mike): Basic options > Skip intro switch (above Backups, off by default) - on: no startup sequence or splash; the picked app icon shows on black only while the app loads, then the radio. -->
 <!-- v607 (Mike): on Analog + Digital Classic the settings panel starts where the bottom face tabs end (12px lower), whether the tabs are shown or not, portrait and landscape. -->
 <!-- v605 (Mike): face tabs Visualizer and Sharing are the same size - each tab holds an invisible 'Visualizer' sizer so Sharing is as wide, and the word is centred (letter-spacing evened out). -->
 <!-- v604 (Mike): new defaults for a fresh install - constant static 12, intensity 15, intermittency 35, Realistic AM on, button and knob sounds 50, sunset and sunrise fade 5 min, computer sounds off with hard drive 10 / fan 15 / activity 10. Saved settings are kept. -->
@@ -398,7 +399,9 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
   let thm = 'iii'; try { const t = JSON.parse(localStorage.getItem('dfm.mt')); if (t === 'vc' || t === 'sa') thm = t; } catch (e) {}
   /* v582 (Mike): started from a home screen widget, the app opens behind the home screen - no startup sequence, no splash */
   window.__ghzBg = (() => { try { return !!(window.GhzLaunch && window.GhzLaunch.bg()); } catch (e) { return false; } })();
-  if (window.__ghzBg || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.remove(); window.__dfmBootDone = 1; done(); return; }
+  /* v627 (Mike): Basic options > Skip intro - no startup sequence or splash, just the picked app icon on black while the app loads */
+  window.__dfmSkip = !window.__ghzBg && (() => { try { return JSON.parse(localStorage.getItem('dfm.skipIntro')) === true && localStorage.getItem('dfm-fresh') == null; } catch (e) { return false; } })();
+  if (window.__ghzBg || window.__dfmSkip || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.remove(); window.__dfmBootDone = 1; done(); return; }
   /* accent, second accent, sky colour, star colour */
   const C = { iii: [[245, 182, 56], [255, 229, 138], [16, 16, 30], [255, 240, 205]], vc: [[255, 70, 174], [56, 220, 208], [22, 9, 32], [255, 222, 242]], sa: [[194, 216, 250], [169, 191, 224], [3, 5, 12], [228, 238, 255]] }[thm];
   const css = c => 'rgb(' + c.join(',') + ')'; el.style.setProperty('--bt-a', css(C[0])); el.style.setProperty('--bt-a2', css(C[1])); fox.style.setProperty('--bt-a', css(C[0])); fox.style.setProperty('--bt-a2', css(C[1])); document.body.appendChild(fox);
@@ -533,6 +536,18 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
   };
   const el = document.getElementById('spl'); if (!el) return;
   if (window.__ghzBg) { el.remove(); return; }   /* v582: widget start, see the startup sequence */
+  if (window.__dfmSkip) {   /* v627 (Mike): Skip intro - the picked app icon on black only until the app is ready, then straight to the radio */
+    let ic = 'iii'; try { const p = JSON.parse(localStorage.getItem('dfm.appIcon')), t = p === 'auto' ? JSON.parse(localStorage.getItem('dfm.mt')) : p; if (t === 'vc' || t === 'sa') ic = t; } catch (e) {}
+    el.textContent = ''; el.removeAttribute('role'); el.removeAttribute('tabindex'); el.setAttribute('aria-label', 'Loading');
+    const im = document.createElement('img'); im.alt = ''; im.src = 'splash/logo/' + ic + '.webp?v473';
+    im.style.cssText = 'position:absolute;left:50%;top:50%;width:min(56vw,56vh);height:auto;transform:translate(-50%,-50%)'; el.appendChild(im);
+    let ld = document.readyState === 'complete', bt = !!window.__dfmReady;
+    const go = () => { if (ld && bt && el.isConnected) el.remove(); };
+    if (!ld) addEventListener('load', () => { ld = true; go(); }, { once: true });
+    if (!bt) addEventListener('dfm-ready', () => { bt = true; go(); }, { once: true });
+    setTimeout(() => { ld = bt = true; go(); }, 20000);
+    go(); return;
+  }
   const bg = el.querySelector('.spl-bg'), lg = el.querySelector('.spl-lg');
   /* v552: the logo starts just below the bottom edge (where its letters begin inside the contain box), so it comes into view as soon as it moves */
   const lyStart = () => { try { lg.style.translate = 'none'; const r = lg.getBoundingClientRect(); lg.style.translate = ''; const iw = lg.naturalWidth || 1, ih = lg.naturalHeight || 1, k = Math.min(r.width / iw, r.height / ih), h = ih * k, lp = el.dataset.lp || '';
@@ -3214,6 +3229,13 @@ body.win-open { overflow: hidden; }
       <button class="lt-btn" data-win="brot"><span class="srow-t"><b>Rotate/What's Playing?</b><span class="srow-v" id="sv-brot"></span></span></button>
       <button class="lt-btn" data-win="bscan"><span class="srow-t"><b>Scanning/stars</b><span class="srow-v" id="sv-bscan"></span></span></button>
       <button class="lt-btn" data-win="bmenu"><span class="srow-t"><b>App Theme Options</b><span class="srow-v" id="sv-bmenu"></span></span></button>
+      <div class="group">   <!-- v627 (Mike) -->
+        <div class="switch-row">
+          <label for="skipIntro">Skip intro</label>
+          <input type="checkbox" role="switch" id="skipIntro" class="switch">
+        </div>
+        <small class="gnote">Starts straight to the radio: no startup sequence or splash, just the app icon on black while the app loads.</small>
+      </div>
       <button class="lt-btn" data-win="bbak"><span class="srow-t"><b>Backups</b><span class="srow-v" id="sv-bbak"></span></span></button>
       <button class="lt-btn" data-win="bstarter" id="bStarter" hidden><span class="srow-t"><b>Restore Starter Lineup</b></span></button>
       <button class="lt-btn" data-win="bupd"><span class="srow-t"><b>Updates</b><span class="srow-v" id="sv-bupd"></span></span></button>
@@ -7415,6 +7437,9 @@ function appIconSync() {
   let nat = false; try { nat = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.Plugins && Capacitor.Plugins.Radio); } catch (e) {}
   if (!nat) return; g.hidden = false; sel.value = store.get('appIcon', 'iii');
   sel.addEventListener('change', () => { store.set('appIcon', sel.value); appIconSync(); }); })();
+/* v627 (Mike): Skip intro switch (off by default; read by the startup sequence and splash at the next start) */
+(() => { const sw = document.getElementById('skipIntro'); if (!sw) return; sw.checked = store.get('skipIntro', false) === true;
+  sw.addEventListener('change', () => store.set('skipIntro', sw.checked)); })();
 function applyUi() {
   root.dataset.mt = mtOf()[0];
   appIconSync();
