@@ -89,20 +89,8 @@ public class RadioPlugin extends Plugin {
     /** v596: the menu theme, so the launcher icon can follow it (switched when the app leaves the screen). */
     @PluginMethod
     public void icon(PluginCall call) {
-        IconSwitch.want(getContext(), call.getString("theme", "iii"), call.getBoolean("holidays", false),
-            call.getString("ranges", ""), call.getString("tryId", ""), call.getString("tryDay", ""));   // v608 seasonal icons
+        IconSwitch.want(getContext(), call.getString("theme", "iii"));
         call.resolve();
-    }
-
-    /** v622: which icon is on now and which one shows once the app is left (Holiday days shows it). */
-    @PluginMethod
-    public void iconState(PluginCall call) {
-        JSObject o = new JSObject();
-        String t = IconSwitch.target(getContext());
-        o.put("target", t == null ? "" : t);
-        o.put("current", IconSwitch.current(getContext()));
-        o.put("info", IconSwitch.info(getContext()));
-        call.resolve(o);
     }
 
     /** v595: the page asks for motion readings while it is in the background with movement static on. */

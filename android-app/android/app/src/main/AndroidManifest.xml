@@ -35,189 +35,6 @@
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
 
-        <!-- HOLIDAY-ICONS start (made by scripts/holiday_icons.py) -->
-        <activity-alias android:name=".Icon_iii_newyear" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_iii_newyear" android:roundIcon="@mipmap/ic_hol_iii_newyear" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_iii_valentine" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_iii_valentine" android:roundIcon="@mipmap/ic_hol_iii_valentine" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_iii_stpatrick" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_iii_stpatrick" android:roundIcon="@mipmap/ic_hol_iii_stpatrick" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_iii_easter" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_iii_easter" android:roundIcon="@mipmap/ic_hol_iii_easter" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_iii_cinco" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_iii_cinco" android:roundIcon="@mipmap/ic_hol_iii_cinco" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_iii_starwars" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_iii_starwars" android:roundIcon="@mipmap/ic_hol_iii_starwars" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_iii_mother" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_iii_mother" android:roundIcon="@mipmap/ic_hol_iii_mother" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_iii_memorial" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_iii_memorial" android:roundIcon="@mipmap/ic_hol_iii_memorial" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_iii_flag" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_iii_flag" android:roundIcon="@mipmap/ic_hol_iii_flag" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_iii_father" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_iii_father" android:roundIcon="@mipmap/ic_hol_iii_father" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_iii_july4" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_iii_july4" android:roundIcon="@mipmap/ic_hol_iii_july4" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_iii_halloween" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_iii_halloween" android:roundIcon="@mipmap/ic_hol_iii_halloween" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_iii_veterans" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_iii_veterans" android:roundIcon="@mipmap/ic_hol_iii_veterans" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_iii_thanksgiving" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_iii_thanksgiving" android:roundIcon="@mipmap/ic_hol_iii_thanksgiving" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_iii_christmas" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_iii_christmas" android:roundIcon="@mipmap/ic_hol_iii_christmas" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_vc_newyear" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_vc_newyear" android:roundIcon="@mipmap/ic_hol_vc_newyear" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_vc_valentine" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_vc_valentine" android:roundIcon="@mipmap/ic_hol_vc_valentine" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_vc_stpatrick" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_vc_stpatrick" android:roundIcon="@mipmap/ic_hol_vc_stpatrick" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_vc_easter" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_vc_easter" android:roundIcon="@mipmap/ic_hol_vc_easter" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_vc_cinco" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_vc_cinco" android:roundIcon="@mipmap/ic_hol_vc_cinco" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_vc_starwars" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_vc_starwars" android:roundIcon="@mipmap/ic_hol_vc_starwars" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_vc_mother" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_vc_mother" android:roundIcon="@mipmap/ic_hol_vc_mother" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_vc_memorial" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_vc_memorial" android:roundIcon="@mipmap/ic_hol_vc_memorial" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_vc_flag" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_vc_flag" android:roundIcon="@mipmap/ic_hol_vc_flag" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_vc_father" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_vc_father" android:roundIcon="@mipmap/ic_hol_vc_father" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_vc_july4" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_vc_july4" android:roundIcon="@mipmap/ic_hol_vc_july4" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_vc_halloween" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_vc_halloween" android:roundIcon="@mipmap/ic_hol_vc_halloween" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_vc_veterans" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_vc_veterans" android:roundIcon="@mipmap/ic_hol_vc_veterans" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_vc_thanksgiving" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_vc_thanksgiving" android:roundIcon="@mipmap/ic_hol_vc_thanksgiving" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_vc_christmas" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_vc_christmas" android:roundIcon="@mipmap/ic_hol_vc_christmas" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_sa_newyear" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_sa_newyear" android:roundIcon="@mipmap/ic_hol_sa_newyear" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_sa_valentine" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_sa_valentine" android:roundIcon="@mipmap/ic_hol_sa_valentine" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_sa_stpatrick" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_sa_stpatrick" android:roundIcon="@mipmap/ic_hol_sa_stpatrick" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_sa_easter" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_sa_easter" android:roundIcon="@mipmap/ic_hol_sa_easter" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_sa_cinco" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_sa_cinco" android:roundIcon="@mipmap/ic_hol_sa_cinco" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_sa_starwars" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_sa_starwars" android:roundIcon="@mipmap/ic_hol_sa_starwars" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_sa_mother" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_sa_mother" android:roundIcon="@mipmap/ic_hol_sa_mother" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_sa_memorial" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_sa_memorial" android:roundIcon="@mipmap/ic_hol_sa_memorial" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_sa_flag" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_sa_flag" android:roundIcon="@mipmap/ic_hol_sa_flag" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_sa_father" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_sa_father" android:roundIcon="@mipmap/ic_hol_sa_father" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_sa_july4" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_sa_july4" android:roundIcon="@mipmap/ic_hol_sa_july4" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_sa_halloween" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_sa_halloween" android:roundIcon="@mipmap/ic_hol_sa_halloween" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_sa_veterans" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_sa_veterans" android:roundIcon="@mipmap/ic_hol_sa_veterans" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_sa_thanksgiving" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_sa_thanksgiving" android:roundIcon="@mipmap/ic_hol_sa_thanksgiving" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Icon_sa_christmas" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false"
-            android:icon="@mipmap/ic_hol_sa_christmas" android:roundIcon="@mipmap/ic_hol_sa_christmas" android:label="@string/title_activity_main">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <!-- HOLIDAY-ICONS end -->
-
         <!-- Keeps the radio playing in the background and shows the mini radio notification -->
         <service
             android:name=".RadioService"
@@ -226,10 +43,9 @@
 
         <receiver android:name=".RadioActionReceiver" android:exported="false" />
 
-        <!-- v608 (Mike): seasonal icons - daily change just after midnight, again after a restart or app update -->
-        <receiver android:name=".IconSwitch$Daily" android:exported="false">
+        <!-- v625: after an app update, put the theme icon back on (the holiday icons it may have used are gone) -->
+        <receiver android:name=".IconSwitch$Updated" android:exported="false">
             <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
@@ -284,5 +100,4 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <!-- v590 (Mike): no "All files access" - Find and move and reading an earlier install's files use folders picked once in Android's folder picker -->
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 </manifest>
