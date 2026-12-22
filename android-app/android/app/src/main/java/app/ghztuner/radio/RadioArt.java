@@ -356,13 +356,13 @@ public final class RadioArt {
         float size = k.height() * .375f;
         Paint p = text(L.key, size, SEEKF != null ? SEEKF : COND, Paint.Align.LEFT);
         p.setLetterSpacing(.08f);
-        float tw = p.measureText("SEEK"), ts = size * .52f, gap = size * .38f;
-        float all = ts + gap + tw + gap + ts, room = k.width() * .9f;
-        if (all > room) { float f = room / all; size *= f; p.setTextSize(size); tw = p.measureText("SEEK"); ts *= f; gap *= f; all = room; }
+        // v632 (Mike): one arrow only, on the button's outer side ("< SEEK" left, "SEEK >" right); arrow + word centred together
+        float tw = p.measureText("SEEK") - .08f * size, ts = size * .52f, gap = size * .38f;   // no trailing letter gap
+        float all = ts + gap + tw, room = k.width() * .9f;
+        if (all > room) { float f = room / all; size *= f; p.setTextSize(size); tw = p.measureText("SEEK") - .08f * size; ts *= f; gap *= f; all = room; }
         float x = k.centerX() - all / 2, cy = k.centerY();
-        tri(c, x + ts / 2, cy, ts, right, L.key);
-        glowText(c, "SEEK", x + ts + gap, cy + size * .36f, p, L.on);
-        tri(c, x + all - ts / 2, cy, ts, right, L.key);
+        if (right) { glowText(c, "SEEK", x, cy + size * .36f, p, L.on); tri(c, x + all - ts / 2, cy, ts, true, L.key); }
+        else { tri(c, x + ts / 2, cy, ts, false, L.key); glowText(c, "SEEK", x + ts + gap, cy + size * .36f, p, L.on); }
     }
 
     /** v631: SEEK label at a given size, for a flatter key (same look as seekLabel). */
@@ -370,13 +370,13 @@ public final class RadioArt {
         size = Math.min(size, k.height() * .62f);
         Paint p = text(L.key, size, SEEKF != null ? SEEKF : COND, Paint.Align.LEFT);
         p.setLetterSpacing(.08f);
-        float tw = p.measureText("SEEK"), ts = size * .52f, gap = size * .38f;
-        float all = ts + gap + tw + gap + ts, room = k.width() * .9f;
-        if (all > room) { float f = room / all; size *= f; p.setTextSize(size); tw = p.measureText("SEEK"); ts *= f; gap *= f; all = room; }
+        // v632 (Mike): one arrow only, on the button's outer side ("< SEEK" left, "SEEK >" right); arrow + word centred together
+        float tw = p.measureText("SEEK") - .08f * size, ts = size * .52f, gap = size * .38f;   // no trailing letter gap
+        float all = ts + gap + tw, room = k.width() * .9f;
+        if (all > room) { float f = room / all; size *= f; p.setTextSize(size); tw = p.measureText("SEEK") - .08f * size; ts *= f; gap *= f; all = room; }
         float x = k.centerX() - all / 2, cy = k.centerY();
-        tri(c, x + ts / 2, cy, ts, right, L.key);
-        glowText(c, "SEEK", x + ts + gap, cy + size * .36f, p, L.on);
-        tri(c, x + all - ts / 2, cy, ts, right, L.key);
+        if (right) { glowText(c, "SEEK", x, cy + size * .36f, p, L.on); tri(c, x + all - ts / 2, cy, ts, true, L.key); }
+        else { tri(c, x + ts / 2, cy, ts, false, L.key); glowText(c, "SEEK", x + ts + gap, cy + size * .36f, p, L.on); }
     }
 
     static void tri(Canvas c, float cx, float cy, float s, boolean right, int col) {
@@ -810,6 +810,10 @@ public final class RadioArt {
      *  MLOGO of the width), seek | power | seek (37/26/37) across the whole bottom row (MSCR of the height above it);
      *  Desktop = title + screen KTOP of the height over power | seek | seek (36/31.5/32.5). Zone weights in widget_mini_*.xml match. */
     static final float[] MN = { 2.7f, 4.4f }, MK = { 1.9f, 3.4f };
+    /** v632 (Mike): the small Digital widget's buttons are half as tall, its bottom comes up with them: 83 of the old 100
+     *  units tall, so a wider shape; the screen row is DSCR of the height (widget_mini_digital.xml: 50 / 33). */
+    static final float DMH = 83f, DSCR = 50f / DMH;
+    static final float[] DMN = { MN[0] * 100f / DMH, MN[1] * 100f / DMH };
     static final float MLOGO = .2f, MSCR = .5f, KTOP = .56f;
 
     /** The small widgets' screen text: band + frequency on the left, CH (when on a preset) on the right, the station name between. */
@@ -887,10 +891,10 @@ public final class RadioArt {
     /** Digital Classic, small: GHZ / TUNER / APP beside the VFD window, then seek | power | seek. */
     public static Bitmap digitalMini(RadioState s, int W, int H) {
         Bitmap b = make(W, H);
-        RectF f = box(b.getWidth(), b.getHeight(), MN);
+        RectF f = box(b.getWidth(), b.getHeight(), DMN);
         Canvas c = new Canvas(b);
         c.translate(f.left, f.top);
-        float W0 = f.width(), u = f.height() / 100f, x0 = W0 * MLOGO, mid = u * 100 * MSCR;
+        float W0 = f.width(), u = f.height() / DMH, x0 = W0 * MLOGO, mid = u * 50;   // u = the v631 unit, so the top row is unchanged
         Lights L = new Lights(s, "digital");
         digitalCase(c, Math.round(W0), Math.round(f.height()), u * .7f);
         RectF r = new RectF(x0, u * 5, W0 - u * 6, mid - u * 3);   // v631 (Mike): a few pixels higher
@@ -906,12 +910,12 @@ public final class RadioArt {
             c.drawRoundRect(r, rr, rr, gw);
         }
         miniScreenText(c, s, r, L.on ? L.ink : L.ghost, L.on ? L.ink : L.ghost, BOLD, MED, L.on, true, L.ghost);
-        // flat seek keys (icons the size they were, clear of the edges) and the square power key, centred in its part
-        float ky0 = mid + u * 6, ky1 = u * 90, kh = ky1 - ky0, icon = u * 9;
-        RectF pk = new RectF(W0 * .5f - kh * .62f, ky0, W0 * .5f + kh * .62f, ky1);
-        digitalPower(c, pk, u * 1.4f, L);
-        digitalKeyIcon(c, new RectF(u * 6, ky0, W0 * .37f - u * 2, ky1), u * 1.4f, L.key, L.on, false, icon);
-        digitalKeyIcon(c, new RectF(W0 * .63f + u * 2, ky0, W0 - u * 6, ky1), u * 1.4f, L.key, L.on, true, icon);
+        // v632 (Mike): all three keys half as tall (tops where they were), symbols centred in them; the case ends 10 units below
+        float ky0 = mid + u * 6, ky1 = ky0 + u * 17, kh = ky1 - ky0;
+        RectF pk = new RectF(W0 * .5f - u * 21, ky0, W0 * .5f + u * 21, ky1);
+        digitalPower(c, pk, u * 1.2f, L);
+        digitalKeyIcon(c, new RectF(u * 6, ky0, W0 * .37f - u * 2, ky1), u * 1.2f, L.key, L.on, false, kh * .32f);
+        digitalKeyIcon(c, new RectF(W0 * .63f + u * 2, ky0, W0 - u * 6, ky1), u * 1.2f, L.key, L.on, true, kh * .32f);
         return b;
     }
 
@@ -927,13 +931,13 @@ public final class RadioArt {
         c.drawRoundRect(k, rad, rad, p);
         c.drawRoundRect(k, rad, rad, line(0xFF111315, Math.max(1f, u * .6f)));
         c.drawLine(k.left + rad, k.top + u * .8f, k.right - rad, k.top + u * .8f, line(0x26FFFFFF, Math.max(1f, u * .6f)));
-        float h = k.height();
-        Paint t = text(L.key, h * .2f, BOLD, Paint.Align.CENTER);
+        float h = k.height(), flat = k.width() > h * 1.6f ? 1f : 0f;   // v632: a flat key (small Digital) - bigger text and light
+        Paint t = text(L.key, h * (.2f + .14f * flat), BOLD, Paint.Align.CENTER);
         t.setLetterSpacing(.12f);
         float tw = t.measureText("POWER"), tm = k.width() * .78f;
         if (tw > tm) t.setTextSize(t.getTextSize() * tm / tw);
-        glowText(c, "POWER", k.centerX(), k.top + h * .46f, t, L.on);
-        float bw = k.width() * .42f, bh = Math.max(2f, h * .09f), by = k.top + h * .7f;
+        glowText(c, "POWER", k.centerX(), k.top + h * (.46f + .05f * flat), t, L.on);
+        float bw = k.width() * (.42f - .1f * flat), bh = Math.max(2f, h * (.09f + .05f * flat)), by = k.top + h * (.7f + .06f * flat);
         RectF lamp = new RectF(k.centerX() - bw / 2, by - bh / 2, k.centerX() + bw / 2, by + bh / 2);
         int lc = L.on ? L.led : L.ledOff;
         c.drawRoundRect(lamp, bh * .3f, bh * .3f, fill(0xFF0A0B0C));   // the dark slot it sits in

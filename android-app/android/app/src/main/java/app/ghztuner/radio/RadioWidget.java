@@ -76,7 +76,7 @@ public abstract class RadioWidget extends AppWidgetProvider {
         v.setViewPadding(R.id.r_zones, Math.round(f.left), Math.round(f.top), Math.round(pw - f.right), Math.round(ph - f.bottom));
         RadioActionReceiver.wire(c, v);
         PendingIntent open = openApp(c);
-        if (w.opens()) v.setOnClickPendingIntent(R.id.r_open, open);   // v592: the button-only widgets have no display to tap
+        if (w.opens()) v.setOnClickPendingIntent(R.id.r_open, open);   // v632 (Mike): the small widgets open the app from their screen / logo too
         if (w instanceof Analog) v.setOnClickPendingIntent(R.id.r_open2, open);
         return v;
     }
@@ -189,7 +189,6 @@ public abstract class RadioWidget extends AppWidgetProvider {
     /* v592 (Mike): smaller widgets with only power and the two seek buttons */
 
     public static class AnalogMini extends RadioWidget {
-        boolean opens() { return false; }
         boolean fades() { return true; }
         int layout() { return R.layout.widget_mini_analog; }
         Bitmap draw(RadioState s, int w, int h) { return fadeOff != null ? RadioArt.blend(RadioArt.analogMini(fadeOff, w, h), RadioArt.analogMini(fadeOnS, w, h), null, kAn, kAn) : RadioArt.analogMini(s, w, h); }
@@ -199,17 +198,15 @@ public abstract class RadioWidget extends AppWidgetProvider {
     }
 
     public static class DigitalMini extends RadioWidget {
-        boolean opens() { return false; }
         boolean fades() { return true; }
         int layout() { return R.layout.widget_mini_digital; }
         Bitmap draw(RadioState s, int w, int h) { return fadeOff != null ? RadioArt.blend(RadioArt.digitalMini(fadeOff, w, h), RadioArt.digitalMini(fadeOnS, w, h), null, kKeys, kKeys) : RadioArt.digitalMini(s, w, h); }
-        float[] range() { return RadioArt.MN; }
+        float[] range() { return RadioArt.DMN; }
         int defW() { return 250; }
-        int defH() { return 80; }
+        int defH() { return 66; }
     }
 
     public static class DesktopMini extends RadioWidget {
-        boolean opens() { return false; }
         int layout() { return R.layout.widget_mini_desktop; }
         Bitmap draw(RadioState s, int w, int h) { return RadioArt.desktopMini(s, w, h); }
         float[] range() { return RadioArt.MK; }
