@@ -142,6 +142,7 @@
 <!-- v610 (Mike): Options > Obligatory Stuff & Things > Privacy policy - a page saying exactly what the app keeps on the phone, what leaves it (fonts, update check, only what the user shares), crash reports, permissions and how to remove data. -->
 <!-- v609 (Mike): Basic options > Crash reports (last button): errors and crashes are saved on the phone only (newest 20, dfm-crash), with Copy / Share / Delete all and a switch to stop saving them. The Android app also keeps native crashes (CrashPlugin). Next start after a crash shows a one-line notice. -->
 <!-- v625 (Mike): seasonal holiday icons removed (switch, Holiday days page, icons) - the app icon is the picked logo again; the Android app puts the theme icon back after updating. -->
+<!-- v629 (Mike): no light-up when pressing buttons on Analog / Digital Classic (tap highlight, tab brightening, sticky hover glow); press movement kept. -->
 <!-- v628 (Mike): Skip intro switch moved onto its own page behind a Basic options button (like the other options). -->
 <!-- v627 (Mike): Basic options > Skip intro switch (above Backups, off by default) - on: no startup sequence or splash; the picked app icon shows on black only while the app loads, then the radio. -->
 <!-- v607 (Mike): on Analog + Digital Classic the settings panel starts where the bottom face tabs end (12px lower), whether the tabs are shown or not, portrait and landscape. -->
@@ -2706,6 +2707,12 @@ body.win-open { overflow: hidden; }
 .ftg[data-e="left"] .ftab { transform: rotate(180deg); border-radius: 7px 0 0 7px; }   /* reads bottom to top; turned, so its rounded side faces the middle */
 .ftg[data-e="right"] .ftab { border-radius: 7px 0 0 7px; }
 .ftg .ftab:active { filter: brightness(1.25); }
+/* v629 (Mike): pressing a button on Analog / Digital Classic no longer lights it up (the phone's tap highlight, the tabs'
+   brightening and the corner buttons' brightening after a tap or while Settings is open); the press movement stays */
+:root[data-face="classic"] #unit, :root[data-face="classic"] #unit *, :root[data-face="90s"]:not([data-skin="w98"]) #unit, :root[data-face="90s"]:not([data-skin="w98"]) #unit *, #ftabs, #ftabs * { -webkit-tap-highlight-color: transparent; }
+.ftg .ftab:active { filter: none; }
+:root[data-face="classic"] .fab:hover, :root[data-face="classic"] .fab[aria-expanded="true"],
+:root[data-face="90s"]:not([data-skin="w98"]) .fab:hover, :root[data-face="90s"]:not([data-skin="w98"]) .fab[aria-expanded="true"] { filter: none; }
 /* v605 (Mike): both tabs as wide as 'Visualizer'; letter-spacing leaves a gap after the last letter, so the same gap goes before the first */
 .ftab > span { grid-area: 1 / 1; }
 .ftab > .ft-sz { visibility: hidden; }

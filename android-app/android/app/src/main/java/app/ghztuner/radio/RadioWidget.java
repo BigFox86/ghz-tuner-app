@@ -195,7 +195,7 @@ public abstract class RadioWidget extends AppWidgetProvider {
         Bitmap draw(RadioState s, int w, int h) { return fadeOff != null ? RadioArt.blend(RadioArt.analogMini(fadeOff, w, h), RadioArt.analogMini(fadeOnS, w, h), null, kAn, kAn) : RadioArt.analogMini(s, w, h); }
         float[] range() { return RadioArt.MN; }
         int defW() { return 250; }
-        int defH() { return 72; }
+        int defH() { return 110; }
     }
 
     public static class DigitalMini extends RadioWidget {
@@ -205,7 +205,7 @@ public abstract class RadioWidget extends AppWidgetProvider {
         Bitmap draw(RadioState s, int w, int h) { return fadeOff != null ? RadioArt.blend(RadioArt.digitalMini(fadeOff, w, h), RadioArt.digitalMini(fadeOnS, w, h), null, kKeys, kKeys) : RadioArt.digitalMini(s, w, h); }
         float[] range() { return RadioArt.MN; }
         int defW() { return 250; }
-        int defH() { return 72; }
+        int defH() { return 110; }
     }
 
     public static class DesktopMini extends RadioWidget {
@@ -214,6 +214,6 @@ public abstract class RadioWidget extends AppWidgetProvider {
         Bitmap draw(RadioState s, int w, int h) { return RadioArt.desktopMini(s, w, h); }
         float[] range() { return RadioArt.MK; }
         int defW() { return 250; }
-        int defH() { return 72; }
+        int defH() { return 110; }
     }
 }
