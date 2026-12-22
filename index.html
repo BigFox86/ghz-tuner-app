@@ -133,11 +133,7 @@
 <!-- v588 (Mike): bottom face tabs touch the radio face's bottom edge (gap 0), portrait and landscape, both faces. -->
 <!-- v587 (Mike): face tabs on the bottom edge sit just under the radio face (same gap on Analog and Digital), not at the bottom of the screen; never lower than the screen bottom. -->
 <!-- v559 (Mike): face tabs (#ftabs) sit on the radio's first screen and scroll with the page instead of staying fixed over the settings. -->
-<!-- v624 (Mike): Holiday days list shows each holiday's icon (picked logo) beside its name and a tick box per holiday - all ticked by default, tap for X to skip that holiday. -->
-<!-- v622 (Mike): Holiday days shows which app icon is on now and which one shows after leaving the app, has its own Seasonal icons switch, and moving a holiday's dots turns Seasonal icons on. -->
-<!-- v621 (Mike): Seasonal icons > Holiday days - every holiday can show its icon from up to 30 days before to 30 days after (two-dot slider, default the day itself), and 'Show it today' tries any holiday's icon until midnight. -->
 <!-- v620 (Mike): plays nearly any sound file (WMA, AIFF, ALAC, AC3, DTS, APE, WavPack and more are converted once by a built-in sound-only FFmpeg, codecs/) and takes the sound from video files (pulled out into its own audio file, so playback never decodes the picture). -->
-<!-- v613 (Mike): seasonal app icons (Android app) - Basic options > App Theme Options > Seasonal icons switch; on 15 holidays the launcher icon is the picked logo with holiday accents, switched just after midnight. -->
 <!-- v612 (Mike): Android app - Back up now / Back up with tracks open the share sheet too (like stations and lineups), plus 'Send the backup again'. -->
 <!-- v608 (Mike): Android app - making a share file (Send / Broadcast / Shared) opens Android's share sheet, so it can go by messages, email, Drive, Bluetooth, Quick Share or any app; Send tab has 'Send it again' for the file just made. -->
 <!-- v621 (Mike): Obligatory Stuff & Things - new Credits button at the top (plain text credits, fonts included), Privacy policy right below it, Roll the credits renamed Fun credits; fonts moved out of the fun credits. -->
@@ -145,6 +141,7 @@
 <!-- v611 (Mike): fonts built into the app (no Google Fonts request); Privacy policy says the update check is the only automatic connection. -->
 <!-- v610 (Mike): Options > Obligatory Stuff & Things > Privacy policy - a page saying exactly what the app keeps on the phone, what leaves it (fonts, update check, only what the user shares), crash reports, permissions and how to remove data. -->
 <!-- v609 (Mike): Basic options > Crash reports (last button): errors and crashes are saved on the phone only (newest 20, dfm-crash), with Copy / Share / Delete all and a switch to stop saving them. The Android app also keeps native crashes (CrashPlugin). Next start after a crash shows a one-line notice. -->
+<!-- v625 (Mike): seasonal holiday icons removed (switch, Holiday days page, icons) - the app icon is the picked logo again; the Android app puts the theme icon back after updating. -->
 <!-- v607 (Mike): on Analog + Digital Classic the settings panel starts where the bottom face tabs end (12px lower), whether the tabs are shown or not, portrait and landscape. -->
 <!-- v605 (Mike): face tabs Visualizer and Sharing are the same size - each tab holds an invisible 'Visualizer' sizer so Sharing is as wide, and the word is centred (letter-spacing evened out). -->
 <!-- v604 (Mike): new defaults for a fresh install - constant static 12, intensity 15, intermittency 35, Realistic AM on, button and knob sounds 50, sunset and sunrise fade 5 min, computer sounds off with hard drive 10 / fan 15 / activity 10. Saved settings are kept. -->
@@ -265,27 +262,6 @@
 #spl.np .spl-tap { filter: opacity(0); transition: none; }   /* v553 (Mike): the hint fades in as the stars start rolling off */
 #spl.out img.spl-lg { opacity: 0; transition: opacity 1.6s cubic-bezier(.45,0,.7,1) 1.4s; }
 @media (prefers-reduced-motion: reduce) { #spl img.spl-lg, #spl.in img.spl-lg { translate: none; } #spl.in img.spl-lg { transition: opacity 1.4s ease; } }
-/* v621 (Mike): Holiday days - list + two-dot slider */
-#holList { display: grid; gap: 8px; margin: 10px 0; }
-.hol-it { border-radius: 9px; }
-.hol-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: stretch; }
-.hol-row .lt-btn { width: 100%; }
-.hol-row .lt-btn .srow-t { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 10px; align-items: center; }
-.hol-row .lt-btn .srow-t img { grid-row: 1 / span 2; width: 44px; height: 44px; border-radius: 11px; }
-.hol-ck { width: 52px; border-radius: 9px; border: 1px solid var(--m-bd); background: var(--m-card); color: var(--m-fg); display: grid; place-items: center; cursor: pointer; padding: 0; }
-.hol-ck svg { width: 28px; height: 28px; }
-.hol-it.off .lt-btn { opacity: .5; }
-.hol-ed { padding: 8px 6px 4px; }
-.hol-dual { position: relative; height: 30px; margin: 6px 4px; }
-.hol-dual .hol-tr { position: absolute; left: 10px; right: 10px; top: 12px; height: 6px; border-radius: 3px; background: var(--m-sloff); }
-.hol-dual .hol-on { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--m-slon); }
-.hol-dual .hol-mid { position: absolute; top: -5px; width: 2px; height: 16px; margin-left: -1px; background: var(--m-thon); opacity: .7; }
-.win .hol-dual input[type="range"] { position: absolute; left: 0; top: 2px; width: 100%; margin: 0; pointer-events: none; }
-.win .hol-dual input[type="range"]::-webkit-slider-runnable-track { background: transparent; }
-.win .hol-dual input[type="range"]::-webkit-slider-thumb { pointer-events: auto; position: relative; z-index: 2; }
-.win .hol-dual input[type="range"]::-moz-range-thumb { pointer-events: auto; }
-.hol-sum { text-align: center; font-weight: 600; margin: 2px 0 8px; }
-.hol-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 </style>
 <script>
 /* v609 (Mike): crash reports. Any error the app doesn't handle is saved here, on this phone only (localStorage dfm-crash,
@@ -3367,25 +3343,6 @@ body.win-open { overflow: hidden; }
       </div>
   </div>
 </div>
-<div class="win sub-set" id="win-bhol" data-parent="bmenu" role="dialog" aria-labelledby="wt-bhol" hidden>
-  <div class="win-h">
-    <button class="win-x back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <h3 id="wt-bhol">Holiday days</h3>
-    <button class="win-x close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-  </div>
-  <div class="win-b">   <!-- v621 (Mike) -->
-      <small class="gnote">Tap a holiday to choose the days its icon shows: drag the left dot to start up to 30 days before, the right dot to keep it up to 30 days after. Seasonal icons must be on (switch below).</small>
-      <div class="group" id="holNow" hidden>   <!-- v622 (Mike) -->
-        <div class="switch-row">
-          <label for="holOn2">Seasonal icons</label>
-          <input type="checkbox" role="switch" id="holOn2" class="switch">
-        </div>
-        <small class="gnote" id="holState"></small>
-      </div>
-      <div id="holList"></div>
-      <small class="gnote" id="holMsg"></small>
-  </div>
-</div>
 <div class="win sub-set" id="win-bmenu" data-parent="basic" role="dialog" aria-labelledby="wt-bmenu" hidden>
   <div class="win-h">
     <button class="win-x back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -3404,14 +3361,6 @@ body.win-open { overflow: hidden; }
           <option value="iii">Liberty logo</option><option value="vc">Prosperity logo</option><option value="sa">Family logo</option><option value="auto">Follow the app theme</option>
         </select></div>
         <small class="gnote">The icon on the home screen and in the app list. It changes once you leave the app. Some phones take the old icon off the home screen when it changes: add it again from the app list.</small>
-      </div>
-      <div class="group" id="holGrp" hidden>   <!-- v613 (Mike) -->
-        <div class="switch-row">
-          <label for="holOn">Seasonal icons</label>
-          <input type="checkbox" role="switch" id="holOn" class="switch">
-        </div>
-        <small class="gnote">On holidays the app icon wears that holiday's colours: New Year's, Valentine's Day, St. Patrick's Day, Easter, May the 4th, Cinco de Mayo, Mother's Day, Memorial Day, Flag Day, Father's Day, 4th of July, Halloween, Veterans Day, Thanksgiving and Christmas. It uses the logo picked above and goes back to it afterwards.</small>
-        <button class="lt-btn" data-win="bhol" type="button"><span class="srow-t"><b>Holiday days</b><span class="srow-v" id="sv-bhol">Pick how long each holiday's icon shows, or try one today</span></span></button>   <!-- v621 (Mike) -->
       </div>
   </div>
 </div>
@@ -7458,125 +7407,14 @@ function renderThemes() {
 }
 /* v596-v597 (Mike): the Android app's launcher icon - a fixed logo (default Liberty, so it never changes by itself) or
    following the menu theme; Basic options > Menu Theme Options > App icon (Android app only) */
-/* v621 (Mike): Holiday days - each holiday's icon can show from up to 30 days before to 30 days after (default: the day
-   itself), and any one can be tried today. Same dates as IconSwitch.java (US dates). */
-const HOLS = [['newyear', "New Year's"], ['valentine', "Valentine's Day"], ['stpatrick', "St. Patrick's Day"], ['easter', 'Easter'],
-  ['starwars', 'May the 4th'], ['cinco', 'Cinco de Mayo'], ['mother', "Mother's Day"], ['memorial', 'Memorial Day'], ['flag', 'Flag Day'],
-  ['father', "Father's Day"], ['july4', '4th of July'], ['halloween', 'Halloween'], ['veterans', 'Veterans Day'],
-  ['thanksgiving', 'Thanksgiving'], ['christmas', 'Christmas']];
-function holNth(y, m, dow, n) { const d = new Date(y, m, 1); d.setDate(1 + (dow - d.getDay() + 7) % 7 + 7 * (n - 1)); return d; }
-function holLast(y, m, dow) { const d = new Date(y, m + 1, 0); d.setDate(d.getDate() - (d.getDay() - dow + 7) % 7); return d; }
-function holEaster(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25),
-  g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7,
-  m = Math.floor((a + 11 * h + 22 * l) / 451); return new Date(y, Math.floor((h + l - 7 * m + 114) / 31) - 1, (h + l - 7 * m + 114) % 31 + 1); }
-function holDate(id, y) {
-  switch (id) {
-    case 'newyear': return new Date(y, 0, 1); case 'valentine': return new Date(y, 1, 14); case 'stpatrick': return new Date(y, 2, 17);
-    case 'easter': return holEaster(y); case 'starwars': return new Date(y, 4, 4); case 'cinco': return new Date(y, 4, 5);
-    case 'mother': return holNth(y, 4, 0, 2); case 'memorial': return holLast(y, 4, 1); case 'flag': return new Date(y, 5, 14);
-    case 'father': return holNth(y, 5, 0, 3); case 'july4': return new Date(y, 6, 4); case 'halloween': return new Date(y, 9, 31);
-    case 'veterans': return new Date(y, 10, 11); case 'thanksgiving': return holNth(y, 10, 4, 4); case 'christmas': return new Date(y, 11, 25);
-  }
-}
-function holDays() { const o = store.get('holDays', {}); return o && typeof o === 'object' ? o : {}; }
-function holRange(id) { const r = holDays()[id]; return Array.isArray(r) ? [Math.max(0, Math.min(30, r[0] | 0)), Math.max(0, Math.min(30, r[1] | 0))] : [0, 0]; }
-function holOff() { const o = store.get('holOff', []); return Array.isArray(o) ? o : []; }
-function holLogo() { const p = store.get('appIcon', 'iii'), t = p === 'auto' ? root.dataset.mt : p; return ['iii', 'vc', 'sa'].includes(t) ? t : 'iii'; }
-function holToday() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-function holTry() { const t = store.get('holTry', null); return t && t.day === holToday() ? t.id : null; }
-/* the holiday's next showing: this year's, unless its last day has passed */
-function holNext(id) { const now = new Date(); now.setHours(0, 0, 0, 0); const [, a] = holRange(id);
-  let d = holDate(id, now.getFullYear()); if (d.getTime() + a * 864e5 < now.getTime()) d = holDate(id, now.getFullYear() + 1); return d; }
-function holFmt(d) { return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); }
-function holSpan(id) { const [b, a] = holRange(id), d = holNext(id);
-  if (!b && !a) return holFmt(d) + ' only';
-  const s = new Date(d), e = new Date(d); s.setDate(s.getDate() - b); e.setDate(e.getDate() + a);
-  return holFmt(s) + ' to ' + holFmt(e) + ' (' + (b + a + 1) + ' days)'; }
-let holOpen = null;
-function holRender() {
-  const list = document.getElementById('holList'); if (!list) return; list.textContent = '';
-  const tr = holTry();
-  for (const [id, name] of HOLS) {
-    const off = holOff().includes(id);
-    const it = document.createElement('div'); it.className = 'hol-it' + (off ? ' off' : '');
-    const row = document.createElement('div'); row.className = 'hol-row';
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'lt-btn'; b.setAttribute('aria-expanded', String(holOpen === id));
-    b.innerHTML = '<span class="srow-t"><img alt="" loading="lazy"><b></b><span class="srow-v"></span></span>';
-    b.querySelector('img').src = 'icons/holiday/' + holLogo() + '_' + id + '.webp';   /* v624 (Mike): the icon beside its name */
-    b.querySelector('b').textContent = name + (tr === id ? ' (showing today)' : ''); b.querySelector('.srow-v').textContent = off ? 'Off' : holSpan(id);
-    b.addEventListener('click', () => { holOpen = holOpen === id ? null : id; holRender(); });
-    /* v624 (Mike): tick box per holiday, all on by default; X = that holiday is skipped */
-    const ck = document.createElement('button'); ck.type = 'button'; ck.className = 'hol-ck'; ck.setAttribute('role', 'checkbox'); ck.setAttribute('aria-checked', String(!off));
-    ck.setAttribute('aria-label', name + (off ? ' off' : ' on'));
-    ck.innerHTML = '<svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="3" width="22" height="22" rx="4" fill="none" stroke="currentColor" stroke-width="2.2"/>'
-      + (off ? '<path d="M9 9l10 10M19 9L9 19" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>'
-             : '<path d="M8 14.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>') + '</svg>';
-    ck.addEventListener('click', () => { const o = holOff().filter(x => x !== id); if (!off) o.push(id); store.set('holOff', o); appIconSync(); holRender(); setTimeout(holState, 150); });
-    row.appendChild(b); row.appendChild(ck); it.appendChild(row);
-    if (holOpen === id) {
-      const ed = document.createElement('div'); ed.className = 'hol-ed'; const [bf, af] = holRange(id);
-      ed.innerHTML = '<div class="hol-dual"><div class="hol-tr"><div class="hol-on"></div><div class="hol-mid" style="left:50%"></div></div>'
-        + '<input type="range" min="-30" max="30" step="1" aria-label="First day"><input type="range" min="-30" max="30" step="1" aria-label="Last day"></div>'
-        + '<div class="hol-sum"></div><div class="hol-btns"><button class="icon-btn" type="button">Just the day</button><button class="icon-btn" type="button"></button></div>';
-      const [lo, hi] = ed.querySelectorAll('input'), on = ed.querySelector('.hol-on'), sum = ed.querySelector('.hol-sum'), [rs, tb] = ed.querySelectorAll('.hol-btns button');
-      lo.value = -bf; hi.value = af;
-      const show = () => { const l = +lo.value, h = +hi.value; on.style.left = ((l + 30) / 60 * 100) + '%'; on.style.width = ((h - l) / 60 * 100) + '%';
-        sum.textContent = holSpan(id); b.querySelector('.srow-v').textContent = holSpan(id); };
-      const save = () => { if (+lo.value > 0) lo.value = 0; if (+hi.value < 0) hi.value = 0;
-        const o = holDays(); if (+lo.value === 0 && +hi.value === 0) delete o[id]; else o[id] = [-lo.value, +hi.value];
-        store.set('holDays', o); show(); };
-      lo.addEventListener('input', save); hi.addEventListener('input', save);
-      const done = () => { if (!store.get('holIcons', false) && (+lo.value || +hi.value)) { store.set('holIcons', true);
-          const m = document.getElementById('holOn'); if (m) m.checked = true; holMsg('Seasonal icons turned on.'); }
-        appIconSync(); setTimeout(holState, 150); };
-      lo.addEventListener('change', done); hi.addEventListener('change', done);
-      rs.addEventListener('click', () => { lo.value = 0; hi.value = 0; save(); done(); });
-      tb.textContent = tr === id ? 'Stop showing it' : 'Show it today';
-      tb.addEventListener('click', () => {
-        if (tr === id) { store.set('holTry', null); holMsg('Back to the normal icon once you leave the app.'); }
-        else { store.set('holTry', { id, day: holToday() }); holMsg('The ' + name + ' icon shows once you leave the app, until midnight tonight.'); }
-        appIconSync(); holRender(); setTimeout(holState, 150); });
-      it.appendChild(ed); requestAnimationFrame(show);
-    }
-    list.appendChild(it);
-  }
-}
-/* v622 (Mike: moved the Christmas dots, nothing changed): the page says which icon is on and which shows after leaving,
-   and has its own Seasonal icons switch (moving a holiday's dots turns it on) */
-function holName(alias) { if (!alias) return '';
-  const m = /^\.Icon_(iii|vc|sa)_(\w+)$/.exec(alias), L = { iii: 'Liberty', vc: 'Prosperity', sa: 'Family', IconIII: 'Liberty', IconVC: 'Prosperity', IconSA: 'Family' };
-  if (m) { const h = HOLS.find(x => x[0] === m[2]); return L[m[1]] + ' logo, ' + (h ? h[1] : m[2]); }
-  return (L[alias.slice(1)] || alias) + ' logo'; }
-function holState() {
-  const g = document.getElementById('holNow'), sw = document.getElementById('holOn2'), st = document.getElementById('holState'); if (!g) return;
-  let R = null; try { R = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Radio; } catch (e) {}
-  g.hidden = false; sw.checked = !!store.get('holIcons', false);
-  const today = HOLS.find(([id]) => { if (holOff().includes(id)) return false; const [b, a] = holRange(id), t = new Date(); t.setHours(0, 0, 0, 0);
-    return [-1, 0, 1].some(k => { const d = holDate(id, t.getFullYear() + k); return t >= d.getTime() - b * 864e5 && t <= d.getTime() + a * 864e5; }); });
-  let line = holTry() ? 'Trying an icon today.' : !sw.checked ? 'Seasonal icons are off, so only Show it today changes the icon.'
-    : today ? 'Today counts as ' + today[1] + '.' : 'No holiday today with these days.';
-  st.textContent = line;
-  if (R && R.iconState) R.iconState().then(o => { if (!o) return;
-    st.textContent = line + ' Icon now: ' + (holName(o.current) || 'unknown') + '.' + (o.target && o.target !== o.current ? ' After you leave the app: ' + holName(o.target) + '.' : '')
-      + (o.info ? ' [' + o.info + ']' : ''); }).catch(() => {});
-}
-document.getElementById('holOn2').addEventListener('change', e => { store.set('holIcons', e.target.checked);
-  const m = document.getElementById('holOn'); if (m) m.checked = e.target.checked; appIconSync(); setTimeout(holState, 150); });
-function holMsg(t) { const m = document.getElementById('holMsg'); if (m) m.textContent = t; }
-document.querySelectorAll('[data-win="bhol"]').forEach(b => b.addEventListener('click', () => { holOpen = null; holMsg(''); holRender(); holState(); }));
 function appIconSync() {
   try { const R = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Radio; if (!(R && R.icon && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
-    const pick = store.get('appIcon', 'iii'); R.icon({ theme: pick === 'auto' ? root.dataset.mt : pick, holidays: !!store.get('holIcons', false),
-      ranges: HOLS.map(([id]) => id + ':' + (holOff().includes(id) ? 'x' : holRange(id).join(':'))).join(','), tryId: holTry() || '', tryDay: holToday() });   /* v621 */ } catch (e) {}
+    const pick = store.get('appIcon', 'iii'); R.icon({ theme: pick === 'auto' ? root.dataset.mt : pick }); } catch (e) {}
 }
 (() => { const sel = document.getElementById('appIcon'), g = document.getElementById('aiGrp'); if (!sel || !g) return;
   let nat = false; try { nat = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.Plugins && Capacitor.Plugins.Radio); } catch (e) {}
   if (!nat) return; g.hidden = false; sel.value = store.get('appIcon', 'iii');
-  sel.addEventListener('change', () => { store.set('appIcon', sel.value); appIconSync(); });
-  /* v613 (Mike): seasonal icons on/off (off by default) */
-  const hg = document.getElementById('holGrp'), ho = document.getElementById('holOn');
-  if (hg && ho) { hg.hidden = false; ho.checked = !!store.get('holIcons', false);
-    ho.addEventListener('change', () => { store.set('holIcons', ho.checked); appIconSync(); }); } })();
+  sel.addEventListener('change', () => { store.set('appIcon', sel.value); appIconSync(); }); })();
 function applyUi() {
   root.dataset.mt = mtOf()[0];
   appIconSync();
