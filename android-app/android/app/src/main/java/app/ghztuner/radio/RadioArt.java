@@ -365,6 +365,20 @@ public final class RadioArt {
         tri(c, x + all - ts / 2, cy, ts, right, L.key);
     }
 
+    /** v631: SEEK label at a given size, for a flatter key (same look as seekLabel). */
+    static void seekLabelAt(Canvas c, RectF k, boolean right, Lights L, float size) {
+        size = Math.min(size, k.height() * .62f);
+        Paint p = text(L.key, size, SEEKF != null ? SEEKF : COND, Paint.Align.LEFT);
+        p.setLetterSpacing(.08f);
+        float tw = p.measureText("SEEK"), ts = size * .52f, gap = size * .38f;
+        float all = ts + gap + tw + gap + ts, room = k.width() * .9f;
+        if (all > room) { float f = room / all; size *= f; p.setTextSize(size); tw = p.measureText("SEEK"); ts *= f; gap *= f; all = room; }
+        float x = k.centerX() - all / 2, cy = k.centerY();
+        tri(c, x + ts / 2, cy, ts, right, L.key);
+        glowText(c, "SEEK", x + ts + gap, cy + size * .36f, p, L.on);
+        tri(c, x + all - ts / 2, cy, ts, right, L.key);
+    }
+
     static void tri(Canvas c, float cx, float cy, float s, boolean right, int col) {
         Path p = new Path();
         if (right) { p.moveTo(cx - s * .45f, cy - s * .55f); p.lineTo(cx + s * .55f, cy); p.lineTo(cx - s * .45f, cy + s * .55f); }
@@ -641,8 +655,9 @@ public final class RadioArt {
         float u = H / 100f;
         Lights L = new Lights(s, "digital");
         digitalCase(c, W, H, u);
-        float kr = Math.min(u * 25, W * .055f);
-        knob(c, W * .08f, u * 37, kr, 40, 0, true, L.on ? L.led : L.ledOff, RID_LOW, true, L.on);   // v582: moved up, no upper knurling; v583: light in the middle
+        // v631 (Mike): a square power key with a light bar instead of the knob, centred in its column (the power zone, 16% wide)
+        float ps = Math.min(u * 46, W * .12f);
+        digitalPower(c, new RectF(W * .08f - ps / 2, u * 37 - ps / 2, W * .08f + ps / 2, u * 37 + ps / 2), u, L);
         digitalLogo(c, s, L, W * .08f, u * 68, W * .14f, u * 26);
         digitalLcd(c, s, L, new RectF(W * .16f + u * 2, u * 10, W * .76f - u * 2, u * 90), true);
         digitalKeys(c, new RectF(W * .76f + u * 3, u * 20, W - u * 8, u * 80), u, L.key, L.on);   // v583: taller
@@ -790,11 +805,11 @@ public final class RadioArt {
 
     /* ------------------------------------------------------------------ button-only widgets (v592, Mike) */
 
-    /** Width:height of the small widgets. v629 (Mike): a screen on top (band, frequency, station name), the logo on the left
-     *  of Analog / Digital, the "Ghz Tuner App" title line on Desktop. The zone weights in widget_mini_*.xml must match:
-     *  Analog / Digital = logo column MLOGO of the width, then screen MSCR of the height over seek | power | seek (37/26/37);
-     *  Desktop = title + screen KTOP of the height over power | seek | seek (36/31.5/32.5). */
-    static final float[] MN = { 2.0f, 3.6f }, MK = { 1.9f, 3.4f };
+    /** Width:height of the small widgets. v629 (Mike): a screen on top (band, frequency, station name). v631 (Mike: the small
+     *  ones must be smaller than the big ones, tightened up): Analog / Digital = logo beside the screen on the top row (logo
+     *  MLOGO of the width), seek | power | seek (37/26/37) across the whole bottom row (MSCR of the height above it);
+     *  Desktop = title + screen KTOP of the height over power | seek | seek (36/31.5/32.5). Zone weights in widget_mini_*.xml match. */
+    static final float[] MN = { 2.7f, 4.4f }, MK = { 1.9f, 3.4f };
     static final float MLOGO = .2f, MSCR = .5f, KTOP = .56f;
 
     /** The small widgets' screen text: band + frequency on the left, CH (when on a preset) on the right, the station name between. */
@@ -835,22 +850,20 @@ public final class RadioArt {
         }
     }
 
-    /** Analog Classic, power and the two SEEK keys, a little dial window on top and the face's logo on the left. */
+    /** Analog Classic, small: the face's logo beside a little dial window, then SEEK | power | SEEK. */
     public static Bitmap analogMini(RadioState s, int W, int H) {
         Bitmap b = make(W, H);
         RectF f = box(b.getWidth(), b.getHeight(), MN);
         Canvas c = new Canvas(b);
         c.translate(f.left, f.top);
-        float W0 = f.width(), u = f.height() / 100f;
+        float W0 = f.width(), u = f.height() / 100f, x0 = W0 * MLOGO, mid = u * 100 * MSCR;
         Lights L = new Lights(s, "classic");
-        analogCase(c, Math.round(W0), Math.round(f.height()), u * .8f);
-        float x0 = W0 * MLOGO, rw = W0 - x0;
-        // the face's Ghz Tuner App badge, letters lit by the dial colour (as on the big analog widget)
-        RectF lb = new RectF(u * 7, u * 14, x0 - u * 1, u * 86);
+        analogCase(c, Math.round(W0), Math.round(f.height()), u * .7f);
+        // dial window, top row; the badge logo beside it, centred on the window's height
+        RectF g = new RectF(x0, u * 6, W0 - u * 6, mid - u * 2);
+        RectF lb = new RectF(u * 6, g.top - u * 2, x0 - u * 3, g.bottom + u * 2);
         logo(c, L.on ? logoOn : logoOff, lb);
         if (L.on) logoGlow(c, lb, L.ink);
-        // dial window
-        RectF g = new RectF(x0 + u * 2, u * 7, W0 - u * 7, u * 100 * MSCR - u * 3);
         Paint gl = fill(0xFF000000);   // opaque: Android multiplies a shader by the paint's alpha
         vgrad(gl, g.top, g.bottom, 0xFF211A13, 0xFF100D0A);
         float gr = g.height() * .16f;
@@ -860,29 +873,28 @@ public final class RadioArt {
             glow.setShader(new RadialGradient(g.centerX(), g.centerY(), g.width() * .6f, new int[] { alpha(L.ink, 34), alpha(L.ink, 0) }, new float[] { 0f, 1f }, Shader.TileMode.CLAMP));
             c.drawRoundRect(g, gr, gr, glow);
         }
-        c.drawRoundRect(g, gr, gr, line(0xFF060504, Math.max(1f, u * 1.4f)));
+        c.drawRoundRect(g, gr, gr, line(0xFF060504, Math.max(1f, u * 1.2f)));
         miniScreenText(c, s, g, L.ink, alpha(L.ink, 170), COND, COND, L.on, false, L.ghost);
-        // seek | power | seek under it
-        float ky0 = u * 100 * MSCR + u * 4, ky1 = u * 92, kcy = (ky0 + ky1) / 2;
-        knob(c, x0 + rw * .5f, kcy, Math.min((ky1 - ky0) * .56f, rw * .1f), 50, 0, true, L.on ? L.led : L.ledOff, RID_NONE, true, L.on);
-        RectF kl = new RectF(x0 + u * 2, ky0, x0 + rw * .37f - u * 2, ky1), kr = new RectF(x0 + rw * .63f + u * 2, ky0, W0 - u * 7, ky1);
-        analogKey(c, kl, u * 1.6f); analogKey(c, kr, u * 1.6f);
-        seekLabel(c, kl, false, L); seekLabel(c, kr, true, L);   // v594 (Mike): exactly the face's SEEK keys
+        // bottom row across the whole width: flat SEEK keys (label as tall as before), power in the middle
+        float ky0 = mid + u * 7, ky1 = u * 89, kcy = (ky0 + ky1) / 2, lab = u * 30;   // lab = key height the label is sized for
+        knob(c, W0 * .5f, kcy, Math.min(u * 21, W0 * .07f), 50, 0, true, L.on ? L.led : L.ledOff, RID_NONE, true, L.on);
+        RectF kl = new RectF(u * 6, ky0, W0 * .37f - u * 2, ky1), kr = new RectF(W0 * .63f + u * 2, ky0, W0 - u * 6, ky1);
+        analogKey(c, kl, u * 1.4f); analogKey(c, kr, u * 1.4f);
+        seekLabelAt(c, kl, false, L, lab * .375f); seekLabelAt(c, kr, true, L, lab * .375f);
         return b;
     }
 
-    /** Digital Classic, power and the two seek keys, a VFD window on top and the GHZ / TUNER / APP logo on the left. */
+    /** Digital Classic, small: GHZ / TUNER / APP beside the VFD window, then seek | power | seek. */
     public static Bitmap digitalMini(RadioState s, int W, int H) {
         Bitmap b = make(W, H);
         RectF f = box(b.getWidth(), b.getHeight(), MN);
         Canvas c = new Canvas(b);
         c.translate(f.left, f.top);
-        float W0 = f.width(), u = f.height() / 100f;
+        float W0 = f.width(), u = f.height() / 100f, x0 = W0 * MLOGO, mid = u * 100 * MSCR;
         Lights L = new Lights(s, "digital");
-        digitalCase(c, Math.round(W0), Math.round(f.height()), u * .8f);
-        float x0 = W0 * MLOGO, rw = W0 - x0;
-        digitalLogoMid(c, s, L, x0 / 2 + u * 2, u * 50, x0 - u * 10, u * 64);
-        RectF r = new RectF(x0 + u * 2, u * 8, W0 - u * 8, u * 100 * MSCR - u * 3);
+        digitalCase(c, Math.round(W0), Math.round(f.height()), u * .7f);
+        RectF r = new RectF(x0, u * 5, W0 - u * 6, mid - u * 3);   // v631 (Mike): a few pixels higher
+        digitalLogoMid(c, s, L, (u * 4 + x0 - u * 3) / 2, r.centerY(), x0 - u * 9, r.height() * 1.1f);   // level with the window
         Paint g = fill(0xFF000000);   // opaque: Android multiplies a shader by the paint's alpha
         vgrad(g, r.top, r.bottom, 0xFF0C1615, 0xFF070D0C);
         float rr = r.height() * .14f;
@@ -894,12 +906,52 @@ public final class RadioArt {
             c.drawRoundRect(r, rr, rr, gw);
         }
         miniScreenText(c, s, r, L.on ? L.ink : L.ghost, L.on ? L.ink : L.ghost, BOLD, MED, L.on, true, L.ghost);
-        float ky0 = u * 100 * MSCR + u * 4, ky1 = u * 92, kcy = (ky0 + ky1) / 2, kh = ky1 - ky0;
-        knob(c, x0 + rw * .5f, kcy, Math.min(kh * .56f, rw * .1f), 40, 0, true, L.on ? L.led : L.ledOff, RID_LOW, true, L.on);
-        float kw = Math.min(rw * .25f, kh * 1.35f), lx = x0 + rw * .185f, rx = x0 + rw * .815f;
-        digitalKey(c, new RectF(lx - kw / 2, ky0, lx + kw / 2, ky1), u * 1.6f, L.key, L.on, false);
-        digitalKey(c, new RectF(rx - kw / 2, ky0, rx + kw / 2, ky1), u * 1.6f, L.key, L.on, true);
+        // flat seek keys (icons the size they were, clear of the edges) and the square power key, centred in its part
+        float ky0 = mid + u * 6, ky1 = u * 90, kh = ky1 - ky0, icon = u * 9;
+        RectF pk = new RectF(W0 * .5f - kh * .62f, ky0, W0 * .5f + kh * .62f, ky1);
+        digitalPower(c, pk, u * 1.4f, L);
+        digitalKeyIcon(c, new RectF(u * 6, ky0, W0 * .37f - u * 2, ky1), u * 1.4f, L.key, L.on, false, icon);
+        digitalKeyIcon(c, new RectF(W0 * .63f + u * 2, ky0, W0 - u * 6, ky1), u * 1.4f, L.key, L.on, true, icon);
         return b;
+    }
+
+    /**
+     * v631 (Mike): Digital Classic power key for the widgets - a square dash key like the face's keys, POWER in the key
+     * colour and a little light bar under it (the face's Power LED colour, like the desktop players' lamp).
+     */
+    static void digitalPower(Canvas c, RectF k, float u, Lights L) {
+        float rad = Math.min(k.width(), k.height()) * .16f;
+        c.drawRoundRect(new RectF(k.left, k.top + u, k.right, k.bottom + u), rad, rad, fill(0xAA000000));
+        Paint p = fill(0xFF000000);   // opaque: Android multiplies a shader by the paint's alpha
+        vgrad(p, k.top, k.bottom, 0xFF33373B, 0xFF212427);
+        c.drawRoundRect(k, rad, rad, p);
+        c.drawRoundRect(k, rad, rad, line(0xFF111315, Math.max(1f, u * .6f)));
+        c.drawLine(k.left + rad, k.top + u * .8f, k.right - rad, k.top + u * .8f, line(0x26FFFFFF, Math.max(1f, u * .6f)));
+        float h = k.height();
+        Paint t = text(L.key, h * .2f, BOLD, Paint.Align.CENTER);
+        t.setLetterSpacing(.12f);
+        float tw = t.measureText("POWER"), tm = k.width() * .78f;
+        if (tw > tm) t.setTextSize(t.getTextSize() * tm / tw);
+        glowText(c, "POWER", k.centerX(), k.top + h * .46f, t, L.on);
+        float bw = k.width() * .42f, bh = Math.max(2f, h * .09f), by = k.top + h * .7f;
+        RectF lamp = new RectF(k.centerX() - bw / 2, by - bh / 2, k.centerX() + bw / 2, by + bh / 2);
+        int lc = L.on ? L.led : L.ledOff;
+        c.drawRoundRect(lamp, bh * .3f, bh * .3f, fill(0xFF0A0B0C));   // the dark slot it sits in
+        RectF lit = new RectF(lamp.left + bh * .15f, lamp.top + bh * .15f, lamp.right - bh * .15f, lamp.bottom - bh * .15f);
+        if (L.on) { Paint gl = fill(alpha(lc, 80)); c.drawRoundRect(new RectF(lit.left - bh * .5f, lit.top - bh * .5f, lit.right + bh * .5f, lit.bottom + bh * .5f), bh, bh, gl); }
+        c.drawRoundRect(lit, bh * .2f, bh * .2f, fill(lc));
+    }
+
+    /** A Digital Classic seek key with its icon at a given size (so a flatter key keeps the same icon). */
+    static void digitalKeyIcon(Canvas c, RectF k, float u, int col, boolean on, boolean right, float icon) {
+        float rad = Math.min(k.width(), k.height()) * .2f;
+        c.drawRoundRect(new RectF(k.left, k.top + u, k.right, k.bottom + u), rad, rad, fill(0xAA000000));
+        Paint p = fill(0xFF000000);   // opaque: Android multiplies a shader by the paint's alpha
+        vgrad(p, k.top, k.bottom, 0xFF33373B, 0xFF212427);
+        c.drawRoundRect(k, rad, rad, p);
+        c.drawRoundRect(k, rad, rad, line(0xFF111315, Math.max(1f, u * .6f)));
+        c.drawLine(k.left + rad, k.top + u * .8f, k.right - rad, k.top + u * .8f, line(0x26FFFFFF, Math.max(1f, u * .6f)));
+        skip(c, k.centerX(), k.centerY(), Math.min(icon, k.height() * .3f), right, col, on);   // never closer than 20% to the edges
     }
 
     /** Desktop player (98 or XP skin): the "Ghz Tuner App" title bar, a display, then Power on the left and seek to its right. */
