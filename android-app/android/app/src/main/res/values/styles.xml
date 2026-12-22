@@ -19,7 +19,9 @@
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@android:color/black</item>
-        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+        <!-- v626 (Mike): no logo on Android's launch screen - it always showed the Liberty logo whatever app icon was
+             picked; plain black until the app's own startup sequence -->
+        <item name="windowSplashScreenAnimatedIcon">@android:color/transparent</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
         <item name="android:forceDarkAllowed">false</item>
     </style>
