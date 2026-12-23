@@ -142,6 +142,7 @@
 <!-- v610 (Mike): Options > Obligatory Stuff & Things > Privacy policy - a page saying exactly what the app keeps on the phone, what leaves it (fonts, update check, only what the user shares), crash reports, permissions and how to remove data. -->
 <!-- v609 (Mike): Basic options > Crash reports (last button): errors and crashes are saved on the phone only (newest 20, dfm-crash), with Copy / Share / Delete all and a switch to stop saving them. The Android app also keeps native crashes (CrashPlugin). Next start after a crash shows a one-line notice. -->
 <!-- v625 (Mike): seasonal holiday icons removed (switch, Holiday days page, icons) - the app icon is the picked logo again; the Android app puts the theme icon back after updating. -->
+<!-- v634 (Mike): station titles fixed spots - Analog title centred in the dial; Digital + desktop players: title always top left, star rating always top right; the title/star position settings are gone. -->
 <!-- v633 (Mike): Station titles - each radio face's settings get a Station titles button: show the playing station's name on the face (Analog in the dial between Stereo and the signal bars, like the big analog widget; Digital as 14-segment letters; desktop players in their pixel font) and, on Digital and the desktop players, top centre or top right - the title and the star rating always take opposite spots. -->
 <!-- v629 (Mike): no light-up when pressing buttons on Analog / Digital Classic (tap highlight, tab brightening, sticky hover glow); press movement kept. -->
 <!-- v628 (Mike): Skip intro switch moved onto its own page behind a Basic options button (like the other options). -->
@@ -1376,28 +1377,25 @@ label.btn, label.icon-btn { display: inline-block; position: relative; }
 .vfd.bk .vfd-stars svg.blink { opacity: .15; transition: none; }   /* blinks on the shared scan tick */
 .vfd.off .vfd-stars { filter: none; }
 /* v633 (Mike): station titles on the faces (Settings > face > Station titles) */
-.ctitle { position: absolute; top: 9px; left: calc(5% + 84px); right: calc(5% + 44px); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+.ctitle { position: absolute; top: 9px; left: calc(5% + 88px); right: calc(5% + 88px); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   font: 700 11px/1 var(--display); letter-spacing: .12em; color: currentColor; text-shadow: var(--ink-glow); opacity: 0; transition: opacity .5s ease; pointer-events: none; }
 .ctitle.on { opacity: .95; }
 :root:not([data-ttl]) .ctitle { display: none; }
 .vfd-title { position: absolute; z-index: 2; top: 5px; display: none; gap: 1.6px; transform: skewX(-7deg); filter: var(--vfd-drop); transition: filter max(.6s, var(--tod-dur)); }
 :root[data-ttl] .vfd-title { display: flex; }
-:root[data-ttl="top"] .vfd-title { left: 50%; translate: -50% 0; }
-:root[data-ttl="corner"] .vfd-title { right: 12px; }
-:root[data-ttl="top"] .vfd-main { margin-top: 10px; }
-:root[data-ttl="corner"] .vfd-r { padding-top: 12px; }
+:root[data-ttl="left"] .vfd-title { left: 12px; }
+:root[data-ttl="left"] .vfd-l { padding-top: 12px; }
 .vfd-title svg { width: 8.4px; height: 14px; display: block; overflow: visible; }
 .vfd-title path { fill: none; stroke: var(--vfd-on); stroke-width: 4.6; stroke-linecap: round; opacity: .07; }
 .vfd-title path.on { opacity: 1; }
 @media (max-width: 600px) {
-  :root[data-ttl="corner"] .vfd-title { right: 9px; gap: 1.2px; }
+  :root[data-ttl="left"] .vfd-title { left: 9px; gap: 1.2px; }
   .vfd-title svg { width: 7.6px; height: 12.6px; }
 }
 /* the desktop players write it in their pixel font, nothing drawn where no letter is lit */
 :root[data-skin="w98"] .vfd-title { transform: none; filter: none; top: 4px; gap: 0; font: 400 16px/1 "Generic Mobile System", monospace; white-space: pre; color: var(--vfd-on); -webkit-font-smoothing: none; }
 :root[data-skin="w98"] .vfd-title > svg { display: none; }
 :root[data-skin="w98"] .vfd-title::before { content: attr(data-t); }
-#win-ftitle:not([data-dig]) .ttl-pos { display: none; }
 .vfd-r { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .vfd-ch { display: flex; align-items: center; gap: 4px; }
 .vfd-flags { display: flex; gap: 6px; align-items: center; }
@@ -3020,10 +3018,6 @@ body.win-open { overflow: hidden; }
             <button class="lt-btn" data-win="light90s"><span class="srow-t"><b>Lighting</b><span class="srow-v" id="sv-light90s"></span></span></button>
             <button class="lt-btn" data-win="lightDesk"><span class="srow-t"><b>Lighting</b><span class="srow-v" id="sv-lightDesk"></span></span></button>
             <button class="lt-btn" data-win="ftitle"><span class="srow-t"><b>Station titles</b><span class="srow-v" id="sv-ftitleD"></span></span></button>
-            <div class="group dots">
-              <div class="lrow-h"><div id="starPosLbl">Star rating on the display</div></div>
-              <div class="seg" id="starSeg" role="group" aria-labelledby="starPosLbl"><button data-v="top">Top center</button><button data-v="corner">Top right</button></div>
-            </div>
       </div>
       <small class="gnote">Each face keeps its own lighting. Tap Lighting to change its glow and LED colours; the radio previews them as you go.</small>
   </div>
@@ -3041,13 +3035,6 @@ body.win-open { overflow: hidden; }
           <input type="checkbox" role="switch" id="ttlOn" class="switch">
         </div>
         <small class="gnote" id="ttlNote">The name of the station that's playing, shown once its sound comes in.</small>
-      </div>
-      <div class="group ttl-pos">
-        <div class="lrow-h"><div id="ttlPosLbl">Station title on the display</div></div>
-        <div class="seg" id="ttlSeg" role="group" aria-labelledby="ttlPosLbl"><button data-v="top">Top center</button><button data-v="corner">Top right</button></div>
-        <div class="lrow-h"><div id="ttlStarLbl">Star rating on the display</div></div>
-        <div class="seg" id="ttlStarSeg" role="group" aria-labelledby="ttlStarLbl"><button data-v="top">Top center</button><button data-v="corner">Top right</button></div>
-        <small class="gnote">The title and the star rating swap places: setting one moves the other to the opposite spot.</small>
       </div>
   </div>
 </div>
@@ -8651,17 +8638,14 @@ function update90() {
   const n = S.scanning ? (S.scanAll > 0 ? S.scanAll : own) : playingStars(st);
   setVfdStars(n, S.scanning && n > 0 ? n - 1 : -1);
 }
-function applyStarPos() {
-  root.dataset.starpos = S.starPos;
-  document.querySelectorAll('#starSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === S.starPos)));
+function applyStarPos() {   /* v634 (Mike): the star rating always sits in the top-right corner (the setting is gone) */
+  S.starPos = 'corner'; root.dataset.starpos = 'corner';
 }
-document.querySelectorAll('#starSeg button').forEach(b => b.addEventListener('click', () => { S.starPos = b.dataset.v; store.set('starPos', S.starPos); applyStarPos(); }));
 applyStarPos();
 /* v633 (Mike): station titles. On/off per face (classic, 90s, w98, xp); on Digital and the desktop players the title
    and the star rating take opposite spots along the top of the display (top centre / top right). */
 const TTL = Object.assign({ classic: false, '90s': false, w98: false, xp: false }, store.get('ttlOn', {}));
 const ttlFace = () => S.face === 'classic' ? 'classic' : root.dataset.skin === 'w98' ? (root.dataset.xp ? 'xp' : 'w98') : '90s';
-const ttlPos = () => S.starPos === 'corner' ? 'top' : 'corner';
 /* 14-segment letters: A top, B/C right, D bottom, E/F left, G/H middle halves, I/L centre verticals, J K M N diagonals */
 const SEG14 = (() => {
   const x0 = 5, x1 = 35, xc = 20, y0 = 5, ym = 32, y1 = 59, g = 3.2;
@@ -8690,10 +8674,18 @@ function ttlShow(box, txt) {
   [...txt].forEach((ch, i) => { const on = FONT14[ch] || ''; const d = box._d[i]; if (d) for (const p of d.children) p.classList.toggle('on', on.includes(p.dataset.s)); });
 }
 const TT = { name: '', i: 0, hold: 0, t: 0, face: '' };
-function ttlCells() { const corner = ttlPos() === 'corner', narrow = innerWidth <= 600; return corner ? (narrow ? 9 : 10) : (narrow ? 12 : 14); }
+/* v634: the title runs from the top-left corner up to just short of the stars */
+function ttlCells(box) {
+  const v = document.getElementById('vfd'), st = document.getElementById('vfdStars'); if (!v || !st || !v.offsetWidth) return 12;
+  const vr = v.getBoundingClientRect(), sr = st.getBoundingClientRect(), lx = parseFloat(getComputedStyle(box).left) || 12;
+  let cw;
+  if (root.dataset.skin === 'w98') { const m = ttlCells.m || (ttlCells.m = document.createElement('canvas').getContext('2d')); m.font = '16px "Generic Mobile System", monospace'; cw = m.measureText('M').width || 10; }
+  else { const d = box.querySelector('svg'), gap = parseFloat(getComputedStyle(box).columnGap) || 1.6; cw = (d ? d.getBoundingClientRect().width : 8.4) + gap; }
+  return Math.max(4, Math.floor((sr.left - vr.left - lx - 14) / cw));
+}
 function ttlTick() {
   const f = ttlFace(), on = !!TTL[f] && !S.preview;
-  if (on) root.dataset.ttl = f === 'classic' ? 'on' : ttlPos(); else delete root.dataset.ttl;
+  if (on) root.dataset.ttl = f === 'classic' ? 'on' : 'left'; else delete root.dataset.ttl;
   const st = S.near, name = on && S.power && st && radHeard(st) ? String(st.name || '').trim() : '';
   if (f === 'classic') {
     const el = $('#cTitle'); if (!el) return;
@@ -8704,10 +8696,10 @@ function ttlTick() {
     return;
   }
   const box = $('#vfdTitle'); if (!box) return;
-  const n = ttlCells(); ttlBuild(box, n);
+  if (!box._n) ttlBuild(box, 12); const n = ttlCells(box); ttlBuild(box, n);
   const t = ttlNorm(name);
   if (t !== TT.name || TT.face !== f + n) { TT.name = t; TT.face = f + n; TT.i = 0; TT.hold = 4; }
-  if (t.length <= n) { ttlShow(box, (' '.repeat(Math.floor((n - t.length) / 2)) + t).padEnd(n)); return; }
+  if (t.length <= n) { ttlShow(box, t.padEnd(n)); return; }
   /* longer than the window: scrolls along a letter at a time, resting a moment at the start */
   const loop = t + '   ', a = (loop + loop).slice(TT.i, TT.i + n);
   ttlShow(box, a);
@@ -8717,19 +8709,12 @@ setInterval(ttlTick, 330);
 function ttlUi() {
   const f = ttlFace(), w = document.getElementById('win-ftitle'); if (!w) return;
   $('#ttlOn').checked = !!TTL[f];
-  if (f === 'classic') w.removeAttribute('data-dig'); else w.dataset.dig = '1';
   $('#ttlNote').textContent = f === 'classic' ? 'The name of the station that\'s playing, lit in the dial between Stereo and the signal bars once its sound comes in.'
-    : 'The name of the station that\'s playing, shown along the top of the display once its sound comes in.';
-  document.querySelectorAll('#ttlSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === ttlPos())));
-  document.querySelectorAll('#ttlStarSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === S.starPos)));
-  const sv = (TTL[f] ? 'On' : 'Off') + (f === 'classic' || !TTL[f] ? '' : ' · ' + (ttlPos() === 'top' ? 'top center' : 'top right'));
+    : 'The name of the station that\'s playing, in the top-left corner of the display once its sound comes in. The star rating stays in the top-right corner.';
+  const sv = TTL[f] ? 'On' : 'Off';
   for (const id of ['sv-ftitleC', 'sv-ftitleD']) { const e = document.getElementById(id); if (e) e.textContent = sv; }
 }
-function ttlStarSet(v) { S.starPos = v; store.set('starPos', v); store.set('ttlPos', ttlPos()); applyStarPos(); ttlUi(); ttlTick(); }
 $('#ttlOn').addEventListener('change', () => { TTL[ttlFace()] = $('#ttlOn').checked; store.set('ttlOn', TTL); ttlUi(); ttlTick(); });
-document.querySelectorAll('#ttlSeg button').forEach(b => b.addEventListener('click', () => ttlStarSet(b.dataset.v === 'top' ? 'corner' : 'top')));
-document.querySelectorAll('#ttlStarSeg button').forEach(b => b.addEventListener('click', () => ttlStarSet(b.dataset.v)));
-document.querySelectorAll('#starSeg button').forEach(b => b.addEventListener('click', () => { store.set('ttlPos', ttlPos()); ttlUi(); ttlTick(); }));
 document.querySelectorAll('.face-set').forEach(b => b.addEventListener('click', () => setTimeout(ttlUi, 0)));
 document.querySelectorAll('.lt-btn[data-win="ftitle"]').forEach(b => b.addEventListener('click', ttlUi));
 ttlUi();
