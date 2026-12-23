@@ -142,6 +142,7 @@
 <!-- v610 (Mike): Options > Obligatory Stuff & Things > Privacy policy - a page saying exactly what the app keeps on the phone, what leaves it (fonts, update check, only what the user shares), crash reports, permissions and how to remove data. -->
 <!-- v609 (Mike): Basic options > Crash reports (last button): errors and crashes are saved on the phone only (newest 20, dfm-crash), with Copy / Share / Delete all and a switch to stop saving them. The Android app also keeps native crashes (CrashPlugin). Next start after a crash shows a one-line notice. -->
 <!-- v625 (Mike): seasonal holiday icons removed (switch, Holiday days page, icons) - the app icon is the picked logo again; the Android app puts the theme icon back after updating. -->
+<!-- v639 (Mike): intro tracks, videos and slide shows shared by all three themes (store introLib, each theme its own on/off); several slide shows, each a button opening its own page (name, Random / In order, Change order, seconds, pictures); each start picks one switched-on slide show. Old per-theme pictures become one slide show per theme. -->
 <!-- v638 (Mike): 'Restart the app to see the intro' brings the app back to that theme's Intro options once the intro is over (localStorage dfm-reopen, one time). -->
 <!-- v637 (Mike): Immersive box heading 'Radio realism' -> 'Radio Simulation'; its switch label reads 'On / Off', right beside the switch. -->
 <!-- v636 (Mike): Restore Starter Lineup moved to Back End Tools; Immersive options top box 'Radio realism' (Radio static, AM sound, Computer sounds) with one switch (store ambOn) that silences all three without touching their own settings. -->
@@ -660,7 +661,10 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
      or a looping video behind the logo. Files come from IndexedDB 'dfm-media'; settings from localStorage dfm.intro. */
   let IC = null; try { const a = JSON.parse(ls('dfm.intro')); IC = a && a[thm]; } catch (e) {}
   const onL = a => Array.isArray(a) ? a.filter(x => x && x.id && x.on !== false) : [];   /* v492: switched-off items stay saved but are skipped */
-  const uT = IC ? onL(IC.tracks) : [], uP = IC ? onL(IC.pics) : [], uV = IC ? onL(IC.videos || (IC.video ? [IC.video] : [])) : [];
+  /* v639 (Mike): several slide shows - each start picks one of the theme's switched-on shows (not the same twice in a row when there is a choice) */
+  let uS = IC && Array.isArray(IC.shows) ? IC.shows.filter(x => x && Array.isArray(x.pics) && onL(x.pics).length) : null, pS = null;
+  if (uS && uS.length) { pS = uS.length > 1 ? uS.find(x => x.id === pick(uS.map(y => y.id), ls('dfm-spl-us-' + thm))) || uS[0] : uS[0]; ls('dfm-spl-us-' + thm, pS.id); }
+  const uT = IC ? onL(IC.tracks) : [], uP = pS ? onL(pS.pics) : uS ? [] : IC ? onL(IC.pics) : [], uV = IC ? onL(IC.videos || (IC.video ? [IC.video] : [])) : [];
   const useT = uT.length > 0, useP = !!(IC && IC.bg === 'pics' && uP.length), useV = !!(IC && IC.bg === 'video' && uV.length);
   const pickV = useV ? pick(uV.map(x => x.id), ls('dfm-spl-uv-' + thm)) : null; if (pickV) ls('dfm-spl-uv-' + thm, pickV);
   let pickT = null;
@@ -717,8 +721,8 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
           v.src = URL.createObjectURL(b); z.insertBefore(v, dim); v.addEventListener('playing', () => { v.classList.add('on'); dim.classList.add('on'); }, { once: true });
           (window.__dfmBootP || Promise.resolve()).then(() => v.play().catch(() => {})); } }   /* v524 (Mike): a silent background video starts with the splash, not during the startup sequence */
       if (useP) {
-        let ids = uP.map(x => x.id); if (IC.shuf) for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
-        const imgs = [], secs = Math.max(2, Math.min(60, +IC.secs || 6)); let cur = 0, tm = 0;
+        let ids = uP.map(x => x.id); if (pS ? pS.shuf : IC.shuf) for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+        const imgs = [], secs = Math.max(2, Math.min(60, +(pS ? pS.secs : IC.secs) || 6)); let cur = 0, tm = 0;
         for (const id of ids) { if (stage === 2) return; const b = await mGet(db, id); if (!b) continue;
           const im = document.createElement('img'); im.className = 'spl-m'; im.alt = ''; im.src = URL.createObjectURL(b); z.insertBefore(im, dim); imgs.push(im);
           if (imgs.length === 1) { const on = () => { im.classList.add('on'); dim.classList.add('on'); }; if (im.complete) on(); else im.onload = on; }
@@ -2547,6 +2551,10 @@ body.win-open { overflow: hidden; }
 .intro-row .mtp-tag { flex: 0 0 auto; }
 .intro-use { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--m-soft); }
 .intro-cnt { align-self: center; font-size: 12px; color: var(--m-soft); }
+/* v639 slide shows */
+.intro-srow .intro-sbtn { flex: 1 1 auto; min-width: 0; }
+.intro-srow.off .intro-sbtn { opacity: .55; }
+.intro-pno { flex: 1 1 0; align-self: center; text-align: center; font-size: 12px; color: var(--m-soft); }
 .icon-btn:disabled { opacity: .45; cursor: default; }
 /* v495 (Mike): radio face names in the Choose a radio face window in Pricedown (outlined), all themes */
 :is(.face-opt, .cf-opt) > b[data-hp] { font-size: 19px; letter-spacing: 0; text-transform: none; line-height: 1; }
@@ -7765,7 +7773,7 @@ function medPick(accept, multi) {
 }
 async function medGc() {   /* a file goes once nothing uses it (copied sound profiles share files) */
   const used = new Set();
-  for (const t in INTRO) { const c = INTRO[t]; c.tracks.forEach(x => used.add(x.id)); c.pics.forEach(x => used.add(x.id)); c.videos.forEach(x => used.add(x.id)); }
+  for (const x of INTRO_LIB.tracks.concat(INTRO_LIB.videos)) used.add(x.id); for (const sh of INTRO_LIB.shows) sh.pics.forEach(x => used.add(x.id));   /* v639: shared intro library */
   for (const t in MSX) for (const p of MSX[t].list) for (const k in p.s) used.add(p.s[k].id);
   try { const ks = await medTx('readonly', st => st.getAllKeys()), gone = ks.filter(k => !used.has(k));
     if (gone.length) await medTx('readwrite', st => { gone.forEach(k => st.delete(k)); });
@@ -7787,7 +7795,7 @@ function thmHub() {
 }
 document.querySelector('#win-thmopt [data-win="thmcol"]').addEventListener('click', () => { mtpMsg = ''; mtpRender(); });
 document.querySelector('#win-thmopt [data-win="thmsnd"]').addEventListener('click', () => msndRender());
-document.querySelector('#win-thmopt [data-win="thmintro"]').addEventListener('click', () => introRender());
+document.querySelector('#win-thmopt [data-win="thmintro"]').addEventListener('click', () => { introShow = null; introReorder = false; introRender(); });
 /* v638 (Mike): after 'Restart the app to see the intro', open that theme's Intro options again once the intro has finished */
 { let ro = null; try { ro = JSON.parse(localStorage.getItem('dfm-reopen')); localStorage.removeItem('dfm-reopen'); } catch (e) {}
   if (ro && ro.w === 'thmintro') (async () => {
@@ -7797,6 +7805,8 @@ document.querySelector('#win-thmopt [data-win="thmintro"]').addEventListener('cl
     document.querySelector('#win-thmopt [data-win="thmintro"]').click();
   })(); }
 document.querySelector('#win-thmsnd [data-win="thmsfx"]').addEventListener('click', () => { msxMsg = ''; msxRender(); });
+/* v639: on a slide show's page, Back returns to the intro options list */
+document.querySelector('#win-thmintro .win-x.back').addEventListener('click', e => { if (!introShow) return; e.stopImmediatePropagation(); introShow = null; introReorder = false; introMsg = ''; introRender(); }, true);
 for (const id of ['thmcol', 'thmsnd', 'thmintro']) document.querySelector('#win-' + id + ' .win-x.back').addEventListener('click', () => thmHub());
 for (const id of ['thmsfx', 'thmintro']) document.querySelectorAll('#win-' + id + ' .win-x').forEach(b => b.addEventListener('click', () => medStop()));
 document.querySelector('#win-thmsfx .win-x.back').addEventListener('click', () => msndRender());
@@ -7895,24 +7905,46 @@ function msxRender() {
 }
 
 // ---- intro (splash) ----
-const INTRO = (() => { const v = store.get('intro', null), o = v && typeof v === 'object' ? v : {};
+/* v639 (Mike): intro tracks, videos and slide shows are one library shared by all three themes (store 'introLib');
+   each theme keeps its own on/off for every item (ton / von / son) plus its own background, logo spot and darkening.
+   introSave() writes each theme's ready-made list into store 'intro', which the startup splash reads before the app loads. */
+const INTRO_MAX = { tracks: 10, videos: 5, shows: 6, pics: 20 }, INTRO_W = { tracks: ['track', 'tracks'], pics: ['picture', 'pictures'], videos: ['video', 'videos'] };
+const INTRO_LIB = (() => { const v = store.get('introLib', null);
+  const L = a => Array.isArray(a) ? a.filter(x => x && x.id).map(x => ({ id: String(x.id), n: String(x.n || 'Untitled') })) : [];
+  const P = a => Array.isArray(a) ? a.filter(x => x && x.id).map(x => ({ id: String(x.id), n: String(x.n || 'Picture'), on: x.on !== false })) : [];
+  const S = a => Array.isArray(a) ? a.filter(x => x && x.id).map(x => ({ id: String(x.id), n: String(x.n || 'Slide show').slice(0, 40), pics: P(x.pics), order: x.order === 'random' ? 'random' : 'order', secs: Math.max(2, Math.min(30, +x.secs || 6)) })) : [];
+  return v && typeof v === 'object' ? { tracks: L(v.tracks), videos: L(v.videos), shows: S(v.shows), mig: 1 } : { tracks: [], videos: [], shows: [], mig: 0 }; })();
+const INTRO = (() => { const v = store.get('intro', null), o = v && typeof v === 'object' ? v : {}, LB = INTRO_LIB;
   const L = a => Array.isArray(a) ? a.filter(x => x && x.id).map(x => ({ id: x.id, n: x.n, on: x.on !== false })) : [];
+  const M = m => { const r = {}; if (m && typeof m === 'object') for (const k in m) if (m[k]) r[k] = 1; return r; };
   for (const [t] of MTHEMES) { const m = o[t] && typeof o[t] === 'object' ? o[t] : {};
     const tl = L(m.tracks);
-    o[t] = { tracks: tl, inc: !!m.inc, binc: m.binc != null ? !!m.binc : (tl.length ? !!m.inc : true),   /* v493: built-in track switch (item one) */ bg: ['none', 'pics', 'video'].includes(m.bg) ? m.bg : 'none',
-      pics: L(m.pics), secs: +m.secs || 6, shuf: !!m.shuf, videos: L(m.videos || (m.video ? [m.video] : [])),   /* v492: up to 3 saved videos (was one 'video') */
-      vSnd: !!m.vSnd, dim: m.dim == null ? 0.25 : +m.dim, lpos: ['c', 'tl', 'tr', 'bl', 'br'].includes(m.lpos) ? m.lpos : 'c' }; }
-  return o; })();
+    const c = { binc: m.binc != null ? !!m.binc : (tl.length ? !!m.inc : true),   /* v493: built-in track switch (item one) */ bg: ['none', 'pics', 'video'].includes(m.bg) ? m.bg : 'none',
+      vSnd: !!m.vSnd, dim: m.dim == null ? 0.25 : +m.dim, lpos: ['c', 'tl', 'tr', 'bl', 'br'].includes(m.lpos) ? m.lpos : 'c', ton: M(m.ton), von: M(m.von), son: M(m.son) };
+    if (!LB.mig) {   /* first start with v639: move this theme's own tracks, videos and pictures into the shared library */
+      for (const x of tl) { if (!LB.tracks.some(y => y.id === x.id)) LB.tracks.push({ id: x.id, n: x.n }); if (x.on) c.ton[x.id] = 1; }
+      for (const x of L(m.videos || (m.video ? [m.video] : []))) { if (!LB.videos.some(y => y.id === x.id)) LB.videos.push({ id: x.id, n: x.n }); if (x.on) c.von[x.id] = 1; }
+      const pics = L(m.pics);
+      if (pics.length) { const id = 's' + t + Date.now().toString(36); LB.shows.push({ id, n: (MTHEMES.find(e => e[0] === t) || [t, t])[1] + ' slide show', pics, order: m.shuf ? 'random' : 'order', secs: Math.max(2, Math.min(30, +m.secs || 6)) }); c.son[id] = 1; }
+    }
+    o[t] = c; }
+  LB.mig = 1; return o; })();
 const INTRO_BUILT = { iii: ['Neighborhood Stroll', 'splash/city/midnight-manhattan.mp3'], vc: ['Prosperity in Neon', 'splash/vc/neon-underworld.mp3'], sa: ['Orange Grove', 'splash/sa/la-night-cruise.mp3?v550'] };
-const INTRO_MAX = { tracks: 5, pics: 10, videos: 3 }, INTRO_W = { tracks: ['track', 'tracks'], pics: ['picture', 'pictures'], videos: ['video', 'videos'] };
-const introSave = () => store.set('intro', INTRO);
-let introMsg = '';
+const introSave = () => { const LB = INTRO_LIB, out = {};
+  for (const t in INTRO) { const c = INTRO[t];
+    const shows = LB.shows.filter(s => c.son[s.id]).map(s => ({ id: s.id, pics: s.pics.filter(x => x.on).map(x => ({ id: x.id, on: true })), shuf: s.order === 'random', secs: s.secs })).filter(s => s.pics.length);
+    out[t] = Object.assign({}, c, { tracks: LB.tracks.map(x => ({ id: x.id, n: x.n, on: !!c.ton[x.id] })), videos: LB.videos.map(x => ({ id: x.id, n: x.n, on: !!c.von[x.id] })),
+      shows, pics: shows.length ? shows[0].pics : [], shuf: shows.length ? shows[0].shuf : false, secs: shows.length ? shows[0].secs : 6 }); }   /* pics/shuf/secs: what older splashes read */
+  store.set('introLib', { tracks: LB.tracks, videos: LB.videos, shows: LB.shows }); store.set('intro', out); };
+introSave();
+let introMsg = '', introShow = null, introReorder = false;
 const introOn = l => l.filter(x => x.on);
 function introSum(t) {
-  const c = INTRO[t], a = [], n = introOn(c.tracks).length + (c.binc ? 1 : 0);
+  const c = INTRO[t], LB = INTRO_LIB, a = [], n = LB.tracks.filter(x => c.ton[x.id]).length + (c.binc ? 1 : 0);
   a.push(!n ? 'No track' : n === 1 && c.binc ? 'Built-in track' : n + (n > 1 ? ' tracks' : ' track'));
-  if (c.bg === 'pics' && introOn(c.pics).length) a.push(introOn(c.pics).length > 1 ? 'slide show' : 'picture');
-  if (c.bg === 'video' && introOn(c.videos).length) a.push('video');
+  const ns = LB.shows.filter(s => c.son[s.id] && s.pics.some(x => x.on)).length;
+  if (c.bg === 'pics' && ns) a.push(ns > 1 ? ns + ' slide shows' : 'slide show');
+  if (c.bg === 'video' && LB.videos.some(x => c.von[x.id])) a.push('video');
   return a.join(' · ');
 }
 const MPV = { au: null, id: null };
@@ -7922,45 +7954,49 @@ async function medPlay(id, b) {
   const u = id.startsWith('splash/') ? id : await medUrl(id); if (!u) return; MPV.au = new Audio(u); MPV.id = id; MPV.au.volume = 0.8;
   MPV.au.play().catch(() => {}); MPV.au.addEventListener('ended', medStop); b.classList.add('mpv-on'); b.textContent = 'Stop';
 }
-async function introAdd(t, accept, key) {
-  const c = INTRO[t], room = INTRO_MAX[key] - c[key].length, w = INTRO_W[key]; if (room <= 0) return;
+/* key: 'tracks' / 'videos' go into the shared library (switched on for this theme); 'pics' go into slide show `show` */
+async function introAdd(t, accept, key, show) {
+  const LB = INTRO_LIB, list = key === 'pics' ? show.pics : LB[key], room = INTRO_MAX[key] - list.length, w = INTRO_W[key]; if (room <= 0) return;
   let fs = await medPick(accept, room > 1); if (!fs.length) return;
   const over = fs.length > room; fs = fs.slice(0, room);
   introMsg = 'Saving…'; introRender();
   let bad = 0, noSnd = [];
   for (const f of fs) { let g = f;
     if (key === 'tracks') { try { g = (await soundFile(f, (at, dur) => addBusy.conv(f.name, at, dur, 1, 1))).file; } catch (e) { noSnd.push(f.name); continue; } finally { addBusy.expect(0); } }   /* v620: any sound file or video */
-    try { c[key].push({ id: await medPut(g), n: fileBase(f.name), on: true }); } catch (e) { bad++; } }
+    try { const id = await medPut(g), n = fileBase(f.name);
+      if (key === 'pics') list.push({ id, n, on: true }); else { list.push({ id, n }); INTRO[t][key === 'tracks' ? 'ton' : 'von'][id] = 1; } } catch (e) { bad++; } }
   introMsg = noSnd.length ? 'Couldn\'t get any sound from ' + noSnd.join(', ') + '.' : bad ? 'Could not save ' + bad + (bad > 1 ? ' files' : ' file') + '. The phone may be out of space.'
-    : over ? 'Only ' + INTRO_MAX[key] + ' ' + w[1] + ' can be saved, so the first ' + room + ' you picked were added.' : '';
+    : over ? 'Only ' + INTRO_MAX[key] + ' ' + w[1] + ' can be saved' + (key === 'pics' ? ' in one slide show' : '') + ', so the first ' + room + ' you picked were added.' : '';
   introSave(); introRender(); medGc();
 }
 function introRender() {
-  const t = mtpT, c = INTRO[t], name = mtpName(t), box = $('#thmIntroB');
+  const t = mtpT, c = INTRO[t], LB = INTRO_LIB, name = mtpName(t), box = $('#thmIntroB');
   const redo = () => { introSave(); introRender(); medGc(); };
   const swi = (id, label, on, fn) => { const sr = thmMk('div', 'switch-row'), lab = thmMk('label', null, label), sw = thmMk('input', 'switch');
     sw.type = 'checkbox'; sw.setAttribute('role', 'switch'); sw.id = id; lab.htmlFor = id; sw.checked = on; sw.addEventListener('change', () => fn(sw.checked)); sr.append(lab, sw); return sr; };
-  const useSw = (x, id) => { const sw = thmMk('input', 'switch'); sw.type = 'checkbox'; sw.setAttribute('role', 'switch'); sw.id = id; sw.checked = x.on;
-    sw.setAttribute('aria-label', 'Use ' + x.n); sw.addEventListener('change', () => { x.on = sw.checked; introSave(); introRender(); }); return sw; };
-  const addBtn = (key, accept, label) => { const a = thmMk('div', 'mtp-act'), n = c[key].length, full = n >= INTRO_MAX[key];
-    const b = thmBtn(label, () => introAdd(t, accept, key)); b.disabled = full; a.appendChild(b);
-    a.appendChild(thmMk('span', 'intro-cnt', n + ' of ' + INTRO_MAX[key] + ' saved' + (full ? '. Remove one to add another.' : ''))); return a; };
-  const itemRow = (x, i, list, key, play) => { const r = thmMk('div', 'intro-row' + (x.on ? '' : ' off'));
-    r.append(useSw(x, 'iu-' + key + i), thmMk('span', 'mtp-n', x.n)); if (play) r.appendChild(thmBtn('Play', e => medPlay(x.id, e.currentTarget)));
-    r.appendChild(thmBtn('Remove', () => { list.splice(i, 1); redo(); }, 'del')); return r; };
+  const onSw = (map, x, id) => { const sw = thmMk('input', 'switch'); sw.type = 'checkbox'; sw.setAttribute('role', 'switch'); sw.id = id; sw.checked = !!map[x.id];
+    sw.setAttribute('aria-label', 'Use ' + x.n + ' on the ' + name + ' theme'); sw.addEventListener('change', () => { if (sw.checked) map[x.id] = 1; else delete map[x.id]; introSave(); introRender(); }); return sw; };
+  const cnt = (n, key, what) => thmMk('span', 'intro-cnt', n + ' of ' + INTRO_MAX[key] + ' ' + what + (n >= INTRO_MAX[key] ? '. Remove one to add another.' : ''));
+  const addBtn = (key, accept, label, show) => { const a = thmMk('div', 'mtp-act'), n = (key === 'pics' ? show.pics : LB[key]).length;
+    const b = thmBtn(label, () => introAdd(t, accept, key, show)); b.disabled = n >= INTRO_MAX[key]; a.append(b, cnt(n, key, 'saved')); return a; };
+  const libRow = (x, i, key, map, play) => { const r = thmMk('div', 'intro-row' + (map[x.id] ? '' : ' off'));
+    r.append(onSw(map, x, 'iu-' + key + i), thmMk('span', 'mtp-n', x.n)); if (play) r.appendChild(thmBtn('Play', e => medPlay(x.id, e.currentTarget)));
+    r.appendChild(thmBtn('Remove', () => { LB[key].splice(i, 1); for (const k in INTRO) { delete INTRO[k].ton[x.id]; delete INTRO[k].von[x.id]; } redo(); }, 'del')); return r; };
   medStop(); box.textContent = '';
-  box.appendChild(thmMk('small', 'gnote', 'For the ' + name + ' theme. Everything you add stays saved here; switch an item off to stop using it without losing it. You will see changes the next time the app starts.'));
+  const S = introShow && LB.shows.find(s => s.id === introShow); if (!S) introShow = null;
+  if (S) { introShowRender(S, box, redo, addBtn); requestAnimationFrame(rngAll); return; }
+  box.appendChild(thmMk('small', 'gnote', 'Your tracks, slide shows and videos are shared by all three themes: anything added here also shows on the other themes\' intro pages, ready to switch on there. The switches, background and logo here are for the ' + name + ' theme only. You will see changes the next time the app starts.'));
   if (introMsg) box.appendChild(thmMk('small', 'gnote mtp-msg', introMsg));
   // tracks
   const g = thmMk('div', 'group'); g.appendChild(thmMk('h4', 'box-h', 'Intro tracks'));
-  { const B = INTRO_BUILT[t] || INTRO_BUILT.iii, bx = { n: B[0], on: c.binc }, r = thmMk('div', 'intro-row' + (c.binc ? '' : ' off')), sw = thmMk('input', 'switch');
+  { const B = INTRO_BUILT[t] || INTRO_BUILT.iii, r = thmMk('div', 'intro-row' + (c.binc ? '' : ' off')), sw = thmMk('input', 'switch');
     sw.type = 'checkbox'; sw.setAttribute('role', 'switch'); sw.id = 'iu-tracksB'; sw.checked = c.binc; sw.setAttribute('aria-label', 'Use ' + B[0]);
     sw.addEventListener('change', () => { c.binc = sw.checked; introSave(); introRender(); });
     r.append(sw, thmMk('span', 'mtp-n', B[0]), thmMk('span', 'mtp-tag', 'Built in'), thmBtn('Play', e => medPlay(B[1], e.currentTarget))); g.appendChild(r); }
-  c.tracks.forEach((x, i) => g.appendChild(itemRow(x, i, c.tracks, 'tracks', true)));
-  if (!c.binc && !introOn(c.tracks).length) g.appendChild(thmMk('div', 'msx-f', 'All switched off, so the intro has no music.'));
+  LB.tracks.forEach((x, i) => g.appendChild(libRow(x, i, 'tracks', c.ton, true)));
+  if (!c.binc && !LB.tracks.some(x => c.ton[x.id])) g.appendChild(thmMk('div', 'msx-f', 'All switched off, so the intro has no music.'));
   g.appendChild(addBtn('tracks', SOUND_ACCEPT, 'Add tracks'));
-  g.appendChild(thmMk('small', 'gnote', 'The built-in track is always first and can\'t be removed, only switched off. Each start picks one of the tracks that are switched on, at random, never the same one twice in a row. The intro ends when the track ends or when you tap.'));
+  g.appendChild(thmMk('small', 'gnote', 'The built-in track is this theme\'s own: always first, and it can\'t be removed, only switched off. Each start picks one of the tracks that are switched on, at random, never the same one twice in a row. The intro ends when the track ends or when you tap. Remove takes a track away from all three themes.'));
   box.appendChild(g);
   // logo position (v490)
   { const gl = thmMk('div', 'group'); gl.appendChild(thmMk('h4', 'box-h', 'Logo'));
@@ -7972,39 +8008,66 @@ function introRender() {
   // backdrop
   const g2 = thmMk('div', 'group'); g2.appendChild(thmMk('h4', 'box-h', 'Background'));
   { const f = thmMk('div', 'field nofold'), lab = thmMk('label', null, 'Show'), sel = thmMk('select', 'det-in'); lab.htmlFor = 'introBg'; sel.id = 'introBg';
-    for (const [v, n] of [['none', 'Black (logo only)'], ['pics', 'Pictures or a slide show'], ['video', 'A video']]) { const o = thmMk('option', null, n); o.value = v; sel.appendChild(o); }
+    for (const [v, n] of [['none', 'Black (logo only)'], ['pics', 'A slide show'], ['video', 'A video']]) { const o = thmMk('option', null, n); o.value = v; sel.appendChild(o); }
     sel.value = c.bg; sel.addEventListener('change', () => { c.bg = sel.value; redo(); }); f.append(lab, sel); g2.appendChild(f); }
-  const rng = (id, lbl, min, max, step, val, fmt, set) => { const f = thmMk('div', 'field nofold'), lab = thmMk('label', null, lbl), v = thmMk('span', 'val'), r = thmMk('input');
-    lab.htmlFor = id; r.id = id; r.type = 'range'; r.min = min; r.max = max; r.step = step; r.value = val; v.textContent = fmt(val);
-    r.addEventListener('input', () => { v.textContent = fmt(+r.value); set(+r.value); }); r.addEventListener('change', introSave); f.append(lab, v, r); return f; };
   if (c.bg === 'pics') {
-    const grid = thmMk('div', 'intro-pics');
-    c.pics.forEach((x, i) => { const cell = thmMk('div', 'intro-pic' + (x.on ? '' : ' off')), im = thmMk('img'); im.alt = x.n; medUrl(x.id).then(u => { if (u) im.src = u; });
-      const bar = thmMk('div', 'intro-pbar');
-      bar.append(thmBtn('◀', () => { if (i) { c.pics.splice(i - 1, 0, c.pics.splice(i, 1)[0]); redo(); } }), thmBtn('✕', () => { c.pics.splice(i, 1); redo(); }, 'del'),
-        thmBtn('▶', () => { if (i < c.pics.length - 1) { c.pics.splice(i + 1, 0, c.pics.splice(i, 1)[0]); redo(); } }));
-      bar.children[0].setAttribute('aria-label', 'Move earlier'); bar.children[1].setAttribute('aria-label', 'Remove picture'); bar.children[2].setAttribute('aria-label', 'Move later');
-      const use = thmMk('label', 'intro-use'); use.append(useSw(x, 'iu-pics' + i), thmMk('span', null, x.on ? 'On' : 'Off'));
-      cell.append(im, use, bar); grid.appendChild(cell); });
-    if (c.pics.length) g2.appendChild(grid); else g2.appendChild(thmMk('div', 'msx-f', 'No pictures yet.'));
-    g2.appendChild(addBtn('pics', 'image/*', 'Add pictures'));
-    if (introOn(c.pics).length > 1) {
-      g2.appendChild(rng('introSecs', 'Seconds per picture', 2, 30, 1, c.secs, v => v + ' s', v => { c.secs = v; }));
-      g2.appendChild(swi('introShuf', 'Shuffle the pictures', c.shuf, v => { c.shuf = v; introSave(); }));
-    }
-    g2.appendChild(thmMk('small', 'gnote', 'Only pictures switched on are shown. One stays up the whole time; two or more play as a slide show in this order, fading from one to the next.'));
+    if (!LB.shows.length) g2.appendChild(thmMk('div', 'msx-f', 'No slide shows yet.'));
+    LB.shows.forEach((s, i) => { const r = thmMk('div', 'intro-row intro-srow' + (c.son[s.id] ? '' : ' off')), nOn = s.pics.filter(x => x.on).length;
+      const ob = thmMk('button', 'lt-btn intro-sbtn'); ob.type = 'button';
+      const tt = thmMk('span', 'srow-t'); tt.append(thmMk('b', null, s.n), thmMk('span', 'srow-v', (s.pics.length === 1 ? '1 picture' : s.pics.length + ' pictures') + (nOn < s.pics.length ? ' (' + nOn + ' on)' : '') + ' · ' + (s.order === 'random' ? 'random order' : 'in order') + ' · ' + s.secs + ' s'));
+      ob.appendChild(tt); ob.setAttribute('aria-label', 'Open slide show ' + s.n); ob.addEventListener('click', () => { introShow = s.id; introReorder = false; introMsg = ''; introRender(); $('#thmIntroB').scrollTop = 0; });
+      r.append(onSw(c.son, s, 'iu-show' + i), ob); g2.appendChild(r); });
+    { const a = thmMk('div', 'mtp-act'), b = thmBtn('New slide show', () => { let n = LB.shows.length + 1; while (LB.shows.some(s => s.n === 'Slide show ' + n)) n++;
+        const s = { id: 's' + thmNid(), n: 'Slide show ' + n, pics: [], order: 'order', secs: 6 }; LB.shows.push(s); c.son[s.id] = 1; introShow = s.id; introReorder = false; introMsg = ''; introSave(); introRender(); });
+      b.disabled = LB.shows.length >= INTRO_MAX.shows; a.append(b, cnt(LB.shows.length, 'shows', 'slide shows')); g2.appendChild(a); }
+    g2.appendChild(thmMk('small', 'gnote', 'Tap a slide show to see and change its pictures, their order and how it plays. The switch beside it says whether this theme uses it; with more than one switched on, each start picks one of them at random.'));
   }
   if (c.bg === 'video') {
-    if (!c.videos.length) g2.appendChild(thmMk('div', 'msx-f', 'No videos yet.'));
-    c.videos.forEach((x, i) => g2.appendChild(itemRow(x, i, c.videos, 'videos', false)));
+    if (!LB.videos.length) g2.appendChild(thmMk('div', 'msx-f', 'No videos yet.'));
+    LB.videos.forEach((x, i) => g2.appendChild(libRow(x, i, 'videos', c.von, false)));
     g2.appendChild(addBtn('videos', 'video/*', 'Add a video'));
-    if (introOn(c.videos).length) g2.appendChild(swi('introVs', 'Play the video\'s own sound instead of a track', c.vSnd, v => { c.vSnd = v; introSave(); }));
-    g2.appendChild(thmMk('small', 'gnote', 'Each start plays one of the videos that are switched on, looping behind the logo, silent unless you turn its sound on. Big videos take up space on the phone.'));
+    if (LB.videos.some(x => c.von[x.id])) g2.appendChild(swi('introVs', 'Play the video\'s own sound instead of a track', c.vSnd, v => { c.vSnd = v; introSave(); }));
+    g2.appendChild(thmMk('small', 'gnote', 'Each start plays one of the videos that are switched on, looping behind the logo, silent unless you turn its sound on. Big videos take up space on the phone. Remove takes a video away from all three themes.'));
   }
-  if (c.bg !== 'none') g2.appendChild(rng('introDim', 'Darken behind the logo', 0, 80, 5, Math.round(c.dim * 100), v => v + '%', v => { c.dim = v / 100; }));
+  if (c.bg !== 'none') g2.appendChild(introRng('introDim', 'Darken behind the logo', 0, 80, 5, Math.round(c.dim * 100), v => v + '%', v => { c.dim = v / 100; }));
   box.appendChild(g2);
   const g3 = thmMk('div', 'mtp-act'); g3.appendChild(thmBtn('Restart the app to see the intro', () => { introSave(); try { localStorage.setItem('dfm-reopen', JSON.stringify({ w: 'thmintro', t: mtpT })); } catch (e) {} location.reload(); })); box.appendChild(g3);
   requestAnimationFrame(rngAll);
+}
+function introRng(id, lbl, min, max, step, val, fmt, set) { const f = thmMk('div', 'field nofold'), lab = thmMk('label', null, lbl), v = thmMk('span', 'val'), r = thmMk('input');
+  lab.htmlFor = id; r.id = id; r.type = 'range'; r.min = min; r.max = max; r.step = step; r.value = val; v.textContent = fmt(val);
+  r.addEventListener('input', () => { v.textContent = fmt(+r.value); set(+r.value); }); r.addEventListener('change', introSave); f.append(lab, v, r); return f; }
+/* v639 (Mike): one slide show's own page - name, play order (random / in order), change order, seconds per picture, its pictures */
+function introShowRender(s, box, redo, addBtn) {
+  const LB = INTRO_LIB;
+  { const a = thmMk('div', 'mtp-act'); a.appendChild(thmBtn('‹ All slide shows', () => { introShow = null; introReorder = false; introMsg = ''; introRender(); })); box.appendChild(a); }
+  if (introMsg) box.appendChild(thmMk('small', 'gnote mtp-msg', introMsg));
+  const g = thmMk('div', 'group'); g.appendChild(thmMk('h4', 'box-h', 'Slide show'));
+  { const f = thmMk('div', 'field nofold'), lab = thmMk('label', null, 'Name'), inp = thmMk('input', 'det-in'); lab.htmlFor = 'introSn'; inp.id = 'introSn'; inp.type = 'text'; inp.maxLength = 40; inp.value = s.n;
+    inp.addEventListener('change', () => { s.n = inp.value.trim().slice(0, 40) || s.n; introSave(); }); f.append(lab, inp); g.appendChild(f); }
+  { const f = thmMk('div', 'field nofold'), lab = thmMk('label', null, 'Play order'), sel = thmMk('select', 'det-in'); lab.htmlFor = 'introSo'; sel.id = 'introSo';
+    for (const [v, n] of [['random', 'Random'], ['order', 'In order']]) { const o = thmMk('option', null, n); o.value = v; sel.appendChild(o); }
+    sel.value = s.order; sel.addEventListener('change', () => { s.order = sel.value; introSave(); }); f.append(lab, sel); g.appendChild(f); }
+  g.appendChild(introRng('introSecs', 'Seconds per picture', 2, 30, 1, s.secs, v => v + ' s', v => { s.secs = v; }));
+  box.appendChild(g);
+  const g2 = thmMk('div', 'group'); g2.appendChild(thmMk('h4', 'box-h', 'Pictures'));
+  if (s.pics.length > 1) { const a = thmMk('div', 'mtp-act'), b = thmBtn(introReorder ? 'Done changing the order' : 'Change order', () => { introReorder = !introReorder; introRender(); });
+    b.setAttribute('aria-pressed', String(introReorder)); a.appendChild(b); g2.appendChild(a); }
+  const grid = thmMk('div', 'intro-pics');
+  s.pics.forEach((x, i) => { const cell = thmMk('div', 'intro-pic' + (x.on ? '' : ' off')), im = thmMk('img'); im.alt = x.n; medUrl(x.id).then(u => { if (u) im.src = u; });
+    const bar = thmMk('div', 'intro-pbar');
+    if (introReorder) { bar.append(thmBtn('◀', () => { if (i) { s.pics.splice(i - 1, 0, s.pics.splice(i, 1)[0]); redo(); } }), thmMk('span', 'intro-pno', String(i + 1)),
+        thmBtn('▶', () => { if (i < s.pics.length - 1) { s.pics.splice(i + 1, 0, s.pics.splice(i, 1)[0]); redo(); } }));
+      bar.children[0].setAttribute('aria-label', 'Move earlier'); bar.children[2].setAttribute('aria-label', 'Move later'); if (!i) bar.children[0].disabled = true; if (i === s.pics.length - 1) bar.children[2].disabled = true; }
+    else { const del = thmBtn('✕', () => { s.pics.splice(i, 1); redo(); }, 'del'); del.setAttribute('aria-label', 'Remove picture'); bar.appendChild(del); }
+    const use = thmMk('label', 'intro-use'), sw = thmMk('input', 'switch'); sw.type = 'checkbox'; sw.setAttribute('role', 'switch'); sw.id = 'iu-pics' + i; sw.checked = x.on; sw.setAttribute('aria-label', 'Use ' + x.n);
+    sw.addEventListener('change', () => { x.on = sw.checked; introSave(); introRender(); }); use.append(sw, thmMk('span', null, x.on ? 'On' : 'Off'));
+    cell.append(im, use, bar); grid.appendChild(cell); });
+  if (s.pics.length) g2.appendChild(grid); else g2.appendChild(thmMk('div', 'msx-f', 'No pictures yet.'));
+  g2.appendChild(addBtn('pics', 'image/*', 'Add pictures', s));
+  g2.appendChild(thmMk('small', 'gnote', 'Only pictures switched on are shown, fading from one to the next. In order plays them as listed (Change order moves them); Random shuffles them each start. One picture stays up the whole time. This slide show is the same on every theme.'));
+  box.appendChild(g2);
+  const a = thmMk('div', 'mtp-act'); a.appendChild(thmBtn('Delete this slide show', () => { LB.shows = LB.shows.filter(x => x !== s); for (const k in INTRO) delete INTRO[k].son[s.id]; introShow = null; redo(); }, 'del')); box.appendChild(a);
 }
 setTimeout(() => { if (MS.ac) msxWarm(); }, 1500);
 document.addEventListener('pointerdown', () => { if (!MS.warm) { MS.warm = 1; msCtx(); msxWarm(); } }, { capture: true, once: true });
