@@ -347,6 +347,7 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
 })();
 </script>
 <!-- v647 (Mike): the What's playing jump highlight clears on the next tap of any button, row, switch or field (capture click listener). -->
+<!-- v650 (Mike): track dividing lines a little brighter on the Family (sa) theme only (border colour mixed 35% toward the heading colour); Liberty + Prosperity keep the v649 line. -->
 <!-- v649 (Mike): lineup track lists - dividing line between every track (.tracks > li + li border-top, menu border colour) and 10 px more room above and below each track (gap 6 -> padding-block 13). -->
 <!-- v648 (Mike): What's playing buttons read Go to station / Go to lineup. Every track row has Copy, Move and Remove mark buttons (tap to mark, tap again to unmark, no pop-ups); a bar above and below the track list (shown once something is marked) picks where copies/moves go (a station = its Main lineup, or a lineup) and runs Copy N / Move N / Remove N on the marked tracks as a group (trMarks, trDest, trBar, trDo). -->
 <!-- v646 (Mike): What's playing has two buttons side by side under the station title: Station opens the Stations list on that station's band, scrolled to it and highlighted; Lineup opens the lineup the track is playing from, scrolled to the track on air and highlighted (jumpHL, .jhl; cleared when another window opens). -->
@@ -1259,6 +1260,7 @@ label.btn, label.icon-btn { display: inline-block; position: relative; }
 .tracks { gap: 0; }
 .tracks > li { padding-block: 13px; }
 .tracks > li + li { border-top: 1px solid var(--m-bd, var(--line)); }
+:root[data-mt="sa"] .tracks > li + li { border-top-color: color-mix(in srgb, var(--m-bd) 65%, var(--m-head)); }   /* v650 (Mike): brighter on Family only - its border colour is very dark */
 .tracks > li.tgrp { padding-bottom: 0; }
 .tracks .tgrp-b > li:last-child { padding-bottom: 13px; }
 .tracks .tmks { display: flex; gap: 4px; margin-left: auto; }
