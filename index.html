@@ -347,6 +347,7 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
 })();
 </script>
 <!-- v647 (Mike): the What's playing jump highlight clears on the next tap of any button, row, switch or field (capture click listener). -->
+<!-- v648 (Mike): What's playing buttons read Go to station / Go to lineup. Every track row has Copy, Move and Remove mark buttons (tap to mark, tap again to unmark, no pop-ups); a bar above and below the track list (shown once something is marked) picks where copies/moves go (a station = its Main lineup, or a lineup) and runs Copy N / Move N / Remove N on the marked tracks as a group (trMarks, trDest, trBar, trDo). -->
 <!-- v646 (Mike): What's playing has two buttons side by side under the station title: Station opens the Stations list on that station's band, scrolled to it and highlighted; Lineup opens the lineup the track is playing from, scrolled to the track on air and highlighted (jumpHL, .jhl; cleared when another window opens). -->
 <!-- v645 (Mike): a fresh install (or the Debugging fresh-install start) shows the Demo Station's star with its Starter Lineup cluster - nothing is saved yet, so the sky uses what the app is about to make. -->
 <!-- v644 (Mike): the intro music waits for the startup sky's real start (after the black hold), so the music lines up with the logo again; station stars sit on a curved dial line - FM's ends bend down and AM's bend up into the middle sides of the screen, so a full sky also fills the sides beside the credits. -->
@@ -1252,6 +1253,16 @@ label.btn, label.icon-btn { display: inline-block; position: relative; }
 .tracks .tn { overflow-wrap: anywhere; }
 .tracks .td { color: var(--sheet-soft); font-variant-numeric: tabular-nums; margin-left: 8px; white-space: nowrap; }
 .tracks .del { margin: 0; }
+/* v648 (Mike): per-track Copy / Move / Remove marks + the bar that acts on them */
+.tracks .tmks { display: flex; gap: 4px; margin-left: auto; }
+.tracks .tmk { margin: 0; padding: 5px 8px; font-size: 11.5px; }
+.tracks .tmk[aria-pressed="true"] { background: var(--m-sel, var(--accent)); color: var(--m-selfg, #000); border-color: var(--m-focus, var(--accent)); }
+.tracks .tmk.tmk-r[aria-pressed="true"] { background: var(--m-danger, #b3261e); color: #fff; border-color: var(--m-danger, #b3261e); }
+.tracks li.tmkd > .ttx .tn { text-decoration: underline; text-decoration-color: var(--m-focus, var(--accent)); text-underline-offset: 3px; }
+.trbar { width: 100%; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--m-focus, var(--accent)); border-radius: 8px; background: color-mix(in srgb, var(--m-sel, var(--accent)) 18%, var(--m-card, transparent)); }
+.trbar .trb-n { flex-basis: 100%; font-size: 12.5px; }
+.trbar select { flex: 1 1 100%; min-width: 0; }
+.trbar .icon-btn { margin: 0; }
 .tracks .tstar { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin-top: -2px; }
 .tracks .tstar .stars.small .star { width: 24px; height: 24px; }
 .tracks .tev { color: var(--sheet-soft); font-size: 11.5px; }
@@ -3038,7 +3049,7 @@ body.win-open { overflow: hidden; }
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           </button>
         </div>
-        <div class="info-go" id="infoGo"><button type="button" class="icon-btn" id="infoSt">Station</button><button type="button" class="icon-btn" id="infoLu">Lineup</button></div>
+        <div class="info-go" id="infoGo"><button type="button" class="icon-btn" id="infoSt">Go to station</button><button type="button" class="icon-btn" id="infoLu">Go to lineup</button></div>
         <div id="infoBody"></div>
       </div>
     </dialog>
@@ -5307,6 +5318,7 @@ function fillTracks(st, L, tb) {
   const key = L.id, isMain = L === st;
   const tl = document.createElement('ol'); tl.className = 'tracks';
   const units = unitsOf(L), picking = linking.get(key);
+  const marks = trMarks.get(key) || new Map(); for (const t of [...marks.keys()]) if (!L.tracks.includes(t)) marks.delete(t);
   const swapUnits = (a, b) => { const us = units.map(u => u.idx.map(i => L.tracks[i])); [us[a], us[b]] = [us[b], us[a]]; L.tracks = us.flat(); changed(st); };
   const mvBtns = (box, can, go, name) => {
     for (const [d, sym, lab] of [[-1, '▲', 'earlier'], [1, '▼', 'later']]) {
@@ -5339,14 +5351,20 @@ function fillTracks(st, L, tb) {
     const dS = document.createElement('span'); dS.className = 'td'; dS.textContent = fmtDur(t.duration);
     txt.append(nmS, dS);
     li.append(no, mv, txt);
-    if ((L.tracks.length > 1 || !st.demo) && !picking) {   // Main always keeps one track; an alternate can be emptied
-      const rm = document.createElement('button'); rm.className = 'icon-btn sm del'; rm.textContent = 'Remove';
-      rm.setAttribute('aria-label', 'Remove track ' + t.name);
-      rm.addEventListener('click', () => { if (!isMain && L.tracks.length === 1) st.schedSince = Date.now() / 1000; const [gone] = L.tracks.splice(i, 1); if (gone.fileId) idb.delFile(gone.fileId); tidyGroups(L); L._plan = null; changed(st); });
-      li.appendChild(rm);
-    }
     // stars on their own line, from under the arrows across to the right edge
-    li.appendChild(starRow(tStars(t), v => regroup(st, () => { t.stars = v; }, L), i, inGrp, 'Rating for ' + t.name));
+    const sr = starRow(tStars(t), v => regroup(st, () => { t.stars = v; }, L), i, inGrp, 'Rating for ' + t.name);
+    li.appendChild(sr);
+    /* v648 (Mike): Copy / Move / Remove marks - tap several tracks, then act on them from the bar above or below the list */
+    if (!picking && !st.demo) {
+      const mk = marks.get(t), box = document.createElement('span'); box.className = 'tmks';
+      for (const [k, lab, cls] of [['c', 'Copy', ''], ['m', 'Move', ''], ['r', 'Remove', ' tmk-r']]) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'icon-btn sm tmk' + cls; b.textContent = lab;
+        b.setAttribute('aria-pressed', String(mk === k)); b.setAttribute('aria-label', lab + ' ' + t.name + (mk === k ? ' (marked)' : ''));
+        b.addEventListener('click', () => { if (marks.get(t) === k) marks.delete(t); else marks.set(t, k); if (!marks.size) trMarks.delete(key); else trMarks.set(key, marks); renderList(); });
+        box.appendChild(b);
+      }
+      sr.appendChild(box); if (mk) li.classList.add('tmkd');
+    }
     return li;
   };
   units.forEach((u, ui) => {
@@ -5429,9 +5447,71 @@ function fillTracks(st, L, tb) {
   }
   if (!L.tracks.length) { const n = document.createElement('small'); n.className = 'gnote'; n.textContent = st.libW ? 'No tracks yet. Add some here, or assign it now and add them later.' : isMain ? 'No tracks yet, so this station is off the air. Add tracks or pick a Main lineup.' : 'Add tracks to put this lineup on the air.'; tb.appendChild(n); }
   /* v544 (Mike): a second Add tracks button above the list, so a long list doesn't need scrolling to the bottom */
-  if (L.tracks.length) { const top = document.createElement('label'); top.className = 'icon-btn at-top'; top.htmlFor = ain.id; top.textContent = add.firstChild.textContent; tb.append(offer, lk, top, tl, add); }
+  if (L.tracks.length) { const top = document.createElement('label'); top.className = 'icon-btn at-top'; top.htmlFor = ain.id; top.textContent = add.firstChild.textContent; tb.append(offer, lk, top);
+    if (marks.size && !picking) tb.appendChild(trBar(st, L, marks));
+    tb.appendChild(tl);
+    if (marks.size && !picking) tb.appendChild(trBar(st, L, marks));
+    tb.appendChild(add); }
   else tb.append(offer, lk, tl, add);
 }
+/* v648 (Mike): marked tracks - copy or move them to a station (its Main lineup) or a lineup, or remove them, as a group */
+const trMarks = new Map();   // track list id -> Map(track -> 'c' copy | 'm' move | 'r' remove)
+const trDest = new Map();    // track list id -> where copies / moves go ('s:<station id>' or 'l:<lineup id>')
+function trBar(st, L, marks) {
+  const key = L.id, bar = document.createElement('div'); bar.className = 'trbar';
+  const n = { c: 0, m: 0, r: 0 }; for (const k of marks.values()) n[k]++;
+  const pl = (x, w) => x + ' ' + w + (x === 1 ? '' : 's');
+  const sum = document.createElement('span'); sum.className = 'trb-n';
+  sum.textContent = [n.c && pl(n.c, 'track') + ' to copy', n.m && pl(n.m, 'track') + ' to move', n.r && pl(n.r, 'track') + ' to remove'].filter(Boolean).join(' · ');
+  bar.appendChild(sum);
+  const ownLu = st.libW ? st.lu.id : L.lu;
+  if (n.c || n.m) {
+    const sel = document.createElement('select'); sel.className = 'det-in'; sel.setAttribute('aria-label', 'Copy or move the marked tracks to');
+    const o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Copy / move to…'; sel.appendChild(o0);
+    const og = (label, items) => { if (!items.length) return; const g = document.createElement('optgroup'); g.label = label;
+      for (const [v, t] of items) { const o = document.createElement('option'); o.value = v; o.textContent = t; g.appendChild(o); } sel.appendChild(g); };
+    og('Stations (their Main lineup)', stations.concat(idle).filter(s => !s.demo && s !== st && !(ownLu && s.lu === ownLu)).sort(byDial).map(s => ['s:' + s.id, s.name + ' · ' + bandOf(s).toUpperCase() + ' ' + BANDS[bandOf(s)].fmt(s.freq)]));
+    og('Lineups', lineups.filter(l => l.id !== ownLu).map(l => ['l:' + l.id, l.name]));
+    const want = trDest.get(key) || ''; sel.value = [...sel.options].some(o => o.value === want) ? want : '';
+    sel.addEventListener('change', () => { trDest.set(key, sel.value); renderList(); });
+    bar.appendChild(sel);
+  }
+  const btn = (txt, cls, go, off) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'icon-btn' + cls; b.textContent = txt; b.disabled = !!off; b.addEventListener('click', go); bar.appendChild(b); };
+  const dest = trDest.get(key) || '';
+  if (n.c) btn('Copy ' + n.c, '', () => trDo(st, L, 'c'), !dest);
+  if (n.m) btn('Move ' + n.m, '', () => trDo(st, L, 'm'), !dest);
+  if (n.r) btn('Remove ' + n.r, ' del', () => trDo(st, L, 'r'));
+  btn('Clear marks', '', () => { trMarks.delete(key); renderList(); });
+  return bar;
+}
+function trDo(st, L, k) {
+  const key = L.id, marks = trMarks.get(key); if (!marks) return;
+  const picked = L.tracks.filter(t => marks.get(t) === k); if (!picked.length) return;
+  const done = () => { for (const t of picked) marks.delete(t); if (!marks.size) trMarks.delete(key); };
+  let say = '';
+  if (k === 'c' || k === 'm') {
+    const d = trDest.get(key) || '', id = d.slice(2); let to = null;
+    if (d[0] === 'l') to = luById(id);
+    else if (d[0] === 's') { const s = stations.concat(idle).find(x => x.id === id); if (s) { to = s.lu && luById(s.lu);
+      if (!to) { to = luMake(s.name.slice(0, 60)); luAssign(to, s, true); } } }
+    if (!to) return;
+    const have = new Set(to.tracks.map(luKey)), add = picked.filter(t => !have.has(luKey(t))).map(t => { const c = luClone(t); c.grp = null; return c; });
+    if (add.length) { to.tracks = to.tracks.concat(add); to._plan = null; luPut(to); luSpread(to, null); refile(); buildMarkers(); }
+    const where = d[0] === 's' ? (stations.concat(idle).find(x => x.id === id) || {}).name : to.name;
+    say = (k === 'c' ? 'Copied ' : 'Moved ') + pl1(add.length) + ' to ' + where + (add.length < picked.length ? ' (' + (picked.length - add.length) + ' already there)' : '') + '.';
+  }
+  if (k === 'm' || k === 'r') {
+    if (st.demo && picked.length >= L.tracks.length) return;
+    const isMain = L === st;
+    if (!isMain && picked.length >= L.tracks.length) st.schedSince = Date.now() / 1000;
+    const gone = new Set(picked); L.tracks = L.tracks.filter(t => !gone.has(t));
+    if (k === 'r') { for (const t of picked) if (t.fileId) idb.delFile(t.fileId); say = 'Removed ' + pl1(picked.length) + '.'; }
+    tidyGroups(L); L._plan = null;
+  }
+  done(); changed(st);
+  if (say) toast(say);
+}
+const pl1 = x => x + (x === 1 ? ' track' : ' tracks');
 
 /* a station's alternate playlists, each with the times it takes over */
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
