@@ -20,13 +20,17 @@ public class RadioActionReceiver extends BroadcastReceiver {
     static void handle(Context c, String a) {
         RadioState s = RadioState.load(c);
         String what = a;
-        if ("power".equals(a)) what = s.power && RadioPlugin.alive() ? "off" : "on";   // app not running = nothing is playing
-        if (RadioPlugin.alive()) {
-            if ("on".equals(what)) { RadioState.setPower(c, true); RadioService.startOn(c); }   // started here, inside the tap
-            RadioPlugin.fire(what);
+        // v651 (Mike: from the widgets the radio sometimes wouldn't turn on while the app sat in the background): "playing"
+        // means the media service is really running - the saved state alone can be stale, which made a power tap send "off"
+        boolean playing = s.power && RadioPlugin.alive() && RadioService.instance != null;
+        if ("power".equals(a)) what = playing ? "off" : "on";
+        if (RadioPlugin.alive() && (playing || !"on".equals(what))) {
+            RadioPlugin.fire(what);   // the radio is playing, so the app is awake and listening
             return;
         }
-        // the app isn't running: start it behind the home screen (no intros, v582) and it does the rest once it has started
+        // v651: turning on while the app is idle in the background - Android may have frozen the page by now, so the tap
+        // wakes it the same way as a cold start (behind the home screen, no intros) instead of only sending it a message
+        // the app isn't running (or is asleep): start / wake it behind the home screen (no intros, v582); it does the rest
         if ("on".equals(what)) { RadioState.setPower(c, true); RadioPlugin.holdOn = System.currentTimeMillis(); RadioService.startOn(c); StaticPlayer.start(); }   // inside the tap, while Android allows it; v585: static until the radio plays
         try {
             Intent open = new Intent(c, MainActivity.class)
