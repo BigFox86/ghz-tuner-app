@@ -346,6 +346,8 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
   }
 })();
 </script>
+<!-- v647 (Mike): the What's playing jump highlight clears on the next tap of any button, row, switch or field (capture click listener). -->
+<!-- v646 (Mike): What's playing has two buttons side by side under the station title: Station opens the Stations list on that station's band, scrolled to it and highlighted; Lineup opens the lineup the track is playing from, scrolled to the track on air and highlighted (jumpHL, .jhl; cleared when another window opens). -->
 <!-- v645 (Mike): a fresh install (or the Debugging fresh-install start) shows the Demo Station's star with its Starter Lineup cluster - nothing is saved yet, so the sky uses what the app is about to make. -->
 <!-- v644 (Mike): the intro music waits for the startup sky's real start (after the black hold), so the music lines up with the logo again; station stars sit on a curved dial line - FM's ends bend down and AM's bend up into the middle sides of the screen, so a full sky also fills the sides beside the credits. -->
 <!-- v643 (Mike: the fade felt sudden): the fade from black runs on its own frame-stepped clock (a phone hiccup can't skip it), starts slowly (smooth S-curve, 2 s) and the black hold waits for a steadier phone (15 smooth frames). -->
@@ -1168,6 +1170,13 @@ body {
 .info-in { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
 .info-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .info-head > div { min-width: 0; }
+/* v646 (Mike): What's playing shortcut buttons, side by side under the station title */
+.info-go { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 4px; }
+.info-go[hidden] { display: none; }
+.info-go > .icon-btn { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 44px; padding: 8px 10px; box-sizing: border-box; border-radius: 7px; border: 1px solid var(--line); font: 600 13px/1.2 var(--body); letter-spacing: .04em; margin: 0; }
+.info-go > .icon-btn:disabled { opacity: .45; }
+.st-item.jhl, .tracks li.jhl { border-color: var(--m-focus, var(--accent)); outline: 2px solid var(--m-focus, var(--accent)); outline-offset: 1px; background: color-mix(in srgb, var(--m-sel, var(--accent)) 35%, var(--m-card, transparent)); }
+.tracks li.jhl { border-radius: 6px; }
 .info-eyebrow { font: 700 12px/1 var(--display); letter-spacing: .16em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
 .info h2 { margin: 0; font: 800 24px/1.05 var(--display); letter-spacing: .04em; text-transform: uppercase; text-wrap: balance; overflow-wrap: anywhere; }
 .info dl { margin: 0; display: grid; grid-template-columns: auto minmax(0,1fr); gap: 8px 14px; font-size: 13.5px; }
@@ -3029,6 +3038,7 @@ body.win-open { overflow: hidden; }
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           </button>
         </div>
+        <div class="info-go" id="infoGo"><button type="button" class="icon-btn" id="infoSt">Station</button><button type="button" class="icon-btn" id="infoLu">Lineup</button></div>
         <div id="infoBody"></div>
       </div>
     </dialog>
@@ -5195,7 +5205,8 @@ function renderList() {
   if (every.length && !every.some(s => bandOf(s) === sb)) { const p = document.createElement('p'); p.textContent = 'No ' + sb.toUpperCase() + ' stations yet. Add station puts a new one on ' + sb.toUpperCase() + '.'; list.appendChild(p); }
   for (const s of every.sort(byDial)) {
     if (bandOf(s) !== sb) continue;
-    const r = document.createElement('div'); r.className = 'st-item'; r.tabIndex = 0; r.setAttribute('role', 'button');
+    const r = document.createElement('div'); r.className = 'st-item'; r.tabIndex = 0; r.setAttribute('role', 'button'); r.dataset.sid = s.id;
+    if (jumpHL && jumpHL.k === 'st' && jumpHL.id === s.id) r.classList.add('jhl');   // v646: came here from What's playing
     r.setAttribute('aria-label', s.name + ', ' + bandOf(s).toUpperCase() + ' ' + BANDS[bandOf(s)].fmt(s.freq) + ', ' + starsOf(s) + ' stars');
     const n = document.createElement('span'); n.className = 'st-n'; n.textContent = s.name;
     const f = document.createElement('span'); f.className = 'st-f'; f.textContent = bandOf(s).toUpperCase() + ' ' + BANDS[bandOf(s)].fmt(s.freq);
@@ -5312,7 +5323,8 @@ function fillTracks(st, L, tb) {
     r.append(w, ev); return r;
   };
   const trackLi = (t, i, inGrp, u, ui) => {
-    const li = document.createElement('li');
+    const li = document.createElement('li'); li.dataset.ti = i;
+    if (jumpHL && jumpHL.k === 'tr' && jumpHL.id === L.id && jumpHL.i === i) li.classList.add('jhl');   // v646: the track on air, from What's playing
     const no = document.createElement('span'); no.className = 'tno'; no.textContent = (i + 1) + '.';
     // move buttons (or a tick box while linking) sit on the left, so a long title can never push them off the row
     const mv = document.createElement('span'); mv.className = 'tmv';
@@ -8686,12 +8698,16 @@ function renderInfo() {
   if (!st) {
     $('#infoFreq').textContent = B().fmt(S.freq) + ' ' + S.band.toUpperCase();
     $('#infoTitle').textContent = 'Between stations';
+    $('#infoGo').hidden = true;
     body.appendChild(el('p', stations.length ? 'Nothing is coming in clearly here. Seek or turn the dial to find a station.' : 'No stations yet. Add some from Stations in Settings.'));
     return;
   }
   const L = liveAt(st), AT = allT(st), t = AT[L.idx], next = AT[L.next], PL = listsOf(st)[L.li] || st;
   $('#infoFreq').textContent = fmtFreq(st) + (S.power ? '' : ' · radio off');
   $('#infoTitle').textContent = st.name;
+  { const lu = infoLu(st, PL, t); $('#infoGo').hidden = false; $('#infoLu').disabled = !lu;
+    $('#infoSt').setAttribute('aria-label', 'Show ' + st.name + ' in Stations');
+    $('#infoLu').setAttribute('aria-label', lu ? 'Show ' + t.name + ' in the lineup ' + lu.lu.name : 'This track is not in a lineup'); }
   const prog = el('div', null, 'prog'), bar = el('i'); bar.style.width = (L.pos / t.duration * 100).toFixed(2) + '%'; prog.appendChild(bar);
   const dl = el('dl');
   const row = (k, v) => { dl.append(el('dt', k), el('dd', v)); };
@@ -8717,6 +8733,32 @@ $('#infoBtn').addEventListener('click', () => {
 });
 const closeInfo = () => { const d = $('#infoDlg'); clearInterval(infoTimer); try { d.close(); } catch (e) { d.removeAttribute('open'); } };
 $('#infoClose').addEventListener('click', closeInfo);
+/* v646 (Mike): shortcuts from What's playing into Stations / Lineups, scrolled to the station or the track on air, highlighted */
+let jumpHL = null;   // { k: 'st', id } or { k: 'tr', id: lineup id, i: track index }
+/* v647 (Mike): the highlight goes away as soon as any other button, row, switch or field is used */
+document.addEventListener('click', e => { if (!jumpHL || !e.target.closest) return;
+  if (!e.target.closest('button, input, select, textarea, label, a, [role="button"], [role="radio"], [role="tab"], .st-item, .stars')) return;
+  jumpHL = null; document.querySelectorAll('.jhl').forEach(n => n.classList.remove('jhl')); }, true);
+function infoLu(st, PL, t) {   // the lineup the track on air comes from, and the track's place in it
+  const lu = PL && PL.lu && luById(PL.lu); if (!lu || !t) return null;
+  const L = liveAt(st); let i = L.loc;
+  const same = x => x && (t.fileId ? x.fileId === t.fileId : x.name === t.name && x.duration === t.duration);
+  if (!same(lu.tracks[i])) i = lu.tracks.findIndex(same);
+  return i < 0 ? null : { lu, i };
+}
+function infoJump(win, hl, sel, prep) {
+  closeInfo();
+  const p = $('#pSettings'); if (p.hidden) { closePanels(p); p.hidden = false; $('#menuBtn').setAttribute('aria-expanded', 'true'); refreshRows(); }
+  openWin(win); jumpHL = hl; prep();
+  const b = document.querySelector('#win-' + win + ' .win-b'), r = b && b.querySelector(sel); if (!r) return;
+  const go = () => { const br = b.getBoundingClientRect(), rr = r.getBoundingClientRect(); b.scrollTop += rr.top - br.top - (br.height - rr.height) / 2; };
+  go(); requestAnimationFrame(go);
+}
+$('#infoSt').addEventListener('click', () => { const st = S.near; if (!st) return;
+  infoJump('stations', { k: 'st', id: st.id }, '.st-item[data-sid="' + st.id + '"]', () => { stView = null; stBand = bandOf(st); renderList(); }); });
+$('#infoLu').addEventListener('click', () => { const st = S.near; if (!st) return;
+  const L = liveAt(st), PL = listsOf(st)[L.li] || st, x = infoLu(st, PL, allT(st)[L.idx]); if (!x) return;
+  infoJump('lineups', { k: 'tr', id: x.lu.id, i: x.i }, '.tracks li[data-ti="' + x.i + '"]', () => { luView = x.lu.id; luFrom = null; luBuild = null; luMsg(''); renderLineups(); }); });
 $('#infoDlg').addEventListener('click', e => { if (e.target === $('#infoDlg')) closeInfo(); });
 $('#infoDlg').addEventListener('close', () => clearInterval(infoTimer));
 
@@ -9366,6 +9408,7 @@ function endPreview() {
 }
 function openWin(id) {
   if (openWinId) closeWin(true);
+  jumpHL = null;
   const w = document.getElementById('win-' + id); if (!w) return;
   openWinId = id; if (id !== 'guide') try { GD.last = id; } catch (e) {} w.hidden = false; document.body.classList.add('win-open');
   if (id === 'lineups') { luView = null; luFrom = null; luBuild = null; luMsg(''); renderLineups(); }
