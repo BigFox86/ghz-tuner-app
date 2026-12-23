@@ -345,6 +345,7 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
   }
 })();
 </script>
+<!-- v639 (Mike): startup sky - each station star's brightness, flare reach and the nebula glowing behind it grow with the station's airtime (all its tracks added up, dfm-boot at); nebulas are drawn once per station, tinted from the menu theme, and fade in with the sky. -->
 <!-- v553 (Mike): "(tap or click to continue)" fades in (1.8 s) from the start of the star roll-off instead of popping in. -->
 <!-- v552 (Mike): startup sky sits UNDER the splash (#boot z below #spl; #spl.ov transparent + .np click-through while the sky runs), so stars pass behind the logo; the logo (centre or corner) rolls up into place from below (translate, 7 s, starts .3 s after the stars roll; tap hint hidden until the sky is done) instead of fading in; empty library = no "No stations yet" line. -->
 <!-- v551 (Mike): built-in intro track names = Neighborhood Stroll / Prosperity in Neon / Orange Grove (INTRO_BUILT). -->
@@ -451,6 +452,35 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
     let best = null, bd = -1; for (let k = 0; k < 24; k++) { const x = .05 + .9 * Math.max(0, Math.min(1, q + (rnd() - .5) * .05)), y = am ? .55 + rnd() * .29 : .05 + rnd() * .28; let d = 9;
       for (const p of used) { const dx = Math.abs(x - p[0]), ddx = Math.min(dx, 1 - dx), dy = (y - p[1]) * .6; d = Math.min(d, Math.hypot(ddx, dy)); }
       if (d > sep) { best = [x, y]; break; } if (d > bd) { bd = d; best = [x, y]; } } used.push(best); return best; };
+  /* v639 (Mike): the more airtime a station has (one long broadcast or many tracks), the brighter its star, the farther its flare
+     reaches and the bigger the nebula behind it. k mixes the station's share of the biggest station with its absolute length. */
+  const AT = S.map((n, i) => { const v = D && Array.isArray(D.at) ? +D.at[i] : NaN; if (v >= 0) return v;
+    return [...new Set([].concat(...SL[i].map(j => LX[j] || [])))].reduce((z, di) => z + (+DU[di] || 0), 0); });
+  const atMax = Math.max(1, ...AT), kOf = a => { const h = a / 3600, rel = Math.sqrt(a / atMax), ab = Math.min(1, Math.log(1 + h * 2) / Math.log(1 + 24)); return a > 0 ? Math.min(1, .62 * rel + .38 * ab) : 0; };
+  /* nebula colours per theme: [core, edge] pairs, mixed with real-sky hydrogen red / oxygen teal / reflection blue */
+  const NB = { iii: [[[255, 170, 70], [190, 60, 90]], [[120, 150, 255], [60, 40, 140]], [[255, 110, 90], [120, 40, 110]], [[90, 210, 200], [40, 70, 150]]],
+    vc: [[[255, 90, 190], [110, 40, 170]], [[70, 225, 215], [40, 70, 170]], [[255, 140, 120], [170, 40, 140]], [[160, 110, 255], [60, 30, 130]]],
+    sa: [[[150, 190, 255], [50, 60, 150]], [[110, 220, 230], [30, 80, 140]], [[200, 150, 255], [70, 40, 140]], [[255, 150, 130], [110, 40, 100]]] }[thm];
+  const nbCrowd = Math.min(1, Math.sqrt(8 / Math.max(1, S.length)));
+  const mkNeb = (k, R) => { const q = .5, sz = Math.max(16, Math.ceil(R * 2 * q)), c = document.createElement('canvas'); c.width = c.height = sz; const x = c.getContext('2d'), h = sz / 2;
+    const P = NB[Math.floor(rnd() * NB.length)], P2 = NB[Math.floor(rnd() * NB.length)], rg = (a) => 'rgba(' + a[0] + ',' + a[1] + ',' + a[2] + ',';
+    x.globalCompositeOperation = 'lighter';
+    /* a few lobes along random arms, each built of soft puffs, so no two nebulas share a shape */
+    const arms = 2 + Math.floor(rnd() * 3), n = Math.round(26 + 40 * k);
+    for (let i = 0; i < n; i++) { const arm = i % arms, ang = arm / arms * 6.2832 + rnd() * .9 + seed % 7, d = Math.pow(rnd(), .8) * h * .62, wob = (rnd() - .5) * h * .35;
+      const px = h + Math.cos(ang) * d - Math.sin(ang) * wob, py = h + Math.sin(ang) * d + Math.cos(ang) * wob, pr = h * (.12 + rnd() * .3) * (1 - d / h * .5);
+      const col = rnd() < .65 ? P : P2, core = d < h * .25, gr = x.createRadialGradient(px, py, 0, px, py, pr), al = (.065 + .08 * rnd()) * (core ? 1.3 : 1);
+      gr.addColorStop(0, rg(core ? col[0] : col[1]) + al + ')'); gr.addColorStop(.5, rg(col[1]) + (al * .45) + ')'); gr.addColorStop(1, rg(col[1]) + '0)');
+      x.fillStyle = gr; x.fillRect(px - pr, py - pr, pr * 2, pr * 2); }
+    /* soft bright heart round the star */
+    { const gr = x.createRadialGradient(h, h, 0, h, h, h * .32); gr.addColorStop(0, rg(P[0]) + (.18 + .14 * k) + ')'); gr.addColorStop(1, rg(P[0]) + '0)'); x.fillStyle = gr; x.fillRect(0, 0, sz, sz); }
+    /* dark dust lanes cut through it */
+    x.globalCompositeOperation = 'destination-out';
+    for (let i = 0, m = 3 + Math.floor(rnd() * 4); i < m; i++) { const px = h + (rnd() - .5) * h, py = h + (rnd() - .5) * h, pr = h * (.08 + rnd() * .16), gr = x.createRadialGradient(px, py, 0, px, py, pr);
+      gr.addColorStop(0, 'rgba(0,0,0,' + (.35 + rnd() * .3) + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(px - pr, py - pr, pr * 2, pr * 2); }
+    /* fade the square's edges right out */
+    { const gr = x.createRadialGradient(h, h, h * .55, h, h, h); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,1)'); x.fillStyle = gr; x.fillRect(0, 0, sz, sz); }
+    return c; };
   const order = [...S.map((n, i) => [0, i]), ...loose.map(j => [1, j])];
   for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
   const span = 5.6, step = span / Math.max(1, order.length);
@@ -460,8 +490,10 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
   const tS = [], tLm = new Map(), tFirst = new Map();
   order.forEach(([c, i], o) => { const t0 = .5 + o * step + rnd() * step * .5, lus = c ? [i] : SL[i];
     const L = [...new Set([].concat(...lus.map(j => LX[j] || [])))], n = c ? L.length : S[i];
-    const p = c ? spot(.1) : fspot(i, .08), b = { x: p[0], y: p[1], u: rnd(), r: fz * (1.8 + 2.6 * Math.min(1, Math.log(1 + n) / Math.log(80))), c, t0, ph: rnd() * 7 };
-    if (!c) { BC.push(b); tS.push(t0 + .4); }
+    const p = c ? spot(.1) : fspot(i, .08), b = { x: p[0], y: p[1], u: rnd(), r: fz * (1.8 + 2.6 * Math.min(1, Math.log(1 + n) / Math.log(80))), c, t0, ph: rnd() * 7, k: .5 };
+    if (!c) { const k = b.k = kOf(AT[i]); b.r = fz * (1.4 + 3.6 * k);   /* v639: size and brightness by airtime */
+      if (AT[i] > 0) { const R = Math.min(W, H) * (.07 + .3 * k) * (.55 + .45 * fz) * (.6 + .4 * nbCrowd); b.nb = mkNeb(k, R); b.nR = R; b.nA = (.55 + .45 * k) * (.55 + .45 * nbCrowd); b.nRot = (rnd() - .5) * .02; b.nA0 = rnd() * 6.3; }
+      BC.push(b); tS.push(t0 + .4); }
     lus.forEach(j => { if (!tLm.has(j)) tLm.set(j, t0 + .5); });
     const cl = (16 + 7 * Math.sqrt(L.length)) * fz * (1 + .8 * Math.max(0, 1 - order.length / 10)), sp = Math.min(1.8, .25 + L.length * .02);
     L.forEach((di, j) => { const ts = t0 + .3 + sp * (j / Math.max(1, L.length)) + rnd() * .2; mk(DU[di], b.x, b.y, ts, gs(), gs(), cl, rOf(di));
@@ -494,12 +526,22 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
     g.fillStyle = 'rgb(' + C[3].join(',') + ')';
     for (const s of DUST) { g.globalAlpha = s.a * sa * bgA; g.fillRect(X(s.x), s.y * H - RY(s.u) * .6, 1, 1); }
     const fa = ease(t / 2.5);   /* v527 (Mike): the whole sky fades in together - no stars popping in one by one */
+    /* v639 (Mike): nebulas behind the station stars - they swell slowly into place as the sky fades in and turn very slowly */
+    { const gk = .82 + .18 * ease(t / 6); g.globalCompositeOperation = 'lighter';
+      for (const b of BC) { if (!b.nb) continue; const x = X(b.x), y = b.y * H - RY(b.u), R = b.nR * gk; if (y + R < 0 || y - R > H) continue;
+        g.globalAlpha = fa * b.nA * (.9 + .1 * Math.sin(t * .5 + b.ph)); g.save(); g.translate(x, y); g.rotate(b.nA0 + t * b.nRot); g.drawImage(b.nb, -R, -R, R * 2, R * 2); g.restore();
+        if (x - R < 0 || x + R > W) { const x2 = x < W / 2 ? x + W : x - W; g.save(); g.translate(x2, y); g.rotate(b.nA0 + t * b.nRot); g.drawImage(b.nb, -R, -R, R * 2, R * 2); g.restore(); } }   /* the sky wraps sideways */
+      g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
     for (const s of ST) { const a = fa; if (a <= 0) continue; const tw = 1 - s.A * (.5 + .5 * Math.sin(t * s.w + s.ph)) * (.6 + .4 * Math.sin(t * s.w * .37 + s.ph * 2));
       const x = X(s.x) + s.gx * s.cl, y = s.y * H + s.gy * s.cl - RY(s.u); g.globalAlpha = a * tw;
       if (s.big) { const r = 5 * tw; g.drawImage(SPG[s.sc], x - r, y - r, r * 2, r * 2); } else { g.fillStyle = SPC[s.sc]; g.fillRect(x, y, s.r, s.r); } }
     for (const b of BC) { const a = fa; if (a <= 0) continue; const p = .85 + .15 * Math.sin(t * 1.3 + b.ph), x = X(b.x), y = b.y * H - RY(b.u), r = b.r * p, im = b.c ? G1 : G0;
-      g.globalAlpha = a; g.drawImage(im, x - r * 5.5, y - r * 5.5, r * 11, r * 11);
-      if (!b.c) { g.globalAlpha = a * .5 * p; g.fillStyle = 'rgb(' + C[0].join(',') + ')'; g.fillRect(x - r * 6, y - .5, r * 12, 1); g.fillRect(x - .5, y - r * 6, 1, r * 12); }
+      g.globalAlpha = a * (b.c ? 1 : .5 + .5 * b.k); g.drawImage(im, x - r * 5.5, y - r * 5.5, r * 11, r * 11);
+      if (!b.c) { const k = b.k, L = r * 6 + Math.min(W, H) * (.015 + .2 * k * k) * p, cc = C[0].join(',');   /* v639: flare reach and strength by airtime */
+        if (k > .45) { g.globalAlpha = a * (k - .45) * 1.4; g.drawImage(im, x - r * 9, y - r * 9, r * 18, r * 18); }   /* extra bloom on the biggest stations */
+        g.globalAlpha = a * (.35 + .5 * k) * p; const fl = (x1, y1, x2, y2, w) => { const gr = g.createLinearGradient(x1, y1, x2, y2); gr.addColorStop(0, 'rgba(' + cc + ',0)'); gr.addColorStop(.5, 'rgba(255,255,255,1)'); gr.addColorStop(.52, 'rgba(' + cc + ',.9)'); gr.addColorStop(1, 'rgba(' + cc + ',0)'); g.fillStyle = gr;
+          if (y1 === y2) g.fillRect(x1, y1 - w / 2, x2 - x1, w); else g.fillRect(x1 - w / 2, y1, w, y2 - y1); };
+        const w = 1 + k * 1.2; fl(x - L, y, x + L, y, w); fl(x, y - L * .7, x, y + L * .7, w); }
       else { g.globalAlpha = a * .35 * p; g.strokeStyle = 'rgb(' + C[1].join(',') + ')'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, r * 3.2, 0, 7); g.stroke(); }
       g.fillStyle = '#fff'; g.globalAlpha = a; g.beginPath(); g.arc(x, y, Math.max(1, r * .45), 0, 7); g.fill(); }
     g.globalAlpha = 1;
@@ -9145,6 +9187,8 @@ function bootSave() {   /* v516: what the startup sequence draws next time: trac
     const s = all.map(st => { const a = allT(st); a.forEach(t => add(t)); return a.length; }); lineups.forEach(l => (l.tracks || []).forEach(t => add(t, l)));
     const v = JSON.stringify({ s: s.slice(0, 160), n: all.length, l: lineups.length, lu: lineups.slice(0, 120).map(l => (l.tracks || []).length), t: u.size, d: [...du.values()].slice(0, 700), r: [...du.keys()].slice(0, 700).map(k => rt.get(k)).join(''),
       fq: all.slice(0, 160).map(st => { const bd = bandOf(st), B = BANDS[bd] || BANDS.fm, q = (+st.freq - B.lo) / (B.hi - B.lo); return isFinite(q) ? Math.round(((bd === 'am' ? 1 : 0) + Math.max(0, Math.min(.999, q))) * 1000) / 1000 : -1; }),   /* v528: dial position per station */
+      at: all.slice(0, 160).map(st => { const seen = new Set(); let z = 0; allT(st).forEach(t => { const k = t.fileId || t.name; if (seen.has(k)) return; seen.add(k); z += +t.duration || 0; }); return Math.round(z); }),   /* v639: airtime per station = star brightness, flare and nebula size */
+      la: lineups.slice(0, 120).map(l => Math.round((l.tracks || []).reduce((z, t) => z + (+t.duration || 0), 0))),
       sl: (() => { const ix = new Map(lineups.slice(0, 120).map((l, i) => [l.id, i])); return all.slice(0, 160).map(st => [st.lu].concat((st.alts || []).map(a => a.lu)).filter(id => ix.has(id)).map(id => ix.get(id)).filter((v, k, a) => a.indexOf(v) === k)); })(),   /* v524: lineups each station plays */
       lx: (() => { const keys = [...du.keys()].slice(0, 700), at = new Map(keys.map((k, i) => [k, i])); let left = 1400; return lineups.slice(0, 120).map(l => (l.tracks || []).map(t => at.has(t.fileId || t.name) ? at.get(t.fileId || t.name) : -1).filter(() => left-- > 0)); })() });   /* v519: which tracks are in each lineup */ if (localStorage.getItem('dfm-boot') !== v) localStorage.setItem('dfm-boot', v); } catch (e) {}
 }
