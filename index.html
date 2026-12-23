@@ -142,6 +142,7 @@
 <!-- v610 (Mike): Options > Obligatory Stuff & Things > Privacy policy - a page saying exactly what the app keeps on the phone, what leaves it (fonts, update check, only what the user shares), crash reports, permissions and how to remove data. -->
 <!-- v609 (Mike): Basic options > Crash reports (last button): errors and crashes are saved on the phone only (newest 20, dfm-crash), with Copy / Share / Delete all and a switch to stop saving them. The Android app also keeps native crashes (CrashPlugin). Next start after a crash shows a one-line notice. -->
 <!-- v625 (Mike): seasonal holiday icons removed (switch, Holiday days page, icons) - the app icon is the picked logo again; the Android app puts the theme icon back after updating. -->
+<!-- v638 (Mike): 'Restart the app to see the intro' brings the app back to that theme's Intro options once the intro is over (localStorage dfm-reopen, one time). -->
 <!-- v637 (Mike): Immersive box heading 'Radio realism' -> 'Radio Simulation'; its switch label reads 'On / Off', right beside the switch. -->
 <!-- v636 (Mike): Restore Starter Lineup moved to Back End Tools; Immersive options top box 'Radio realism' (Radio static, AM sound, Computer sounds) with one switch (store ambOn) that silences all three without touching their own settings. -->
 <!-- v635 (Mike): Options > Back End Tools (new button above Obligatory Stuff and Things, win-btools): Backups, Updates, Debugging and Crash reports moved there from Basic options. -->
@@ -7701,6 +7702,14 @@ function thmHub() {
 document.querySelector('#win-thmopt [data-win="thmcol"]').addEventListener('click', () => { mtpMsg = ''; mtpRender(); });
 document.querySelector('#win-thmopt [data-win="thmsnd"]').addEventListener('click', () => msndRender());
 document.querySelector('#win-thmopt [data-win="thmintro"]').addEventListener('click', () => introRender());
+/* v638 (Mike): after 'Restart the app to see the intro', open that theme's Intro options again once the intro has finished */
+{ let ro = null; try { ro = JSON.parse(localStorage.getItem('dfm-reopen')); localStorage.removeItem('dfm-reopen'); } catch (e) {}
+  if (ro && ro.w === 'thmintro') (async () => {
+    await new Promise(r => { if (window.__dfmReady) r(); else addEventListener('dfm-ready', r, { once: true }); });
+    const t0 = Date.now(); while ((document.getElementById('spl') || document.getElementById('boot')) && Date.now() - t0 < 600000) await new Promise(r => setTimeout(r, 250));
+    if (MTP[ro.t]) mtpT = ro.t; thmHub(); openWin('thmopt');
+    document.querySelector('#win-thmopt [data-win="thmintro"]').click();
+  })(); }
 document.querySelector('#win-thmsnd [data-win="thmsfx"]').addEventListener('click', () => { msxMsg = ''; msxRender(); });
 for (const id of ['thmcol', 'thmsnd', 'thmintro']) document.querySelector('#win-' + id + ' .win-x.back').addEventListener('click', () => thmHub());
 for (const id of ['thmsfx', 'thmintro']) document.querySelectorAll('#win-' + id + ' .win-x').forEach(b => b.addEventListener('click', () => medStop()));
@@ -7908,7 +7917,7 @@ function introRender() {
   }
   if (c.bg !== 'none') g2.appendChild(rng('introDim', 'Darken behind the logo', 0, 80, 5, Math.round(c.dim * 100), v => v + '%', v => { c.dim = v / 100; }));
   box.appendChild(g2);
-  const g3 = thmMk('div', 'mtp-act'); g3.appendChild(thmBtn('Restart the app to see the intro', () => { introSave(); location.reload(); })); box.appendChild(g3);
+  const g3 = thmMk('div', 'mtp-act'); g3.appendChild(thmBtn('Restart the app to see the intro', () => { introSave(); try { localStorage.setItem('dfm-reopen', JSON.stringify({ w: 'thmintro', t: mtpT })); } catch (e) {} location.reload(); })); box.appendChild(g3);
   requestAnimationFrame(rngAll);
 }
 setTimeout(() => { if (MS.ac) msxWarm(); }, 1500);
