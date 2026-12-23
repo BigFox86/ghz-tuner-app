@@ -345,6 +345,7 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
   }
 })();
 </script>
+<!-- v647 (Mike): the What's playing jump highlight clears on the next tap of any button, row, switch or field (capture click listener). -->
 <!-- v646 (Mike): What's playing has two buttons side by side under the station title: Station opens the Stations list on that station's band, scrolled to it and highlighted; Lineup opens the lineup the track is playing from, scrolled to the track on air and highlighted (jumpHL, .jhl; cleared when another window opens). -->
 <!-- v645 (Mike): a fresh install (or the Debugging fresh-install start) shows the Demo Station's star with its Starter Lineup cluster - nothing is saved yet, so the sky uses what the app is about to make. -->
 <!-- v644 (Mike): the intro music waits for the startup sky's real start (after the black hold), so the music lines up with the logo again; station stars sit on a curved dial line - FM's ends bend down and AM's bend up into the middle sides of the screen, so a full sky also fills the sides beside the credits. -->
@@ -8671,6 +8672,10 @@ const closeInfo = () => { const d = $('#infoDlg'); clearInterval(infoTimer); try
 $('#infoClose').addEventListener('click', closeInfo);
 /* v646 (Mike): shortcuts from What's playing into Stations / Lineups, scrolled to the station or the track on air, highlighted */
 let jumpHL = null;   // { k: 'st', id } or { k: 'tr', id: lineup id, i: track index }
+/* v647 (Mike): the highlight goes away as soon as any other button, row, switch or field is used */
+document.addEventListener('click', e => { if (!jumpHL || !e.target.closest) return;
+  if (!e.target.closest('button, input, select, textarea, label, a, [role="button"], [role="radio"], [role="tab"], .st-item, .stars')) return;
+  jumpHL = null; document.querySelectorAll('.jhl').forEach(n => n.classList.remove('jhl')); }, true);
 function infoLu(st, PL, t) {   // the lineup the track on air comes from, and the track's place in it
   const lu = PL && PL.lu && luById(PL.lu); if (!lu || !t) return null;
   const L = liveAt(st); let i = L.loc;
