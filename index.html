@@ -149,6 +149,7 @@
 <!-- v635 (Mike): Options > Back End Tools (new button above Obligatory Stuff and Things, win-btools): Backups, Updates, Debugging and Crash reports moved there from Basic options. -->
 <!-- v634 (Mike): station titles fixed spots - Analog title centred in the dial; Digital + desktop players: title always top left, star rating always top right; the title/star position settings are gone. -->
 <!-- v633 (Mike): Station titles - each radio face's settings get a Station titles button: show the playing station's name on the face (Analog in the dial between Stereo and the signal bars, like the big analog widget; Digital as 14-segment letters; desktop players in their pixel font) and, on Digital and the desktop players, top centre or top right - the title and the star rating always take opposite spots. -->
+<!-- v651 (Mike): Android app - a widget power tap while the app sits idle in the background wakes it like a cold start (no intro), so the radio turns on; static hand-over for that path too. -->
 <!-- v629 (Mike): no light-up when pressing buttons on Analog / Digital Classic (tap highlight, tab brightening, sticky hover glow); press movement kept. -->
 <!-- v628 (Mike): Skip intro switch moved onto its own page behind a Basic options button (like the other options). -->
 <!-- v627 (Mike): Basic options > Skip intro switch (above Backups, off by default) - on: no startup sequence or splash; the picked app icon shows on black only while the app loads, then the radio. -->
@@ -4930,19 +4931,20 @@ function radLights() {
   return { classic, digital, desktop, cur: S.face === 'classic' ? classic : S.skin ? { ink: dsp, key: dsp } : digital };
 }
 if (RAD) {
-  const act = a => { if (a === 'on') { if (!S.power) setPower(true); } else if (a === 'off') { if (S.power) setPower(false); }
+  /* v585 (Mike): the phone plays static from the moment of a widget tap; stop it once a station is really playing (8 s at most) */
+  const staticWatch = () => { const t0 = Date.now(), iv = setInterval(() => {
+      let on = false; try { on = [...rt.values()].some(r => r.el && !r.el.paused && r.el.readyState >= 3 && r.el.currentTime > 0); } catch (e) {}
+      if (on || Date.now() - t0 > 8000) { clearInterval(iv); try { RAD.staticStop(); } catch (e) {} }
+    }, 200); };
+  /* v651: a widget tap that woke the app from the background turns on with the same static hand-over */
+  const act = a => { if (a === 'on') { if (!S.power) setPower(true); staticWatch(); } else if (a === 'off') { if (S.power) setPower(false); }
     else if (a === 'power') setPower(!S.power); else if (a === 'left') seekStation(-1); else if (a === 'right') seekStation(1); };
   try { RAD.addListener('action', e => act(e && e.a)); } catch (e) {}
   (async () => {
     await new Promise(r => { if (window.__dfmReady) r(); else addEventListener('dfm-ready', r, { once: true }); });
     /* v583 (Mike): a widget's power tap started the app - turn on before the first report, so one tap plays the last station */
     let la = null; try { const r = await RAD.launchAction(); la = r && r.a; } catch (e) {}
-    if (la === 'on' || la === 'power') { if (!S.power) await setPower(true); la = null;
-      /* v585 (Mike): the phone plays static from the moment of the tap; stop it once a station is really playing (8 s at most) */
-      const t0 = Date.now(), iv = setInterval(() => {
-        let on = false; try { on = [...rt.values()].some(r => r.el && !r.el.paused && r.el.readyState >= 3 && r.el.currentTime > 0); } catch (e) {}
-        if (on || Date.now() - t0 > 8000) { clearInterval(iv); try { RAD.staticStop(); } catch (e) {} }
-      }, 200); }
+    if (la === 'on' || la === 'power') { if (!S.power) await setPower(true); la = null; staticWatch(); }
     radSync();
     if (la) setTimeout(() => act(la), 600);
   })();
