@@ -136,6 +136,7 @@
 <!-- v620 (Mike): plays nearly any sound file (WMA, AIFF, ALAC, AC3, DTS, APE, WavPack and more are converted once by a built-in sound-only FFmpeg, codecs/) and takes the sound from video files (pulled out into its own audio file, so playback never decodes the picture). -->
 <!-- v612 (Mike): Android app - Back up now / Back up with tracks open the share sheet too (like stations and lineups), plus 'Send the backup again'. -->
 <!-- v608 (Mike): Android app - making a share file (Send / Broadcast / Shared) opens Android's share sheet, so it can go by messages, email, Drive, Bluetooth, Quick Share or any app; Send tab has 'Send it again' for the file just made. -->
+<!-- v652 (Mike): Fun credits run again - their music pick read the old per-theme track list that v639 moved into the shared intro library, so they stopped before showing. -->
 <!-- v621 (Mike): Obligatory Stuff & Things - new Credits button at the top (plain text credits, fonts included), Privacy policy right below it, Roll the credits renamed Fun credits; fonts moved out of the fun credits. -->
 <!-- v608 (Mike): end credits list the app's fonts and their designers (Fonts section after Musical Direction). -->
 <!-- v611 (Mike): fonts built into the app (no Google Fonts request); Privacy policy says the update check is the only automatic connection. -->
@@ -8499,7 +8500,7 @@ function gmShow() {
 
 async function crTrack(t) {
   const c = INTRO[t] || INTRO.iii, B = INTRO_BUILT[t] || INTRO_BUILT.iii;
-  const pool = introOn(c.tracks).map(x => x.id).concat(c.binc ? ['@'] : []);
+  const pool = INTRO_LIB.tracks.filter(x => c.ton && c.ton[x.id]).map(x => x.id).concat(c.binc ? ['@'] : []);   /* v652: tracks live in the shared library since v639 */
   let id = pool.length ? pool[Math.floor(Math.random() * pool.length)] : '@';
   if (id !== '@') { const u = await medUrl(id).catch(() => null); if (u) return u; }
   return B[1];
