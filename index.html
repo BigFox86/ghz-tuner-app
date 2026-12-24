@@ -1,4 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
+<!-- v659 (Mike): the one Starter Lineup is split by menu theme into three demo stations + lineups on FM, made in autoFreq order: Liberty Demo (mid dial, 98.0), Prosperity Demo (left, 93.0), Family Demo (right, 103.0). Each plays its theme's intro track plus two new tracks from splash/demo/ (fileId bi:*, nothing stored). Restore (Back End Tools) brings back whichever demo lineup is missing, with its station. The old Starter Lineup on existing installs is left alone. -->
 <!-- v657 (Mike): Sunset cruise visualizer removed from the app (heavy on low and mid-range phones); Polygon sea stays with the sky, boats, clouds and gulls it shares. A player left on Sunset cruise opens on Polygon sea; the cruise's saved car, crew and lock settings are cleared. A full copy of the app with the cruise is kept in the project files (sunset-cruise-archive/). -->
 <!-- v519 (Mike): startup sky - each lineup a cluster of its track stars round its beacon (dfm-boot lx), counts tally up as things appear. -->
 <!-- v518 (Mike): startup sequence = night sky only: stations + lineups are bright beacons (stations accent with a cross flare, lineups second colour with a halo, bigger = more tracks), every track a star twinkling more the longer it is (dfm-boot d = lengths); towers, rings and horizon gone. -->
@@ -422,8 +423,8 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
     setTimeout(() => { el.remove(); fox.remove(); const p = spE(); p && p.classList.remove('ov'); }, 6400); done(); };
   const fox = document.createElement('div'); fox.id = 'btFox'; fox.setAttribute('aria-hidden', 'true'); fox.innerHTML = '<small>Composed by</small><b>Fox</b>';
   let D = null; try { D = JSON.parse(localStorage.getItem('dfm-boot')); } catch (e) {}
-  /* v645 (Mike): first start - nothing saved yet, so draw what the app is about to make: Demo Station (98.0 FM, mid dial) playing the Starter Lineup's three intro tracks */
-  try { if (!D && localStorage.getItem('dfm-starter') == null) D = { s: [3], n: 1, l: 1, lu: [3], t: 3, d: [188, 188, 152], fq: [.5], sl: [[0]], lx: [[0, 1, 2]], at: [528], la: [528] }; } catch (e) {}
+  /* v645 (Mike): first start - nothing saved yet, so draw what the app is about to make. v659: the three demo stations (Prosperity 93.0, Liberty 98.0, Family 103.0), three tracks each */
+  try { if (!D && localStorage.getItem('dfm-starter') == null) D = { s: [3, 3, 3], n: 3, l: 3, lu: [3, 3, 3], t: 9, d: [188, 186, 148, 188, 143, 146, 152, 122, 126], fq: [.25, .5, .75], sl: [[1], [0], [2]], lx: [[3, 4, 5], [0, 1, 2], [6, 7, 8]], at: [523, 478, 400], la: [478, 523, 400] }; } catch (e) {}
   let thm = 'iii'; try { const t = JSON.parse(localStorage.getItem('dfm.mt')); if (t === 'vc' || t === 'sa') thm = t; } catch (e) {}
   /* v582 (Mike): started from a home screen widget, the app opens behind the home screen - no startup sequence, no splash */
   window.__ghzBg = (() => { try { return !!(window.GhzLaunch && window.GhzLaunch.bg()); } catch (e) { return false; } })();
@@ -3438,9 +3439,9 @@ body.win-open { overflow: hidden; }
   </div>
   <div class="win-b">
       <div class="group">
-          <small class="gnote">The Starter Lineup plays the three tracks from the intros: Neighborhood Stroll, Prosperity in Neon and Orange Grove. It uses the copies already in the app, so it takes no extra space. Restoring it puts it back in Lineups, ready to add to a station.</small>
-          <button class="icon-btn" id="starterGo" type="button">Restore the Starter Lineup</button>
-          <button class="icon-btn" id="starterOpen" type="button" hidden>Open it in Lineups</button>
+          <small class="gnote">The app comes with three demo stations, one for each menu theme: Liberty Demo, Prosperity Demo and Family Demo. Each plays its theme's intro track and two more. They use copies already in the app, so they take no extra space. Restoring brings back any demo lineup you deleted, each on its own FM station.</small>
+          <button class="icon-btn" id="starterGo" type="button">Restore the demo lineups</button>
+          <button class="icon-btn" id="starterOpen" type="button" hidden>Open Lineups</button>
           <small class="msg" id="starterMsg" role="status"></small>
       </div>
   </div>
@@ -5864,24 +5865,39 @@ function fileInUse(id) {
 { /* v546: storage log */ const d = idb.del, l = idb.luDel; idb.del = id => { window.__dfmLogN('removed station'); return d(id); }; idb.luDel = id => { window.__dfmLogN('deleted lineup'); return l(id); }; }
 /* v550 (Mike): the Starter Lineup = the three intro tracks, played straight from the app's own files (fileId 'bi:...'), so it takes no extra space;
    deleting its station or the lineup never touches those files (the intros and credits keep them) */
-const BI_TRK = { 'bi:iii': ['Neighborhood Stroll', 'splash/city/midnight-manhattan.mp3', 188.04], 'bi:vc': ['Prosperity in Neon', 'splash/vc/neon-underworld.mp3', 188.4], 'bi:sa': ['Orange Grove', 'splash/sa/la-night-cruise.mp3?v550', 152.42] };
-const STARTER_LU = 'lu-starter';
+const BI_TRK = { 'bi:iii': ['Neighborhood Stroll', 'splash/city/midnight-manhattan.mp3', 188.04], 'bi:vc': ['Prosperity in Neon', 'splash/vc/neon-underworld.mp3', 188.4], 'bi:sa': ['Orange Grove', 'splash/sa/la-night-cruise.mp3?v550', 152.42],
+  /* v659 (Mike): two more tracks for each theme's demo station */
+  'bi:vc2': ['10s and 20s, Used', 'splash/demo/10s-and-20s-used.mp3', 186.312], 'bi:vc3': ['Tommy Cant Swim Either', 'splash/demo/tommy-cant-swim-either.mp3', 148.032],
+  'bi:iii2': ['An Ambitious Girl', 'splash/demo/an-ambitious-girl.mp3', 143.4], 'bi:iii3': ['Claude Cant Swim', 'splash/demo/claude-cant-swim.mp3', 146.16],
+  'bi:sa2': ['Big Smoke, Big Fire', 'splash/demo/big-smoke-big-fire.mp3', 122.112], 'bi:sa3': ['CJ Swims', 'splash/demo/cj-swims.mp3', 125.904] };
+const STARTER_LU = 'lu-starter';   /* the v550 single Starter Lineup - still counted as a starter on installs that have it */
+/* v659 (Mike): one demo station + lineup per menu theme, made in this order so autoFreq puts Liberty mid dial, Prosperity left, Family right */
+const DEMOS = [{ lu: 'lu-demo-iii', name: 'Liberty Demo', ids: ['bi:iii', 'bi:iii2', 'bi:iii3'] }, { lu: 'lu-demo-vc', name: 'Prosperity Demo', ids: ['bi:vc', 'bi:vc2', 'bi:vc3'] }, { lu: 'lu-demo-sa', name: 'Family Demo', ids: ['bi:sa', 'bi:sa2', 'bi:sa3'] }];
+const STARTER_IDS = new Set([STARTER_LU].concat(DEMOS.map(d => d.lu)));
+const demosMissing = () => DEMOS.filter(d => !luById(d.lu));
 { const g = idb.getFile, p = idb.putFile, d = idb.delFile;
   idb.getFile = id => BI_TRK[id] ? fetch(BI_TRK[id][1]).then(r => r.ok ? r.blob() : null).catch(() => null) : g(id);
   idb.putFile = (id, b) => BI_TRK[id] ? Promise.resolve() : p(id, b);
   idb.delFile = id => BI_TRK[id] ? Promise.resolve() : d(id); }
+/* makes every missing demo lineup; withStation: also a station for each one no station plays yet. Returns how many lineups it made, or null if a track couldn't load */
 async function starterMake(withStation) {
-  if (luById(STARTER_LU)) return luById(STARTER_LU);
-  const tracks = [];
-  for (const id of Object.keys(BI_TRK)) { const blob = await idb.getFile(id); if (!blob) return null; tracks.push({ name: BI_TRK[id][0], duration: BI_TRK[id][2], fileId: id, blob }); }
-  const lu = { id: STARTER_LU, name: 'Starter Lineup', made: Date.now(), shuffle: false, grpStars: {}, tracks };
-  lineups.push(lu); luPut(lu);
-  if (withStation) {
-    const st = { id: newId(), name: 'Demo Station', band: 'fm', freq: autoFreq('fm'), offset: 0, tracks: [] };
-    idle.push(st); luAssign(lu, st, true); refile();
-    if (S.band === 'fm') { S.freq = st.freq; store.set('pos', S.pos); }   // the dial starts on it
+  const want = demosMissing(), made = [];
+  for (const D of want) {
+    const tracks = [];
+    for (const id of D.ids) { const blob = await idb.getFile(id); if (!blob) return made.length ? made.length : null; tracks.push({ name: BI_TRK[id][0], duration: BI_TRK[id][2], fileId: id, blob }); }
+    const lu = { id: D.lu, name: D.name, made: Date.now(), shuffle: false, grpStars: {}, tracks };
+    lineups.push(lu); luPut(lu); made.push(lu);
   }
-  return lu;
+  if (withStation) {
+    let first = null;
+    for (const lu of made) {
+      if (stations.concat(idle).some(x => x.lu === lu.id)) continue;
+      const st = { id: newId(), name: lu.name, band: 'fm', freq: autoFreq('fm'), offset: 0, tracks: [] };
+      idle.push(st); luAssign(lu, st, true); refile(); first = first || st;
+    }
+    if (first && withStation === 'tune' && S.band === 'fm') { S.freq = first.freq; store.set('pos', S.pos); }   // first start: the dial starts on Liberty Demo
+  }
+  return made.length;
 }
 { const go = $('#starterGo'), op = $('#starterOpen'), m = $('#starterMsg'), btn = $('#bStarter');
   const reset = () => { go.hidden = false; go.disabled = false; op.hidden = true; m.className = 'msg'; m.textContent = ''; };
@@ -5889,12 +5905,14 @@ async function starterMake(withStation) {
     btn.addEventListener('click', reset);
     go.addEventListener('click', async () => {
       go.disabled = true; m.className = 'msg'; m.textContent = 'Restoring\u2026';
-      const lu = await starterMake(false); go.disabled = false;
-      if (!lu) { m.className = 'msg err'; m.textContent = 'Couldn\'t load the intro tracks. Check your connection and try again.'; return; }
-      m.textContent = 'Restored. The Starter Lineup is back in Lineups. Open it and use Add lineup to station to put it on a station.';
-      go.hidden = true; op.hidden = false; renderLineups(); refreshRows();
+      const names = demosMissing().map(d => d.name);
+      const n = await starterMake(true); go.disabled = false;
+      if (!n) { m.className = 'msg err'; m.textContent = 'Couldn\'t load the demo tracks. Check your connection and try again.'; return; }
+      try { buildMarkers(); buildPresets(); renderList(); applyTuning(); } catch (e) {}   // new stations on the dial
+      m.textContent = n === 1 ? 'Restored ' + names[0] + ' on its own FM station.' : 'Restored ' + names.slice(0, n).join(', ').replace(/, ([^,]*)$/, ' and $1') + ', each on its own FM station.';
+      go.hidden = !!(!demosMissing().length); op.hidden = false; renderLineups(); refreshRows();
     });
-    op.addEventListener('click', () => { openWin('lineups'); luView = STARTER_LU; renderLineups(); });
+    op.addEventListener('click', () => { openWin('lineups'); luView = null; renderLineups(); });
   } }
 { /* v547: unfinished saves */ const p = idb.putFile; let n = 0, by = 0;
   idb.putFile = (id, blob) => { const sz = (blob && blob.size) || 0; n++; by += sz;
@@ -6712,7 +6730,7 @@ function bkRow() {
 const bkAuto = (() => { let t = 0, dirty = false, busy = false;
   const run = async () => { clearTimeout(t); t = 0; if (!NATIVE || busy || window.__bkLock || window.__dfmFresh || !luReady) return;
     /* v573: an empty app never overwrites the last real automatic backup (it is what a lost app gets restored from) */
-    if (!(stations.concat(idle).filter(x => !x.demo && x.lu !== STARTER_LU).length + lineups.filter(l => l.id !== STARTER_LU).length)) return;
+    if (!(stations.concat(idle).filter(x => !x.demo && !STARTER_IDS.has(x.lu)).length + lineups.filter(l => !STARTER_IDS.has(l.id)).length)) return;
     busy = true; dirty = false;
     try { await folderSave(await bkBuild(false), BK_AUTO, null, 'Backups'); localStorage.setItem('dfm-bk-at', String(Date.now())); bkRow(); }
     catch (e) { dirty = true; window.__dfmLogN('automatic backup failed'); } busy = false; };
@@ -6857,7 +6875,7 @@ async function bkRelink(need, files, say) {
     if (NATIVE && !window.__dfmFresh) (async () => {
       await new Promise(r => { if (window.__dfmReady) r(); else addEventListener('dfm-ready', r, { once: true }); });
       await new Promise(r => setTimeout(r, 1500));
-      const mine = stations.concat(idle).filter(x => !x.demo && x.lu !== STARTER_LU).length + lineups.filter(l => l.id !== STARTER_LU).length;
+      const mine = stations.concat(idle).filter(x => !x.demo && !STARTER_IDS.has(x.lu)).length + lineups.filter(l => !STARTER_IDS.has(l.id)).length;
       if (mine) return;
       /* v590: without "All files access" a backup an earlier install made can only be read through the folder the person allows once */
       const readBk = async nm => { try { const f = await Capacitor.Plugins.Filesystem.readFile({ path: BK_DIR + '/Backups/' + nm, directory: 'DOCUMENTS', encoding: 'utf8' }); return JSON.parse(f.data); } catch (e) {}
@@ -6883,7 +6901,7 @@ async function bkRelink(need, files, say) {
         }
       }
       if (!M || M.app !== 'ghz-tuner' || M.kind !== 'backup') return;
-      const nS = (M.stations || []).filter(x => x.lu !== STARTER_LU).length, nL = (M.lineups || []).filter(l => l.id !== STARTER_LU).length;
+      const nS = (M.stations || []).filter(x => !STARTER_IDS.has(x.lu)).length, nL = (M.lineups || []).filter(l => !STARTER_IDS.has(l.id)).length;
       if (!nS && !nL) return;
       window.__dfmLog('started empty - offering the automatic backup from ' + new Date(M.made).toLocaleString());
       armed = { M, z: null }; res.textContent = 'Restore my stations and lineups';
@@ -9438,7 +9456,7 @@ function bootSave() {   /* v516: what the startup sequence draws next time: trac
 }
 function refreshRows() {
   bootSave();
-  try { const b = document.getElementById('bStarter'); if (b) b.hidden = !luReady || !!luById(STARTER_LU); } catch (e) {}   // v550
+  try { const b = document.getElementById('bStarter'); if (b) b.hidden = !luReady || !demosMissing().length; } catch (e) {}   // v550, v659: while any demo lineup is gone
   const set = (k, html) => { const el = document.getElementById('sv-' + k); if (el) el.innerHTML = html; };
   renderCurFace();
   { const n = stations.length + idle.length; set('stations', n === 1 ? '1 station' : n + ' stations'); }
@@ -9694,11 +9712,11 @@ async function boot() {
   stations = loaded; idle = idleL;
   for (const s of stations.concat(idle)) if (s.sync) syncStamp(s);   // v385
   await luFinishBoot();
-  /* v550 (Mike): first start = Demo Station on mid FM with the Starter Lineup (the intro tracks); the old beep example stations are gone */
+  /* v550 (Mike): first start = demo stations made from the intro tracks; the old beep example stations are gone. v659: three, one per theme */
   try { if (!localStorage.getItem('dfm-starter')) {
-    if (stations.length || idle.length || lineups.length || await starterMake(true)) localStorage.setItem('dfm-starter', '1');
+    if (stations.length || idle.length || lineups.length || await starterMake('tune') === DEMOS.length) localStorage.setItem('dfm-starter', '1');
   } } catch (e) {}
-  try { $('#bStarter').hidden = !!luById(STARTER_LU); } catch (e) {}
+  try { $('#bStarter').hidden = !demosMissing().length; } catch (e) {}
   buildMarkers(); buildPresets(); renderList(); applyTuning();
   window.__dfmReady = 1; dispatchEvent(new Event('dfm-ready')); setTimeout(bootSave, 4000);   // v369: lets the startup splash offer 'tap to continue'
 }
