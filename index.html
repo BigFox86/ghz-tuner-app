@@ -136,6 +136,7 @@
 <!-- v620 (Mike): plays nearly any sound file (WMA, AIFF, ALAC, AC3, DTS, APE, WavPack and more are converted once by a built-in sound-only FFmpeg, codecs/) and takes the sound from video files (pulled out into its own audio file, so playback never decodes the picture). -->
 <!-- v612 (Mike): Android app - Back up now / Back up with tracks open the share sheet too (like stations and lineups), plus 'Send the backup again'. -->
 <!-- v608 (Mike): Android app - making a share file (Send / Broadcast / Shared) opens Android's share sheet, so it can go by messages, email, Drive, Bluetooth, Quick Share or any app; Send tab has 'Send it again' for the file just made. -->
+<!-- v653 (Mike): the crash reports pop-up on start shows once per report instead of every start until the list is opened, and points to Options > Back End Tools > Crash reports. -->
 <!-- v652 (Mike): Fun credits run again - their music pick read the old per-theme track list that v639 moved into the shared intro library, so they stopped before showing. -->
 <!-- v621 (Mike): Obligatory Stuff & Things - new Credits button at the top (plain text credits, fonts included), Privacy policy right below it, Roll the credits renamed Fun credits; fonts moved out of the fun credits. -->
 <!-- v608 (Mike): end credits list the app's fonts and their designers (Fonts section after Musical Direction). -->
@@ -3380,7 +3381,7 @@ body.win-open { overflow: hidden; }
           <li><b>Your settings, stations and lineups</b>, including star ratings, schedules, colours, the menu theme and your intro choices. They live in the app's own storage on your phone (in the web version, the browser's storage for this app).</li>
           <li><b>Your music.</b> In the Android app your tracks are played from wherever they already are on your phone. The app only remembers where each file is, its name and its length. In the web version the browser can't reach your files later, so the app keeps its own copy of each track you add, inside the browser's storage for this app. Track names and tags are read on the phone and never sent anywhere.</li>
           <li><b>The Ghz Tuner folder</b> (Android app). The app saves into Documents/Ghz Tuner on your phone: an automatic backup of your stations, lineups and settings (no music) a little while after you change something, backups you make yourself, share files you make, and files you move there with Find and move. This folder is in your phone's shared storage, so you can see it in the Files app, and so can other apps you have allowed to see your files. It stays when the app is uninstalled, so your backup is still there if you reinstall.</li>
-          <li><b>Crash reports.</b> When something goes wrong, the app writes a short report: the date and time, the app version, the error message and where in the app's code it happened, which radio face and menu page were open, your phone and browser type, your screen size, and whether it was the web or Android app. An error message can sometimes include a file or track name, if the error was about that file. No stations, lineups, music, location or account details go into a report. Only the newest 20 are kept, on the phone. You can turn collecting off or delete them all in Basic options &gt; Crash reports.</li>
+          <li><b>Crash reports.</b> When something goes wrong, the app writes a short report: the date and time, the app version, the error message and where in the app's code it happened, which radio face and menu page were open, your phone and browser type, your screen size, and whether it was the web or Android app. An error message can sometimes include a file or track name, if the error was about that file. No stations, lineups, music, location or account details go into a report. Only the newest 20 are kept, on the phone. You can turn collecting off or delete them all in Back End Tools &gt; Crash reports.</li>
           <li><b>A storage log</b> in Debugging: one line each time the app starts or saves, deletes or fails to save something, so lost data can be traced. It stays on the phone; the newest 80 lines are kept.</li>
           <li><b>The name you type</b> under Your name in Sync/Share, so you don't have to type it again.</li>
         </ul>
@@ -8771,11 +8772,12 @@ setTimeout(async () => {
   let nat = 0;
   try { const P = window.Capacitor && Capacitor.Plugins; if (P && P.Crash && P.Crash.take) { const r = await P.Crash.take();
     for (const x of (r && r.reports) || []) { nat++; window.__crashAdd({ t: x.t, kind: x.kind, msg: x.msg, stack: x.stack, os: x.os, where: x.where }, false); } } } catch (e) {}
-  const n = crashAll().filter(r => r.isNew && r.run !== window.__crashRun).length + (store.get('crashOn', true) ? nat : 0);
+  const fresh = crashAll().filter(r => r.isNew && !r.told && r.run !== window.__crashRun), n = fresh.length + (store.get('crashOn', true) ? nat : 0);   /* v653: each report is told about once */
   crashRow();
   if (!n || !store.get('crashOn', true) || window.__ghzBg) return;
   let w = 0; const tell = () => { if ((document.getElementById('spl') || CR.on) && ++w < 120) { setTimeout(tell, 1000); return; }   // after the startup screen is gone
-    setTimeout(() => toast('Something went wrong last time. ' + (n === 1 ? 'A crash report was' : n + ' crash reports were') + ' saved in Options > Basic options > Crash reports.'), 1500); };
+    setTimeout(() => { toast('Something went wrong last time. ' + (n === 1 ? 'A crash report was' : n + ' crash reports were') + ' saved in Options > Back End Tools > Crash reports.');
+      const a = crashAll(); a.forEach(r => { if (r.isNew && r.run !== window.__crashRun) r.told = 1; }); crashSave(a); }, 1500); };
   tell();
 }, 1500);
 
