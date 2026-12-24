@@ -9523,7 +9523,7 @@ function closeWin(toSettings) {
   if (!openWinId) return;
   const w = document.getElementById('win-' + openWinId);
   w.hidden = true; $('#winBackdrop').hidden = true; document.body.classList.remove('win-open');
-  openWinId = null; delete root.dataset.dockL; endPreview(); refreshRows();
+  openWinId = null; delete root.dataset.dockL; requestAnimationFrame(ftPlace);   /* v658 (Mike): the radio snaps back to full size with no transition (the transition rule goes with data-dock-l), so no transitionend - re-place the bottom face tabs here or they stay where the shrunk radio ended */ endPreview(); refreshRows();
   if (!toSettings) closePanels();
   else { const row = document.querySelector('.srow[data-win="' + (w.id.slice(4)) + '"]'); row && row.focus({ preventScroll: true }); }
 }
