@@ -136,6 +136,7 @@
 <!-- v620 (Mike): plays nearly any sound file (WMA, AIFF, ALAC, AC3, DTS, APE, WavPack and more are converted once by a built-in sound-only FFmpeg, codecs/) and takes the sound from video files (pulled out into its own audio file, so playback never decodes the picture). -->
 <!-- v612 (Mike): Android app - Back up now / Back up with tracks open the share sheet too (like stations and lineups), plus 'Send the backup again'. -->
 <!-- v608 (Mike): Android app - making a share file (Send / Broadcast / Shared) opens Android's share sheet, so it can go by messages, email, Drive, Bluetooth, Quick Share or any app; Send tab has 'Send it again' for the file just made. -->
+<!-- v656 (Mike: districts still too square, highways just fed into their corners, plain grid behind them): districts bend more the farther they run; west highway runs on between the districts off the map with an interchange per district (Stations cloverleaf loop, Lineups diamond) whose ramps meet the first street; rest of the west bank = patchwork of neighbourhoods (own block sizes and angles, curving suburbs with dead ends) tied by wandering arterials, buildings follow their streets. -->
 <!-- v655 (Mike: Stations/Lineups far too uniform): new-town districts = rows of city blocks of 1-4 lots with staggered cross streets (T junctions), varied row depths, avenues every 3rd street, park and plaza blocks, buildings placed at varied spots in their lots, mid-district roundabout. -->
 <!-- v654 (Mike): App Guide map second pass - old town east of the river (Options: crooked mixed curved/straight streets, Basic hill lanes, Back End Tools docks, Immersive star plaza, Obligatory village loop), highway N-S through the City Hall roundabout off both map edges plus over the bridge and west, new town west = Stations / Lineups street grids that grow outward; every page a 2.5D building, stations/lineups height = tracks, footprint = total length; colours from the menu theme. -->
 <!-- v653 (Mike): the crash reports pop-up on start shows once per report instead of every start until the list is opened, and points to Options > Back End Tools > Crash reports. -->
@@ -2779,6 +2780,10 @@ body.win-open { overflow: hidden; }
 .gm-bld.gm-bldo { fill: color-mix(in srgb, var(--m-bd) 30%, var(--m-card)); } .gm-bld.gm-bld2.gm-bldo { fill: color-mix(in srgb, var(--m-soft) 16%, var(--m-card)); }
 .gm-bld.gm-bldn { fill: color-mix(in srgb, var(--m-bd) 24%, var(--m-card)); } .gm-bld.gm-bld2.gm-bldn { fill: color-mix(in srgb, var(--m-bd) 36%, var(--m-card)); }
 .gm-lot.gm-lotz { fill: color-mix(in srgb, var(--m-bd) 30%, var(--m-card)); stroke: color-mix(in srgb, var(--m-pri) 30%, transparent); stroke-dasharray: 3 4; }
+.gm-edge.gm-rp { stroke-width: 15; } .gm-road.gm-rp { stroke-width: 11; stroke: color-mix(in srgb, var(--m-bd) 88%, var(--m-card)); } .gm-lane.gm-rp { stroke: color-mix(in srgb, var(--m-pri) 55%, transparent); stroke-width: 1.2; stroke-dasharray: none; }
+.gm-edge.gm-sb { stroke-width: 9.5; } .gm-road.gm-sb { stroke-width: 7; stroke: color-mix(in srgb, var(--m-bd) 52%, var(--m-card)); } .gm-lane.gm-sb { display: none; }
+.gm-road.gm-cds { fill: color-mix(in srgb, var(--m-bd) 52%, var(--m-card)); stroke: none; }
+.gm-edge.gm-ar { stroke-width: 19; } .gm-road.gm-ar { stroke-width: 15; stroke: color-mix(in srgb, var(--m-bd) 78%, var(--m-card)); } .gm-lane.gm-ar { stroke-dasharray: 8 8; }
 #win-sound .ob-l { display: inline-block; }
 @media (orientation: portrait) { #win-sound .ob-l { display: block; } }
 #win-sound .ob-l > .hd-svg { display: none; font-size: 1.2em; }
@@ -8429,16 +8434,14 @@ const GM_ST = [
   ['c', 'ln', [[310, 472], [368, 556], [440, 562]]], ['c', 'ln', [[440, 562], [532, 542], [582, 470]]], ['c', 'ln', [[440, 562], [482, 622], [505, 692]]],
   /* west bank, the part that never changes: exits off the highway, the frontage road down Radio face, the highway west to the new town */
   ['c', 'st', [[0, -118], [-40, -168], [-112, -186]]], ['c', 'st', [[0, 112], [-42, 152], [-112, 166]]], ['s', 'st', [[-112, 166], [-112, 418]]],
-  ['s', 'hw', [[0, 0], [-230, 0]]],
-  ['c', 'hw', [[-230, 0], [-250, -90], [-292, -165], [-345, -215], [-388, -244]]], ['c', 'hw', [[-230, 0], [-250, 90], [-292, 165], [-345, 215], [-388, 244]]],
-  ['s', 'st', [[-264, -122], [-350, -122]]], ['s', 'st', [[-264, 122], [-350, 122]]]];
-const GM_GATE = { stations: [-350, -128, -1], lineups: [-350, 116, 1] }, GM_GX = -388, GM_GY = 244, GM_GS = 22;
+  ];
+const GM_GATE = { stations: [-492, -126, -1], lineups: [-492, 114, 1] }, GM_GX = -388, GM_GY = 244, GM_GS = 22;
 const gmHash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return ((h >>> 0) % 10000) / 10000; };
 /* how big a station / lineup building is: tracks -> height, minutes of music -> footprint area (length x width) */
 function gmSize(n) { const nt = n.nt || 0, min = (n.sec || 0) / 60, s = 20 + 3.4 * Math.sqrt(min), r = 0.78 + 0.5 * gmHash(n.id);
   return { w: s * Math.sqrt(r), d: s / Math.sqrt(r), h: nt ? Math.min(230, 6 + 7.5 * Math.sqrt(nt)) : 0 }; }
 function gmLayout() {
-  GM.roads = []; GM.blds = []; GM.lots = []; GM.rings = [];
+  GM.roads = []; GM.blds = []; GM.lots = []; GM.rings = []; GM.cds = [];
   const R = GD_N.root; R.x = 0; R.y = 0;
   for (const id in GM_OLD) if (GD_N[id]) { GD_N[id].x = GM_OLD[id][0]; GD_N[id].y = GM_OLD[id][1]; }
   for (const [sh, k, pts] of GM_ST) GM.roads.push([sh, k, pts]);
@@ -8450,7 +8453,6 @@ function gmLayout() {
     n.b = { w: (big ? 30 : 21) + u * 7 + (dock ? 10 : 0), d: (big ? 24 : 17) + u * 5, h: (big ? 13 : 6) + u * 5, a: west ? 0 : ang, k: big ? 'gm-bh' : 'gm-bs' }; }
   GD_N.guide.b.k = GD_N.face.b.k = 'gm-bh';
   for (const id of ['stations', 'lineups']) { const D = GD_N[id], [gx, gy] = GM_GATE[id]; D.x = gx; D.y = gy; D.b = { w: 38, d: 30, h: 18, a: 0, k: 'gm-bg' }; }
-  GM.rings.push([-230, 0, 24]);
   /* new town (v655, Mike: v654 grid far too uniform): each district is rows of city blocks. A block holds 1 to 4 lots, blocks differ in width,
      so the cross streets of one row don't line up with the next (T junctions, not a chessboard); rows differ in depth, every third street is an avenue,
      a park or a plaza block turns up now and then, and buildings sit at different spots in their lots. Stations = tighter downtown, Lineups = bigger blocks. */
@@ -8482,14 +8484,25 @@ function gmLayout() {
       GM.roads.push(['s', r % 3 === 0 ? 'ga' : 'gr', [[GM_GX + 30, ey], [xw, ey]]]); });
     GM.roads.push(['s', 'ga', [[GM_GX, dir * GM_GY - dir * 30], [GM_GX, y + dir * 40]]]);
     if (rows.length > 2) GM.rings.push([GM_GX, edges[Math.floor(rows.length / 2)][0], 15]);
-    /* each district's grid is turned a little, its own way, so it meets the streets around it at an angle like a real neighbourhood */
-    const th = (lu ? 6 : -8) / 57.3, cx = GM_GX, cy = dir * GM_GY, ct = Math.cos(th), st = Math.sin(th), rot = (x, y) => [cx + (x - cx) * ct - (y - cy) * st, cy + (x - cx) * st + (y - cy) * ct];
-    for (let j = L0; j < GM.lots.length; j++) GM.lots[j].push(th * 57.3, cx, cy);
-    for (let j = R0; j < GM.roads.length; j++) GM.roads[j][2] = GM.roads[j][2].map(p => rot(p[0], p[1]));
+    /* each district's grid is turned a little its own way and bends further the farther it runs, like a street plan laid over rolling ground (v656) */
+    const th = (lu ? 6 : -8) / 57.3, bend = (lu ? -7 : 8) / 57.3, cx = GM_GX, cy = dir * GM_GY, angAt = (x, y) => th + bend * Math.min(1600, Math.hypot(x - cx, y - cy)) / 1000;
+    const rot = (x, y) => { const a = angAt(x, y), c = Math.cos(a), s = Math.sin(a); return [cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c]; };
+    for (let j = L0; j < GM.lots.length; j++) { const L = GM.lots[j]; GM.lots[j].push(angAt(L[0] + L[2] / 2, L[1] + L[3] / 2) * 57.3, cx, cy); }
+    for (let j = R0; j < GM.roads.length; j++) { const P = GM.roads[j][2], o = [P[0]];
+      for (let q = 1; q < P.length; q++) { const a = P[q - 1], b = P[q], m = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 24)); for (let t = 1; t <= m; t++) o.push([a[0] + (b[0] - a[0]) * t / m, a[1] + (b[1] - a[1]) * t / m]); }
+      GM.roads[j][2] = o.map(p => rot(p[0], p[1])); }
     for (let j = G0; j < GM.rings.length; j++) { const p = rot(GM.rings[j][0], GM.rings[j][1]); GM.rings[j][0] = +p[0].toFixed(1); GM.rings[j][1] = +p[1].toFixed(1); }
-    for (const s of k) { const p = rot(s.x, s.y); s.x = p[0]; s.y = p[1]; s.b.a = th * 57.3; }
-    const cs = [[xMin, dir * GM_GY], [GM_GX, y], [xMin, y], [GM_GX, dir * GM_GY]].map(p => rot(p[0], p[1]));
+    for (const s of k) { s.b.a = angAt(s.x, s.y) * 57.3; const p = rot(s.x, s.y); s.x = p[0]; s.y = p[1]; }
+    D.rot = rot;
+    const cs = []; for (let t = 0; t <= 1; t += .1) cs.push(rot(xMin + (GM_GX - xMin) * t, dir * GM_GY), rot(xMin + (GM_GX - xMin) * t, y), rot(xMin, dir * GM_GY + (y - dir * GM_GY) * t));
     D.grid = { x0: Math.min(...cs.map(p => p[0])), x1: Math.max(...cs.map(p => p[0])), y0: Math.min(...cs.map(p => p[1])), y1: Math.max(...cs.map(p => p[1])) }; }
+  /* v656 (Mike: highways don't just feed into a district's corner): the west highway runs on between the districts and off the map;
+     each district has its own interchange - Stations a cloverleaf loop, Lineups a diamond - whose ramps meet the district's first street */
+  for (const id of ['stations', 'lineups']) { const D = GD_N[id], dir = GM_GATE[id][2], W = D.rot || ((x, y) => [x, y]), T = W(GM_GX - 120, dir * GM_GY), T2 = W(GM_GX - 330, dir * GM_GY);
+    GM.roads.push(['c', 'rp', [[-200, dir * 13], [-290, dir * 26], [-372, dir * 62], [-405, dir * 120], T]]);   /* off: leaves the highway on the right, climbs to the district */
+    if (id === 'stations') GM.roads.push(['c', 'rp', [T2, [W(GM_GX - 330, dir * GM_GY - dir * 40)[0], dir * 150], [-760, dir * 92], [-800, dir * 42], [-740, dir * 20], [-660, dir * 13], [-560, dir * 13]]]);   /* the loop back on */
+    else GM.roads.push(['c', 'rp', [T2, [T2[0] - 40, dir * 150], [-760, dir * 62], [-860, dir * 13]]]);
+    GM.roads.push(['s', 'st', [[-400, dir * 118], [D.x + 4, D.y + dir * 6]]]); }
 }
 /* road shapes */
 function gmSpline(p) { const o = [p[0]];   /* Catmull-Rom through the points */
@@ -8508,7 +8521,7 @@ function gmBend(pts, r) {   /* straight streets: corners just rounded off */
   return out;
 }
 const gmRx = y => 150 + 34 * Math.sin(y / 230) + 18 * Math.sin(y / 97 + 2);   /* the river's middle at height y */
-const GM_RW = { hw: 24, st: 12, ln: 8, gr: 13, ga: 18, al: 6, nl: 9 };
+const GM_RW = { hw: 24, st: 12, ln: 8, gr: 13, ga: 18, al: 6, nl: 9, rp: 11, sb: 7, ar: 15 };
 /* one building: footprint (rotated), the walls that face the viewer, then the roof; windows on tall ones */
 function gmPrism(n) { const b = n.b, A = b.a / 57.3, ca = Math.cos(A), sa = Math.sin(A), hw = b.w / 2, hd = b.d / 2, vx = 0.26 * b.h, vy = -0.8 * b.h;
   const P = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([x, y]) => [n.x + x * ca - y * sa, n.y + x * sa + y * ca]), f = q => q[0].toFixed(1) + ',' + q[1].toFixed(1);
@@ -8533,7 +8546,8 @@ function gmBuild() {
   /* the highway north and south runs off both edges of the map, with a long easy bend once it is clear of the centre */
   const hy = []; for (let y = y0 - 700; y <= y1 + 700; y += 20) { const e = Math.max(0, Math.abs(y) - 560), k = Math.min(1, e / 700); hy.push([44 * k * k * (3 - 2 * k) * (y < 0 ? 1 : 0.7), y]); }
   const pl = pts => pts.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ');
-  const R = [[hy, 'hw']].concat(GM.roads.map(([sh, k, pts]) => [sh === 'c' ? gmSpline(pts) : gmBend(pts, k === 'hw' ? 40 : 12), k]));
+  const hx = []; for (let x = 0; x >= x0 - 700; x -= 20) { const e = Math.max(0, -x - 1000), k = Math.min(1, e / 900); hx.push([x, -34 * k * k * (3 - 2 * k)]); }   /* the highway west, off the map too */
+  const R = [[hy, 'hw'], [hx, 'hw']].concat(GM.roads.map(([sh, k, pts]) => [sh === 'c' ? gmSpline(pts) : gmBend(pts, k === 'hw' ? 40 : 12), k]));
   const rv = []; for (let y = y0 - 700; y <= y1 + 700; y += 24) rv.push([gmRx(y), y]);
   /* what is taken: roads, buildings, lots, river - background buildings only go where nothing else is */
   const CS = 8, GW = Math.ceil((x1 - x0) / CS) + 1, GH = Math.ceil((y1 - y0) / CS) + 1, O = new Uint8Array(GW * GH), RM = new Uint8Array(GW * GH);
@@ -8562,11 +8576,32 @@ function gmBuild() {
       if (x > gmRx(y) + 58 && x < x1 + 40 && y > y0 - 40 && y < y1 + 40) V.set(i + ',' + j, [x, y]); }
     for (const [key, p] of V) { const [i, j] = key.split(',').map(Number);
       for (const q of [V.get((i + 1) + ',' + j), V.get(i + ',' + (j + 1))]) if (q && rn() > .2 && clear(p, q, .35)) R.unshift([[p, q], 'al']); }
-    /* new town: the street grid carries on as a plain lattice wherever there is room */
-    const L = 96, gx = k => GM_GX - k * L, gy = k => GM_GY - k * L;
-    for (let ky = Math.ceil((GM_GY - y1) / L); gy(ky) >= y0 + 20; ky++) for (let kx = Math.ceil((GM_GX - (gmRx(0) - 60)) / L) - 3; gx(kx) >= x0 + 20; kx++) {
-      const p = [gx(kx), gy(ky)]; if (p[0] > gmRx(p[1]) - 70) continue;
-      for (const q of [[p[0] - L, p[1]], [p[0], p[1] - L]]) if (q[0] >= x0 && q[1] >= y0 && clear(p, q, .2)) R.unshift([[p, q], 'nl']); } }
+    /* v656 (Mike: the grid behind the districts was literally just a grid): the rest of the west bank is a patchwork of neighbourhoods,
+       each laid out on its own - blocks long or square, turned its own way; some are curving suburbs with dead ends - tied together by a few long arterial roads */
+    const XE = gmRx(0) - 70, inW = (x, y) => x > x0 - 30 && x < gmRx(y) - 66 && y > y0 - 30 && y < y1 + 30;
+    const art = [];   /* arterials: long, gently wandering, broken wherever something is in the way */
+    for (const yy of [-560, -980, 520, 940, -1400, 1360]) { const P = []; for (let x = -250; x >= x0 - 60; x -= 12) P.push([x, yy + 40 * Math.sin(x / 330 + yy) + 20 * Math.sin(x / 120)]); art.push(P); }
+    for (const xx of [-760, -1250, -1750, -2300]) { const P = []; for (let y = y0 - 40; y <= y1 + 40; y += 12) P.push([xx + 46 * Math.sin(y / 400 + xx) + 18 * Math.sin(y / 140), y]); art.push(P); }
+    for (const P of art) { let run = []; for (const p of P) { if (inW(p[0], p[1]) && !taken(p[0], p[1], 9)) run.push(p); else { if (run.length > 6) { R.unshift([run, 'ar']); markRoad(run, 14, RM); } run = []; } }
+      if (run.length > 6) { R.unshift([run, 'ar']); markRoad(run, 14, RM); } }
+    const seeds = []; for (let t = 0; t < 400 && seeds.length < 60; t++) { const x = x0 + rn() * (XE - x0), y = y0 + rn() * (y1 - y0); if (!inW(x, y) || seeds.some(q => Math.hypot(q.x - x, q.y - y) < 230)) continue;
+      const sub = rn() < .3, sx = sub ? 50 + rn() * 14 : 46 + rn() * 26, sy = sub ? sx * (1 + rn() * .3) : sx * (1.2 + rn() * .9);
+      seeds.push({ x, y, a: (rn() - .5) * 0.9, sx, sy, sub, wo: rn() * 6 }); }
+    const own = (x, y) => { let b = -1, bd = 1e9; seeds.forEach((q, i) => { const d = (q.x - x) ** 2 + (q.y - y) ** 2; if (d < bd) { bd = d; b = i; } }); return b; };
+    const ends = [];
+    seeds.forEach((q, si) => { const c = Math.cos(q.a), sn = Math.sin(q.a), V = new Map(), N = 9;
+      for (let j = -N; j <= N; j++) for (let i = -N; i <= N; i++) { let u = i * q.sx, v = j * q.sy;
+        if (q.sub) { u += 12 * Math.sin(v / 90 + q.wo); v += 10 * Math.sin(u / 100 + q.wo); }
+        const x = q.x + u * c - v * sn + (rn() - .5) * 6, y = q.y + u * sn + v * c + (rn() - .5) * 6;
+        if (inW(x, y) && own(x, y) === si) V.set(i + ',' + j, [x, y]); }
+      const deg = new Map();
+      for (const [key, p] of V) { const [i, j] = key.split(',').map(Number);
+        for (const nk of [(i + 1) + ',' + j, i + ',' + (j + 1)]) { const r = V.get(nk); if (!r || rn() < (q.sub ? .22 : .06) || !clear(p, r, .3)) continue;
+          R.unshift([q.sub ? gmSpline([p, [(p[0] + r[0]) / 2 + (rn() - .5) * 14, (p[1] + r[1]) / 2 + (rn() - .5) * 14], r]) : [p, r], q.sub ? 'sb' : 'nl']); deg.set(key, (deg.get(key) || 0) + 1); deg.set(nk, (deg.get(nk) || 0) + 1); } }
+      for (const [key, p] of V) { const d = deg.get(key) || 0; if (d === 1) { if (q.sub && rn() < .7) GM.cds.push(p); else ends.push([p, si]); } else if (d === 0) ends.push([p, si]); } });
+    /* tie neighbourhoods together where their streets stop short of each other */
+    for (const [p, si] of ends) { let best = null, bd = 115; for (const [r, sj] of ends) { if (sj === si) continue; const d = Math.hypot(r[0] - p[0], r[1] - p[1]); if (d < bd) { bd = d; best = r; } }
+      if (best && clear(p, best, .3)) R.unshift([[p, best], 'nl']); } }
   for (const [pts, k] of R) markRoad(pts, GM_RW[k] / 2 + 4);
   let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const rect = (x, y, w, h, a, cl) => '<rect class="gm-bld' + cl + '" x="' + (x - w / 2).toFixed(1) + '" y="' + (y - h / 2).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '"' + (a ? ' transform="rotate(' + a.toFixed(1) + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"' : '') + '/>';
@@ -8574,21 +8609,17 @@ function gmBuild() {
   const park = (x, y, r) => { let d = ''; for (let a = 0; a < 6.28; a += 0.7) { const rr = r * (0.75 + rnd() * 0.4); d += (d ? 'L' : 'M') + (x + rr * Math.cos(a)).toFixed(1) + ' ' + (y + rr * Math.sin(a)).toFixed(1); }
     parks += '<path class="gm-park" d="' + d + 'Z"/>'; for (let t = 0; t < 4; t++) parks += '<circle class="gm-tree" r="' + (4 + rnd() * 4).toFixed(1) + '" cx="' + (x + (rnd() - .5) * r).toFixed(1) + '" cy="' + (y + (rnd() - .5) * r).toFixed(1) + '"/>'; mark(x, y, r + 4); };
   /* old town: small crooked houses packed along both sides of every street, then a looser scatter in between */
-  for (const [pts, k] of R) { if (k === 'hw' || k === 'gr' || k === 'ga' || k === 'nl') continue; const off = GM_RW[k] / 2 + 10;
-    for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; if (a[0] < gmRx(a[1]) + 40) continue; const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 1) continue;
+  for (const [pts, k] of R) { if (k === 'hw' || k === 'gr' || k === 'ga' || k === 'rp') continue; const off = GM_RW[k] / 2 + 10, nw = k === 'nl' || k === 'sb' || k === 'ar';
+    for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; if (nw ? a[0] > gmRx(a[1]) - 40 : a[0] < gmRx(a[1]) + 40) continue; const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 1) continue;
       const ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, ang = Math.atan2(uy, ux) * 57.3;
-      for (let t = rnd() * 6; t < L; t += 9 + rnd() * 8) for (const sd of [-1, 1]) { const w = 8 + rnd() * 9, h = 7 + rnd() * 7, o = off + h / 2 + 2 + rnd() * 2, x = a[0] + ux * t - uy * o * sd, y = a[1] + uy * t + ux * o * sd;
-        if (taken(x, y, Math.min(w, h) / 2 - 1)) continue; land += rect(x, y, w, h, ang + (rnd() - .5) * 14, rnd() < .25 ? ' gm-bld2 gm-bldo' : ' gm-bldo'); mark(x, y, Math.min(w, h) / 2); } } }
+      for (let t = rnd() * 6; t < L; t += nw ? (k === 'sb' ? 14 : 12) + rnd() * 10 : 9 + rnd() * 8) for (const sd of [-1, 1]) { const w = nw ? (k === 'sb' ? 9 + rnd() * 5 : 11 + rnd() * 14) : 8 + rnd() * 9, h = nw ? (k === 'sb' ? 8 + rnd() * 4 : 10 + rnd() * 12) : 7 + rnd() * 7, o = off + h / 2 + 2 + rnd() * 2, x = a[0] + ux * t - uy * o * sd, y = a[1] + uy * t + ux * o * sd;
+        if (taken(x, y, Math.min(w, h) / 2 - 1)) continue; land += rect(x, y, w, h, ang + (nw ? (rnd() - .5) * 3 : (rnd() - .5) * 14), (rnd() < .25 ? ' gm-bld2' : '') + (nw ? ' gm-bldn' : ' gm-bldo')); mark(x, y, Math.min(w, h) / 2); } } }
   for (let i = 0; i < 9; i++) { const x = 300 + rnd() * (x1 - 300), y = y0 + rnd() * (y1 - y0), r = 24 + rnd() * 24; if (!taken(x, y, r)) park(x, y, r); }
   for (let i = 0; i < 14000; i++) { const x = x0 + rnd() * (x1 - x0), y = y0 + rnd() * (y1 - y0); if (x < gmRx(y) + 40) continue;
     const w = 8 + rnd() * 13, h = 7 + rnd() * 11; if (taken(x, y, Math.max(w, h) / 2)) continue;
     const a = Math.sin(x / 70) * 30 + Math.sin(y / 55 + x / 120) * 25 + (rnd() - .5) * 18; land += rect(x, y, w, h, a, rnd() < .25 ? ' gm-bld2 gm-bldo' : ' gm-bldo'); mark(x, y, Math.max(w, h) / 2); }
   /* new town and the west bank: square-cut blocks of buildings on an even lattice, a park now and then */
   for (let i = 0; i < 6; i++) { const x = x0 + rnd() * (gmRx(0) - 120 - x0), y = y0 + rnd() * (y1 - y0), r = 26 + rnd() * 26; if (!taken(x, y, r)) park(x, y, r); }
-  for (let yc = GM_GY - 48 * Math.floor((GM_GY - y0) / 48); yc < y1; yc += 48) for (let xc = GM_GX + 48 * Math.ceil((x0 - GM_GX) / 48); xc < gmRx(yc) - 60; xc += 48) { if (rnd() < .2) continue;
-    const w = 18 + rnd() * 14, h = 16 + rnd() * 16, cx = xc + 24, cy = yc + 24;
-    if (taken(cx, cy, Math.max(w, h) / 2)) { const w2 = w * .55, h2 = h * .55; if (!taken(cx, cy, Math.max(w2, h2) / 2)) land += rect(cx, cy, w2, h2, 0, ' gm-bldn'); continue; }
-    land += rect(cx, cy, w, h, 0, rnd() < .3 ? ' gm-bld2 gm-bldn' : ' gm-bldn'); }
   let svg = '<rect class="gm-ground" x="' + x0 + '" y="' + y0 + '" width="' + (x1 - x0) + '" height="' + (y1 - y0) + '"/>'
     + '<rect class="gm-new" x="' + x0 + '" y="' + y0 + '" width="' + (gmRx(0) - x0) + '" height="' + (y1 - y0) + '"/>' + land + parks;
   for (const [x, y, w, h, c, a, px, py] of GM.lots) svg += (a ? '<g transform="rotate(' + a.toFixed(2) + ' ' + px + ' ' + py + ')">' : '<g>') + '<rect class="gm-lot' + c + '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="3"/>'
@@ -8597,6 +8628,7 @@ function gmBuild() {
   for (const [pts, c] of R) svg += '<polyline class="gm-edge gm-' + c + '" points="' + pl(pts) + '"/>';
   for (const [pts, c] of R) svg += '<polyline class="gm-road gm-' + c + '" points="' + pl(pts) + '"/>';
   { const bx = gmRx(0); svg += '<rect class="gm-bridge" x="' + (bx - 52).toFixed(1) + '" y="-17" width="104" height="34" rx="4"/><polyline class="gm-road gm-hw" points="' + (bx - 56).toFixed(1) + ',0 ' + (bx + 56).toFixed(1) + ',0"/>'; }
+  for (const p of GM.cds) svg += '<circle class="gm-road gm-sb gm-cds" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="7"/>';
   for (const [pts, c] of R) svg += '<polyline class="gm-lane gm-' + c + '" points="' + pl(pts) + '"/>';
   for (const [x, y, r] of GM.rings) svg += '<circle class="gm-ring" cx="' + x + '" cy="' + y + '" r="' + r + '"/><circle class="gm-plaza" cx="' + x + '" cy="' + y + '" r="' + (r - 10) + '"/>';
   { const c = GD_N.immersive; svg += '<circle class="gm-ring gm-st" cx="' + c.x + '" cy="' + c.y + '" r="30"/><circle class="gm-plaza" cx="' + c.x + '" cy="' + c.y + '" r="22"/>'; }
