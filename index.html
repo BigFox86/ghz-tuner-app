@@ -136,6 +136,7 @@
 <!-- v620 (Mike): plays nearly any sound file (WMA, AIFF, ALAC, AC3, DTS, APE, WavPack and more are converted once by a built-in sound-only FFmpeg, codecs/) and takes the sound from video files (pulled out into its own audio file, so playback never decodes the picture). -->
 <!-- v612 (Mike): Android app - Back up now / Back up with tracks open the share sheet too (like stations and lineups), plus 'Send the backup again'. -->
 <!-- v608 (Mike): Android app - making a share file (Send / Broadcast / Shared) opens Android's share sheet, so it can go by messages, email, Drive, Bluetooth, Quick Share or any app; Send tab has 'Send it again' for the file just made. -->
+<!-- v655 (Mike): Lineups list top = New lineup only (full width in portrait; alone in the left column in landscape). New lineup from files, Divide lineup and New lineup from tracks hidden - marking tracks inside a lineup (copy / move / remove) does their job. -->
 <!-- v653 (Mike): the crash reports pop-up on start shows once per report instead of every start until the list is opened, and points to Options > Back End Tools > Crash reports. -->
 <!-- v652 (Mike): Fun credits run again - their music pick read the old per-theme track list that v639 moved into the shared intro library, so they stopped before showing. -->
 <!-- v621 (Mike): Obligatory Stuff & Things - new Credits button at the top (plain text credits, fonts included), Privacy policy right below it, Roll the credits renamed Fun credits; fonts moved out of the fun credits. -->
@@ -1379,6 +1380,8 @@ button.armed { font-weight: 700; }   /* v636: waiting for the second tap */
 #stTop .st-bt { min-height: 44px; }
 #stTop .add > .btn, #stTop .add > .icon-btn, #luTop .add > .btn, #luTop .add > .icon-btn { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 44px; padding: 8px 10px; box-sizing: border-box; border-radius: 7px; border: 1px solid var(--line); font: 600 13px/1.2 var(--body); letter-spacing: .04em; margin: 0; }
 #stTop .add > .btn, #luTop .add > .btn { border-color: var(--accent); }
+#luTop .add { grid-template-columns: 1fr; }   /* v655 (Mike): New lineup alone, all the way across */
+#luTop .add > [hidden] { display: none !important; }
 .st-bands { display: flex; gap: 0; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
 .st-bt { flex: 1 1 0; border: 0; background: transparent; color: var(--sheet-fg); padding: 10px 8px; font: 800 15px/1 var(--display); letter-spacing: .1em; cursor: pointer; }
 .st-bt + .st-bt { border-left: 1px solid var(--line); }
@@ -3219,7 +3222,7 @@ body.win-open { overflow: hidden; }
   </div>
   <div class="win-b win-stations-b">
       <div id="luTop">
-        <div class="add"><button class="btn" id="luNew" type="button">New lineup</button><label class="icon-btn" for="luFile">New lineup from files</label><button class="icon-btn" id="luDiv" type="button">Divide lineup</button><button class="icon-btn" id="luPick" type="button">New lineup from tracks</button>
+        <div class="add"><button class="btn" id="luNew" type="button">New lineup</button><label class="icon-btn" for="luFile" hidden>New lineup from files</label><button class="icon-btn" id="luDiv" type="button" hidden>Divide lineup</button><button class="icon-btn" id="luPick" type="button" hidden>New lineup from tracks</button>
           <input type="file" id="luFile" accept="audio/*,video/*,.mp3,.m4a,.ogg,.wav,.flac,.aac,.opus,.wma,.aif,.aiff,.alac,.ape,.wv,.ac3,.dts,.amr,.mka,.mp2,.tta,.caf,.mp4,.mov,.mkv,.webm,.avi,.wmv,.flv,.3gp,.ts,.mpg,.m4v" multiple class="sr"></div>
       </div>
       <span class="msg" id="luMsg"></span>
@@ -8258,7 +8261,7 @@ const GD_T = ['root', 'Settings', 'The main menu, opened with the settings butto
     ['fset', 'Face settings', 'Settings for the face you are using: its lighting, the station dots on the Analog Classic dial, or where the star rating sits on the Digital Classic display.', [
       ['light', 'Lighting', 'The colours of the glow, buttons, settings buttons, stars and power LED (and the needle on Analog Classic, the app logo on Digital Classic). The radio stays in view while you pick, by day or by night.']]]]],
   ['stations', 'Stations', 'Your stations, on FM and AM tabs. Add an empty station or one straight from music files. Tap a station to rename it, move it on the dial, rate it with stars, pick its main lineup and add extra lineups with their own times. On the map, each of your stations is a dot branching off this one.'],
-  ['lineups', 'Lineups', 'The track lists your stations play. Make a new one, make one from files, divide one into several lineups (new ones or ones you have), or build a new one by picking tracks from all of them. Tap a lineup to edit its tracks or put it on a station. On the map, each of your lineups is a dot branching off this one.'],
+  ['lineups', 'Lineups', 'The track lists your stations play. Make a new one with New lineup. Inside a lineup, mark tracks to copy or move them to another lineup or station, or to remove them. Tap a lineup to edit its tracks or put it on a station. On the map, each of your lineups is a dot branching off this one.'],
   ['sound', 'Options', 'All of the app’s options, in three groups.', [
     ['basic', 'Basic options', 'The everyday settings: the rotate button, scanning times, how the menus look and the intro.', [
       ['brot', 'Rotate/What\'s Playing?', 'Show or hide the two buttons beside the settings button. Rotate: hold it and drag toward the edge you want at the bottom, whatever your phone’s auto-rotate says (works in the installed app). What\'s playing: the station, the track and what\'s next.'],
