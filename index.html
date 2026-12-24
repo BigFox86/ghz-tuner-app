@@ -136,7 +136,6 @@
 <!-- v620 (Mike): plays nearly any sound file (WMA, AIFF, ALAC, AC3, DTS, APE, WavPack and more are converted once by a built-in sound-only FFmpeg, codecs/) and takes the sound from video files (pulled out into its own audio file, so playback never decodes the picture). -->
 <!-- v612 (Mike): Android app - Back up now / Back up with tracks open the share sheet too (like stations and lineups), plus 'Send the backup again'. -->
 <!-- v608 (Mike): Android app - making a share file (Send / Broadcast / Shared) opens Android's share sheet, so it can go by messages, email, Drive, Bluetooth, Quick Share or any app; Send tab has 'Send it again' for the file just made. -->
-<!-- v654 (Mike): App Guide map second pass - old town east of the river (Options: crooked mixed curved/straight streets, Basic hill lanes, Back End Tools docks, Immersive star plaza, Obligatory village loop), highway N-S through the City Hall roundabout off both map edges plus over the bridge and west, new town west = Stations / Lineups street grids that grow outward; every page a 2.5D building, stations/lineups height = tracks, footprint = total length; colours from the menu theme. -->
 <!-- v653 (Mike): the crash reports pop-up on start shows once per report instead of every start until the list is opened, and points to Options > Back End Tools > Crash reports. -->
 <!-- v652 (Mike): Fun credits run again - their music pick read the old per-theme track list that v639 moved into the shared intro library, so they stopped before showing. -->
 <!-- v621 (Mike): Obligatory Stuff & Things - new Credits button at the top (plain text credits, fonts included), Privacy policy right below it, Roll the credits renamed Fun credits; fonts moved out of the fun credits. -->
@@ -2742,41 +2741,6 @@ body.win-open { overflow: hidden; }
 .gm-ring { fill: none; stroke: color-mix(in srgb, var(--m-bd) 75%, var(--m-card)); stroke-width: 16; }
 .gm-ringl { fill: none; stroke: color-mix(in srgb, var(--m-soft) 55%, transparent); stroke-width: 1.4; stroke-dasharray: 6 7; }
 .gm-plaza { fill: color-mix(in srgb, #3d6b3c 50%, var(--m-card)); }
-/* v654 (Mike): App Guide city map second pass - buildings, highway, old town / new town; every colour comes from the menu theme */
-.gm-new { fill: color-mix(in srgb, var(--m-bd) 9%, transparent); }
-.gm-bld.gm-bldn { fill: color-mix(in srgb, var(--m-card) 55%, var(--m-bg)); }
-.gm-bld.gm-bld2.gm-bldn { fill: color-mix(in srgb, var(--m-bd) 26%, var(--m-card)); }
-.gm-lot { fill: color-mix(in srgb, var(--m-card) 72%, var(--m-bg)); stroke: color-mix(in srgb, var(--m-bd) 35%, transparent); stroke-width: 1; }
-.gm-lot.gm-lotp { fill: color-mix(in srgb, #3d6b3c 40%, var(--m-card)); stroke: none; }
-.gm-edge.gm-hw { stroke-width: 31; } .gm-road.gm-hw { stroke-width: 24; stroke: color-mix(in srgb, var(--m-bd) 88%, var(--m-card)); stroke-linecap: butt; }
-.gm-lane.gm-hw { stroke: color-mix(in srgb, var(--m-pri) 70%, transparent); stroke-width: 2; stroke-dasharray: none; }
-.gm-edge.gm-st { stroke-width: 16; } .gm-road.gm-st { stroke-width: 12; }
-.gm-edge.gm-ln { stroke-width: 11; } .gm-road.gm-ln { stroke-width: 8; stroke: color-mix(in srgb, var(--m-bd) 62%, var(--m-card)); } .gm-lane.gm-ln { display: none; }
-.gm-edge.gm-gr { stroke-width: 17; stroke-linecap: butt; } .gm-road.gm-gr { stroke-width: 13; stroke-linecap: butt; }
-.gm-edge.gm-ga { stroke-width: 23; stroke-linecap: butt; } .gm-road.gm-ga { stroke-width: 18; stroke-linecap: butt; }
-.gm-lane.gm-gr { stroke-dasharray: 5 9; opacity: .7; } .gm-lane.gm-ga { stroke: color-mix(in srgb, var(--m-pri) 45%, transparent); stroke-dasharray: none; stroke-width: 1.4; }
-.gm-ring.gm-st { stroke-width: 12; }
-.gm-b { pointer-events: auto; cursor: pointer; --gm-c: var(--m-bd); }
-.gm-b.gm-bh { --gm-c: var(--m-soft); } .gm-b.gm-bg { --gm-c: var(--m-fg); } .gm-b.gm-bst { --gm-c: var(--m-pri); } .gm-b.gm-blu { --gm-c: var(--m-num); }
-:root[data-mt="iii"] .gm-b.gm-blu, :root:not([data-mt]) .gm-b.gm-blu { --gm-c: #7FA05F; } :root[data-mt="sa"] .gm-b.gm-blu { --gm-c: var(--m-soft); } :root[data-mt="sa"] .gm-b.gm-bs { --gm-c: #535D70; }
-.gm-b .gm-br { fill: color-mix(in srgb, var(--gm-c) 80%, var(--m-card)); stroke: color-mix(in srgb, var(--gm-c) 55%, #fff); stroke-width: .7; stroke-linejoin: round; }
-.gm-b .gm-bw1 { fill: color-mix(in srgb, var(--gm-c) 48%, var(--m-card)); stroke: color-mix(in srgb, var(--gm-c) 30%, var(--m-card)); stroke-width: .6; stroke-linejoin: round; }
-.gm-b .gm-bw2 { fill: color-mix(in srgb, var(--gm-c) 30%, var(--m-card)); stroke: color-mix(in srgb, var(--gm-c) 20%, var(--m-card)); stroke-width: .6; stroke-linejoin: round; }
-.gm-b .gm-bsh { fill: rgba(0, 0, 0, .32); }
-.gm-b .gm-win { stroke: color-mix(in srgb, var(--m-soft) 80%, #fff); stroke-width: 2.2; stroke-dasharray: 3 3; opacity: .5; }
-.gm-b .gm-plot { fill: color-mix(in srgb, var(--gm-c) 10%, transparent); stroke: var(--gm-c); stroke-width: 1.5; stroke-dasharray: 4 3; }
-.gm-b.gm-sel .gm-br, .gm-b.gm-sel .gm-plot { stroke: var(--m-head); stroke-width: 2.4; }
-.gm-b.gm-hit .gm-br { fill: var(--m-pri); }
-.gm-b.gm-dim { opacity: .28; }
-.gm-n.gm-bn, .gm-n.gm-dy.gm-bn { margin-top: 0; }
-.gm-n.gm-bn > i { display: none; }
-.gm-n.gm-bn.gm-sel .gd-t, .gm-n.gm-bn.gm-sel .gm-dt { background: var(--m-pri); color: var(--m-prifg); }
-.gm-n.gm-bn.gm-hit .gd-t, .gm-n.gm-bn.gm-hit .gm-dt { outline: 1.5px solid var(--m-pri); }
-.gm-n.gm-bn.gm-last .gd-t, .gm-n.gm-bn.gm-last .gm-dt { outline: 1.5px dashed var(--m-pri); }
-.gm-edge.gm-al { stroke-width: 8; } .gm-road.gm-al { stroke-width: 5.5; stroke: color-mix(in srgb, var(--m-bd) 50%, var(--m-card)); } .gm-lane.gm-al { display: none; }
-.gm-edge.gm-nl { stroke-width: 12; stroke-linecap: butt; } .gm-road.gm-nl { stroke-width: 9; stroke-linecap: butt; stroke: color-mix(in srgb, var(--m-bd) 55%, var(--m-card)); } .gm-lane.gm-nl { display: none; }
-.gm-bld.gm-bldo { fill: color-mix(in srgb, var(--m-bd) 30%, var(--m-card)); } .gm-bld.gm-bld2.gm-bldo { fill: color-mix(in srgb, var(--m-soft) 16%, var(--m-card)); }
-.gm-bld.gm-bldn { fill: color-mix(in srgb, var(--m-bd) 24%, var(--m-card)); } .gm-bld.gm-bld2.gm-bldn { fill: color-mix(in srgb, var(--m-bd) 36%, var(--m-card)); }
 #win-sound .ob-l { display: inline-block; }
 @media (orientation: portrait) { #win-sound .ob-l { display: block; } }
 #win-sound .ob-l > .hd-svg { display: none; font-size: 1.2em; }
@@ -3297,7 +3261,7 @@ body.win-open { overflow: hidden; }
     <div class="gd-seg" id="gdSeg" role="group" aria-label="View"><button type="button" data-v="map">Map</button><button type="button" data-v="list">List</button></div>
     <div id="gmWrap"><div class="gm-box" id="gmBox"><div class="gm-stage" id="gmStage"></div><div class="gm-zoom"><button type="button" id="gmIn" aria-label="Zoom in">+</button><button type="button" id="gmOut" aria-label="Zoom out">−</button><button type="button" class="gm-fit" id="gmFitB" aria-label="Show the whole map">All</button></div>
       <div class="gm-card" id="gmCard" aria-live="polite"></div></div>
-      <p class="gm-hint">Drag the map to move around, pinch or use + and − to zoom. Tap a building or its name to read about that page.</p></div>
+      <p class="gm-hint">Drag the map to move around, pinch or use + and − to zoom. Tap a circle to read about that page.</p></div>
     <div id="guideList" hidden></div>
   </div>
 </div>
@@ -8293,8 +8257,8 @@ const GD_T = ['root', 'Settings', 'The main menu, opened with the settings butto
   ['face', 'Radio face', 'Pick how the radio looks: Analog Classic, Digital Classic, Desktop Vintage-1 or Desktop Vintage-A. Tap a face to switch to it, or the button under a face for its own settings.', [
     ['fset', 'Face settings', 'Settings for the face you are using: its lighting, the station dots on the Analog Classic dial, or where the star rating sits on the Digital Classic display.', [
       ['light', 'Lighting', 'The colours of the glow, buttons, settings buttons, stars and power LED (and the needle on Analog Classic, the app logo on Digital Classic). The radio stays in view while you pick, by day or by night.']]]]],
-  ['stations', 'Stations', 'Your stations, on FM and AM tabs. Add an empty station or one straight from music files. Tap a station to rename it, move it on the dial, rate it with stars, pick its main lineup and add extra lineups with their own times. On the map, Stations is a district of the new town across the river: each station is a building, taller the more tracks it has and bigger round the base the longer they all run together.'],
-  ['lineups', 'Lineups', 'The track lists your stations play. Make a new one, make one from files, divide one into several lineups (new ones or ones you have), or build a new one by picking tracks from all of them. Tap a lineup to edit its tracks or put it on a station. On the map, Lineups is a district of the new town across the river: each lineup is a building, taller the more tracks it has and bigger round the base the longer they all run together.'],
+  ['stations', 'Stations', 'Your stations, on FM and AM tabs. Add an empty station or one straight from music files. Tap a station to rename it, move it on the dial, rate it with stars, pick its main lineup and add extra lineups with their own times. On the map, each of your stations is a dot branching off this one.'],
+  ['lineups', 'Lineups', 'The track lists your stations play. Make a new one, make one from files, divide one into several lineups (new ones or ones you have), or build a new one by picking tracks from all of them. Tap a lineup to edit its tracks or put it on a station. On the map, each of your lineups is a dot branching off this one.'],
   ['sound', 'Options', 'All of the app’s options, in three groups.', [
     ['basic', 'Basic options', 'The everyday settings: the rotate button, scanning times, how the menus look and the intro.', [
       ['brot', 'Rotate/What\'s Playing?', 'Show or hide the two buttons beside the settings button. Rotate: hold it and drag toward the edge you want at the bottom, whatever your phone’s auto-rotate says (works in the installed app). What\'s playing: the station, the track and what\'s next.'],
@@ -8331,18 +8295,14 @@ const GD_RADIO = [['Volume knob', 'Turn it for volume. Press it to switch the ra
   ['Desktop Vintage faces', 'Have music visualizers (double-tap the left or right side to change), an Effects menu, a Sharing tab for swapping stations with another phone, and a Radio Tabs tab that puts the Visualizer and Sharing tabs on the Analog and Digital faces.']];
 const GD_N = {};
 (function walk(a, p) { const n = { id: a[0], t: a[1], h: a[2], p, k: [] }; GD_N[n.id] = n; if (p) p.k.push(n); (a[3] || []).forEach(c => walk(c, n)); })(GD_T, null);
-function gmAmt(n, sec) { gmAmt.n = n; gmAmt.s = sec; const m = Math.round(sec / 60), h = Math.floor(m / 60);   /* v654: '50 tracks, 4 h 15 min' (also kept for the map's building size) */
-  return n + (n === 1 ? ' track' : ' tracks') + (n ? ', ' + (h ? h + ' h ' + (m % 60) + ' min' : m + ' min') : ''); }
 function gdDyn() {   /* v513 (Mike): every station and lineup is its own dot off Stations / Lineups, so the map grows with the library */
   for (const id of Object.keys(GD_N)) if (GD_N[id].dy) delete GD_N[id];
-  const add = (par, dy, ref, t, h) => { const n = { id: dy + ':' + ref, t, h, p: GD_N[par], k: [], dy, ref, nt: gmAmt.n, sec: gmAmt.s }; GD_N[n.id] = n; GD_N[par].k.push(n); if (GD.kw) GD.kw[n.id] = []; };
+  const add = (par, dy, ref, t, h) => { const n = { id: dy + ':' + ref, t, h, p: GD_N[par], k: [], dy, ref }; GD_N[n.id] = n; GD_N[par].k.push(n); if (GD.kw) GD.kw[n.id] = []; };
   GD_N.stations.k = []; GD_N.lineups.k = [];
   try { for (const st of stations.concat(idle).sort(byDial)) { const b = bandOf(st), ns = (st.alts || []).length;
-      const tt = allT(st), sec = tt.reduce((a, t) => a + (+t.duration || 0), 0);
-      add('stations', 'st', st.id, st.name, gmAmt(tt.length, sec) + ' \u00b7 ' + b.toUpperCase() + ' ' + BANDS[b].fmt(st.freq) + ' \u00b7 ' + starsOf(st) + (starsOf(st) === 1 ? ' star' : ' stars') + (idle.includes(st) ? ' \u00b7 no music yet, so not on the dial' : '') + (ns ? ' \u00b7 ' + (ns + 1) + ' lineups' : '') + '. Tap Go there to open its page.'); } } catch (e) {}
+      add('stations', 'st', st.id, st.name, b.toUpperCase() + ' ' + BANDS[b].fmt(st.freq) + ' \u00b7 ' + starsOf(st) + (starsOf(st) === 1 ? ' star' : ' stars') + (idle.includes(st) ? ' \u00b7 no music yet, so not on the dial' : '') + (ns ? ' \u00b7 ' + (ns + 1) + ' lineups' : '') + '. Tap Go there to open its page.'); } } catch (e) {}
   try { for (const l of lineups) { const u = luUses(l.id).length;
-      const sec = l.tracks.reduce((a, t) => a + (+t.duration || 0), 0);
-      add('lineups', 'lu', l.id, l.name, gmAmt(l.tracks.length, sec) + ' \u00b7 ' + (u ? 'on ' + u + (u === 1 ? ' station' : ' stations') : 'not on a station') + '. Tap Go there to open its page.'); } } catch (e) {}
+      add('lineups', 'lu', l.id, l.name, l.tracks.length + (l.tracks.length === 1 ? ' track' : ' tracks') + ' \u00b7 ' + (u ? 'on ' + u + (u === 1 ? ' station' : ' stations') : 'not on a station') + '. Tap Go there to open its page.'); } } catch (e) {}
 }
 const gdEsc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const gdWin = id => id === 'light' ? ['lightClassic', 'light90s', 'lightDesk'] : [id];
@@ -8398,82 +8358,40 @@ document.querySelector('#pSettings .srow[data-win="guide"]').addEventListener('c
 
 /* v512 (Mike): App Guide map view - pages as nodes branching out from Settings in the middle (a radial node grid you drag and zoom) */
 const GM = { view: store.get('gdView', 'map'), sel: 'root', s: 1, x: 0, y: 0, built: false, pts: new Map() };
-/* v654 (Mike): App Guide city map, second pass. Two cities on either side of the river:
-   - east bank = the old town (Options): hand-laid crooked streets, a mix of curved and straight, each group its own kind of neighbourhood
-     (Basic = winding hill lanes, Back End Tools = straight dock roads on the river, Immersive = a star-shaped plaza, Obligatory = a village loop);
-   - the highway: north-south through City Hall's roundabout and off both edges of the map, across the bridge to the old town and west to the new town;
-   - west = the new town: Stations and Lineups are modern street grids that grow away from everything else, one lot per station / lineup.
-   Every page is a building. Stations and lineups: height from how many tracks, footprint from how long all the tracks run together. */
-const GM_OLD = { sound: [380, 0], basic: [640, -250], brot: [790, -172], bscan: [770, -365], bmenu: [600, -425], thmopt: [662, -565], thmcol: [540, -690], thmintro: [690, -728], thmsnd: [818, -628], thmsfx: [935, -718],
-  btools: [320, -250], bbak: [445, -340], bupd: [445, -470], bcrash: [445, -600], idiag: [320, -735],
-  immersive: [830, 80], bxf: [845, -78], istatic: [962, -22], iam: [1002, 95], isfx: [952, 212], ilight: [830, 252], ipc: [702, 188],
-  oblig: [430, 372], credits: [310, 472], privacy: [440, 562], cnote: [582, 470], things: [505, 692],
-  guide: [-112, -186], face: [-112, 166], fset: [-112, 292], light: [-112, 418] };
-/* old-town streets: c = curved (spline through the points), s = straight with slightly rounded corners; kind st street, ln lane, hw highway */
-const GM_ST = [
-  ['s', 'hw', [[0, 0], [380, 0]]],
-  ['s', 'st', [[380, 0], [348, -118], [320, -250]]], ['s', 'st', [[320, -250], [320, -735]]],
-  ['s', 'ln', [[320, -340], [445, -340]]], ['s', 'ln', [[320, -470], [445, -470]]], ['s', 'ln', [[320, -600], [445, -600]]],
-  ['c', 'st', [[380, 0], [472, -58], [565, -150], [640, -250]]],
-  ['c', 'ln', [[640, -250], [722, -228], [790, -172]]], ['s', 'ln', [[640, -250], [702, -298], [770, -365]]], ['s', 'st', [[640, -250], [606, -330], [600, -425]]],
-  ['c', 'st', [[600, -425], [642, -492], [662, -565]]], ['c', 'ln', [[662, -565], [590, -612], [540, -690]]], ['s', 'ln', [[662, -565], [690, -728]]],
-  ['c', 'ln', [[662, -565], [742, -582], [818, -628]]], ['s', 'ln', [[818, -628], [935, -718]]],
-  ['s', 'ln', [[445, -470], [522, -452], [600, -425]]], ['c', 'ln', [[790, -172], [832, -128], [845, -78]]], ['s', 'ln', [[770, -365], [790, -172]]],
-  ['s', 'st', [[380, 0], [520, 28], [690, 46], [830, 80]]],
-  ['s', 'st', [[830, 80], [845, -78]]], ['s', 'st', [[830, 80], [962, -22]]], ['s', 'st', [[830, 80], [1002, 95]]], ['s', 'st', [[830, 80], [952, 212]]], ['s', 'st', [[830, 80], [830, 252]]], ['s', 'st', [[830, 80], [702, 188]]],
-  ['c', 'ln', [[702, 188], [652, 330], [582, 470]]], ['c', 'ln', [[962, -22], [1002, 95], [952, 212]]],
-  ['c', 'st', [[380, 0], [402, 122], [462, 252], [430, 372]]],
-  ['c', 'ln', [[430, 372], [362, 402], [310, 472]]], ['s', 'ln', [[430, 372], [440, 562]]], ['c', 'ln', [[430, 372], [522, 402], [582, 470]]],
-  ['c', 'ln', [[310, 472], [368, 556], [440, 562]]], ['c', 'ln', [[440, 562], [532, 542], [582, 470]]], ['c', 'ln', [[440, 562], [482, 622], [505, 692]]],
-  /* west bank, the part that never changes: exits off the highway, the frontage road down Radio face, the highway west to the new town */
-  ['c', 'st', [[0, -118], [-40, -168], [-112, -186]]], ['c', 'st', [[0, 112], [-42, 152], [-112, 166]]], ['s', 'st', [[-112, 166], [-112, 418]]],
-  ['s', 'hw', [[0, 0], [-230, 0]]],
-  ['c', 'hw', [[-230, 0], [-250, -90], [-292, -165], [-345, -215], [-388, -244]]], ['c', 'hw', [[-230, 0], [-250, 90], [-292, 165], [-345, 215], [-388, 244]]],
-  ['s', 'st', [[-264, -122], [-350, -122]]], ['s', 'st', [[-264, 122], [-350, 122]]]];
-const GM_GATE = { stations: [-350, -128, -1], lineups: [-350, 116, 1] }, GM_GX = -388, GM_GY = 244, GM_GS = 22;
-const gmHash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return ((h >>> 0) % 10000) / 10000; };
-/* how big a station / lineup building is: tracks -> height, minutes of music -> footprint area (length x width) */
-function gmSize(n) { const nt = n.nt || 0, min = (n.sec || 0) / 60, s = 20 + 3.4 * Math.sqrt(min), r = 0.78 + 0.5 * gmHash(n.id);
-  return { w: s * Math.sqrt(r), d: s / Math.sqrt(r), h: nt ? Math.min(230, 6 + 7.5 * Math.sqrt(nt)) : 0 }; }
+/* v514 (Mike): city map. Settings = the centre; Options district runs east as an org-chart street grid; Radio face south, App Guide north;
+   Stations and Lineups are their own districts west of the centre (north-west / south-west) whose blocks of dots grow away from everything else. */
+const GM_U = 150, GM_V = 92, GM_COL = 5, GM_CW = 128, GM_RH = 78;
 function gmLayout() {
-  GM.roads = []; GM.blds = []; GM.lots = []; GM.rings = [];
-  const R = GD_N.root; R.x = 0; R.y = 0;
-  for (const id in GM_OLD) if (GD_N[id]) { GD_N[id].x = GM_OLD[id][0]; GD_N[id].y = GM_OLD[id][1]; }
-  for (const [sh, k, pts] of GM_ST) GM.roads.push([sh, k, pts]);
-  /* settings buildings: small and low; group halls a bit bigger; turned to face the street they sit on */
-  const hall = { sound: 1, basic: 1, btools: 1, immersive: 1, oblig: 1, bmenu: 1, thmopt: 1, thmsnd: 1, face: 1, fset: 1 };
-  for (const id in GM_OLD) { const n = GD_N[id]; if (!n) continue; const p = n.p && n.p.x != null ? n.p : R, u = gmHash(id), big = hall[id];
-    const west = n.x < 0, dock = id === 'btools' || n.p && n.p.id === 'btools';
-    const ang = west ? 0 : dock ? 0 : ((Math.atan2(n.y - p.y, n.x - p.x) * 57.3) % 90 + 135) % 90 - 45 + (u - .5) * 10;
-    n.b = { w: (big ? 30 : 21) + u * 7 + (dock ? 10 : 0), d: (big ? 24 : 17) + u * 5, h: (big ? 13 : 6) + u * 5, a: west ? 0 : ang, k: big ? 'gm-bh' : 'gm-bs' }; }
-  GD_N.guide.b.k = GD_N.face.b.k = 'gm-bh';
-  for (const id of ['stations', 'lineups']) { const D = GD_N[id], [gx, gy] = GM_GATE[id]; D.x = gx; D.y = gy; D.b = { w: 38, d: 30, h: 18, a: 0, k: 'gm-bg' }; }
-  GM.rings.push([-230, 0, 24]);
-  /* new town: a street grid per district, lots sized to the biggest building in each row and column, growing north (Stations) and south (Lineups), and west */
-  for (const id of ['stations', 'lineups']) { const D = GD_N[id], dir = GM_GATE[id][2], k = D.k, n = k.length; if (!n) { GM.rings.push([GM_GX, dir * GM_GY, 16]); continue; }
-    const S = k.map(gmSize), C = Math.max(1, Math.ceil(Math.sqrt(n * 1.2))), Rw = Math.ceil(n / C);
-    const cw = Array(C).fill(124), rh = Array(Rw).fill(96);
-    k.forEach((s, i) => { const c = i % C, r = Math.floor(i / C), z = S[i]; cw[c] = Math.max(cw[c], z.w + 0.26 * z.h + 34); rh[r] = Math.max(rh[r], z.d + 0.8 * z.h + 46); });
-    const gap = i => (i % 4 === 0 ? GM_GS + 8 : GM_GS), xs = [GM_GX], ys = [dir * GM_GY];   /* street lines: every 4th one is an avenue */
-    for (let c = 0; c < C; c++) xs.push(xs[c] - cw[c] - gap(c + 1));
-    for (let r = 0; r < Rw; r++) ys.push(ys[r] + dir * (rh[r] + gap(r + 1)));
-    const yA = ys[0] - dir * 40, yZ = ys[Rw] + dir * 60, xA = xs[0] + 40, xZ = xs[C] - 60;
-    xs.forEach((x, i) => GM.roads.push(['s', i % 4 === 0 ? 'ga' : 'gr', [[x, yA], [x, yZ]]]));
-    ys.forEach((y, i) => GM.roads.push(['s', i % 4 === 0 ? 'ga' : 'gr', [[xA, y], [xZ, y]]]));
-    GM.rings.push([xs[0], ys[0], 16]);
-    for (let r = 0; r < Rw; r++) for (let c = 0; c < C; c++) { const i = r * C + c, xr = xs[c] - gap(c) / 2, xl = xs[c + 1] + gap(c + 1) / 2;
-      const yn = dir < 0 ? ys[r + 1] + gap(r + 1) / 2 : ys[r] + gap(r) / 2, ys2 = dir < 0 ? ys[r] - gap(r) / 2 : ys[r + 1] - gap(r + 1) / 2;
-      GM.lots.push([xl, yn, xr - xl, ys2 - yn, i < n ? '' : ' gm-lotp']);
-      if (i >= n) continue; const s = k[i], z = S[i]; s.x = (xl + xr) / 2 - 0.13 * z.h; s.y = ys2 - 34 - z.d / 2; s.b = { w: z.w, d: z.d, h: z.h, a: 0, k: id === 'stations' ? 'gm-bst' : 'gm-blu' }; s.k = s.k || []; }
-    D.grid = { x0: xs[C], x1: xs[0], y0: Math.min(ys[0], ys[Rw]), y1: Math.max(ys[0], ys[Rw]) }; }
+  const R = GD_N.root; R.x = 0; R.y = 0; GM.roads = [];
+  const road = (pts, cls) => GM.roads.push([pts, cls || '']);
+  const elbow = (a, b) => Math.abs(b.x - a.x) >= Math.abs(b.y - a.y)
+    ? [[a.x, a.y], [(a.x + b.x) / 2, a.y], [(a.x + b.x) / 2, b.y], [b.x, b.y]] : [[a.x, a.y], [a.x, (a.y + b.y) / 2], [b.x, (a.y + b.y) / 2], [b.x, b.y]];
+  /* Options district: left-to-right tree, one row per leaf */
+  const leaves = n => n.k.length ? n.k.reduce((a, c) => a + leaves(c), 0) : 1, O = GD_N.sound;
+  let row = 0; const tot = 0;
+  (function lay(n, d) { n.x = (1.6 + d) * GM_U;
+    if (!n.k.length) { n.y = row++ * GM_V; return; }
+    n.k.forEach((c, i) => { if (d === 0 && i) row += 0.7; lay(c, d + 1); }); n.y = (n.k[0].y + n.k[n.k.length - 1].y) / 2; })(O, 0);   /* a wider gap between Basic, Immersive and Obligatory blocks */
+  { const off = O.y; (function sh(n) { n.y -= off; n.k.forEach(sh); })(O); }
+  (function link(n) { for (const c of n.k) { const mx = n.x + 0.42 * GM_U; road([[n.x, n.y], [mx, n.y], [mx, c.y], [c.x, c.y]]); link(c); } })(O);   /* org-chart streets: across, down the side street, across to the page */
+  road([[0, 0], [O.x, 0]], 'gm-ave');
+  /* north and south: App Guide, Radio face > Face settings > Lighting */
+  const G = GD_N.guide, F = GD_N.face; G.x = 0; G.y = -1.7 * GM_V; road([[0, 0], [0, G.y]]);
+  F.x = 0; F.y = 1.7 * GM_V; road([[0, 0], [0, F.y]]);
+  let p = F; for (const id of ['fset', 'light']) { const n = GD_N[id]; n.x = 0; n.y = p.y + 1.25 * GM_V; road([[0, p.y], [0, n.y]]); p = n; }
+  /* Stations (north-west) and Lineups (south-west): an avenue running away from the centre, a street per block row */
+  for (const [id, dir] of [['stations', -1], ['lineups', 1]]) { const D = GD_N[id];
+    D.x = -1.7 * GM_U; D.y = dir * 1.25 * GM_V; road([[0, 0], [0.55 * D.x, 0], [0.55 * D.x, D.y], [D.x, D.y]], 'gm-ave');
+    const k = D.k; if (!k.length) continue; const rows = Math.ceil(k.length / GM_COL);
+    road([[D.x, D.y], [D.x, D.y + dir * rows * GM_RH]], 'gm-ave');
+    for (let r = 0; r < rows; r++) { const y = D.y + dir * (r + 1) * GM_RH, n = Math.min(GM_COL, k.length - r * GM_COL);
+      road([[D.x, y], [D.x - (n - 0.4) * GM_CW - 18, y]]);
+      for (let c = 0; c < n; c++) { const s = k[r * GM_COL + c]; s.x = D.x - (c + 0.6) * GM_CW - 18; s.y = y; s.k = s.k || []; } } }
 }
-/* road shapes */
-function gmSpline(p) { const o = [p[0]];   /* Catmull-Rom through the points */
-  for (let i = 0; i < p.length - 1; i++) { const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(p.length - 1, i + 2)], m = Math.max(2, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / 14));
-    for (let j = 1; j <= m; j++) { const t = j / m, t2 = t * t, t3 = t2 * t;
-      o.push([0, 1].map(e => 0.5 * (2 * b[e] + (c[e] - a[e]) * t + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * t2 + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * t3))); } }
-  return o; }
-function gmBend(pts, r) {   /* straight streets: corners just rounded off */
+/* v515 (Mike: "looks 8-bit"): the city is bent - a gentle warp curves every street, corners are rounded, a river with a bridge runs
+   between the centre and Options, parks fill gaps, a roundabout rings City Hall and buildings are scattered at odd angles. */
+function gmWarp(x, y) { return [x + 24 * Math.sin(y / 165 + 1.3) + 13 * Math.sin((x + y) / 250), y + 20 * Math.sin(x / 190 + .4) + 11 * Math.sin((x - y) / 300)]; }
+function gmBend(pts, r) {   /* rounded corners, then small steps so the warp makes smooth curves */
   const out = [pts[0]];
   for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], c = pts[i + 1];
     if (!c) { out.push(b); break; }
@@ -8481,114 +8399,55 @@ function gmBend(pts, r) {   /* straight streets: corners just rounded off */
     if (k < 1) { out.push(b); continue; }
     const p = [b[0] + (a[0] - b[0]) * k / l1, b[1] + (a[1] - b[1]) * k / l1], q = [b[0] + (c[0] - b[0]) * k / l2, b[1] + (c[1] - b[1]) * k / l2];
     out.push(p); for (let t = 1 / 6; t < 1; t += 1 / 6) out.push([(1 - t) ** 2 * p[0] + 2 * (1 - t) * t * b[0] + t * t * q[0], (1 - t) ** 2 * p[1] + 2 * (1 - t) * t * b[1] + t * t * q[1]]); out.push(q); }
-  return out;
-}
-const gmRx = y => 150 + 34 * Math.sin(y / 230) + 18 * Math.sin(y / 97 + 2);   /* the river's middle at height y */
-const GM_RW = { hw: 24, st: 12, ln: 8, gr: 13, ga: 18, al: 6, nl: 9 };
-/* one building: footprint (rotated), the walls that face the viewer, then the roof; windows on tall ones */
-function gmPrism(n) { const b = n.b, A = b.a / 57.3, ca = Math.cos(A), sa = Math.sin(A), hw = b.w / 2, hd = b.d / 2, vx = 0.26 * b.h, vy = -0.8 * b.h;
-  const P = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([x, y]) => [n.x + x * ca - y * sa, n.y + x * sa + y * ca]), f = q => q[0].toFixed(1) + ',' + q[1].toFixed(1);
-  const id = gdEsc(n.id); let s = '<g class="gm-b ' + b.k + '" data-gd="' + id + '">';
-  if (!b.h) return s + '<polygon class="gm-plot" points="' + P.map(f).join(' ') + '"/></g>';   /* no tracks yet: an empty plot */
-  s += '<polygon class="gm-bsh" points="' + P.map(q => f([q[0] + 0.35 * b.h + 3, q[1] + 3])).join(' ') + '"/>';
-  for (let i = 0; i < 4; i++) { const p = P[i], q = P[(i + 1) % 4], nx = q[1] - p[1], ny = p[0] - q[0];
-    if (nx * vx + ny * vy >= 0) continue;   /* faces away from us */
-    const lit = ny > Math.abs(nx) ? 'gm-bw1' : 'gm-bw2', W = [p, q, [q[0] + vx, q[1] + vy], [p[0] + vx, p[1] + vy]];
-    s += '<polygon class="' + lit + '" points="' + W.map(f).join(' ') + '"/>';
-    if (b.h > 22 && lit === 'gm-bw1') { const L = Math.hypot(q[0] - p[0], q[1] - p[1]);   /* rows of lit windows up the front */
-      for (let y = 7; y < b.h - 5; y += 8) { const t = y / b.h, a = [p[0] + vx * t, p[1] + vy * t], c = [q[0] + vx * t, q[1] + vy * t], u = 4 / L;
-        s += '<line class="gm-win" x1="' + (a[0] + (c[0] - a[0]) * u).toFixed(1) + '" y1="' + (a[1] + (c[1] - a[1]) * u).toFixed(1) + '" x2="' + (c[0] - (c[0] - a[0]) * u).toFixed(1) + '" y2="' + (c[1] - (c[1] - a[1]) * u).toFixed(1) + '"/>'; } } }
-  return s + '<polygon class="gm-br" points="' + P.map(q => f([q[0] + vx, q[1] + vy])).join(' ') + '"/></g>';
+  const fine = [out[0]];
+  for (let i = 1; i < out.length; i++) { const a = out[i - 1], b = out[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 22));
+    for (let j = 1; j <= n; j++) fine.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]); }
+  return fine.map(q => gmWarp(q[0], q[1]));
 }
 function gmBuild() {
   if (GM.built) return; GM.built = true; gmLayout();
-  let x0 = -900, x1 = 1250, y0 = -1000, y1 = 1000;
-  for (const id in GD_N) { const n = GD_N[id]; if (n.x == null) continue; x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); }
-  for (const id of ['stations', 'lineups']) { const g = GD_N[id].grid; if (g) { x0 = Math.min(x0, g.x0); y0 = Math.min(y0, g.y0); y1 = Math.max(y1, g.y1); } }
-  x0 = Math.floor(x0 - 260); x1 = Math.ceil(x1 + 200); y0 = Math.floor(y0 - 260); y1 = Math.ceil(y1 + 260);
-  /* the highway north and south runs off both edges of the map, with a long easy bend once it is clear of the centre */
-  const hy = []; for (let y = y0 - 700; y <= y1 + 700; y += 20) { const e = Math.max(0, Math.abs(y) - 560), k = Math.min(1, e / 700); hy.push([44 * k * k * (3 - 2 * k) * (y < 0 ? 1 : 0.7), y]); }
+  for (const id in GD_N) { const n = GD_N[id], w = gmWarp(n.x, n.y); n.x = w[0]; n.y = w[1]; }
+  let x0 = -500, x1 = 500, y0 = -500, y1 = 500; for (const id in GD_N) { const n = GD_N[id]; x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); }
+  x0 = Math.floor(x0 - 320); x1 = Math.ceil(x1 + 320); y0 = Math.floor(y0 - 320); y1 = Math.ceil(y1 + 320);
   const pl = pts => pts.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ');
-  const R = [[hy, 'hw']].concat(GM.roads.map(([sh, k, pts]) => [sh === 'c' ? gmSpline(pts) : gmBend(pts, k === 'hw' ? 40 : 12), k]));
-  const rv = []; for (let y = y0 - 700; y <= y1 + 700; y += 24) rv.push([gmRx(y), y]);
-  /* what is taken: roads, buildings, lots, river - background buildings only go where nothing else is */
-  const CS = 8, GW = Math.ceil((x1 - x0) / CS) + 1, GH = Math.ceil((y1 - y0) / CS) + 1, O = new Uint8Array(GW * GH), RM = new Uint8Array(GW * GH);
-  const mark = (x, y, r, A) => { A = A || O; const a = Math.max(0, Math.floor((x - r - x0) / CS)), b = Math.min(GW - 1, Math.floor((x + r - x0) / CS)), c = Math.max(0, Math.floor((y - r - y0) / CS)), d = Math.min(GH - 1, Math.floor((y + r - y0) / CS));
-    for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) A[j * GW + i] = 1; };
-  const taken = (x, y, r, A) => { A = A || O; const a = Math.floor((x - r - x0) / CS), b = Math.floor((x + r - x0) / CS), c = Math.floor((y - r - y0) / CS), d = Math.floor((y + r - y0) / CS);
-    if (a < 0 || c < 0 || b >= GW || d >= GH) return true; for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) if (A[j * GW + i]) return true; return false; };
-  const markRoad = (pts, w, A) => { for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], m = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 5);
-      for (let j = 0; j <= m; j++) mark(a[0] + (b[0] - a[0]) * j / m, a[1] + (b[1] - a[1]) * j / m, w, A); } };
-  for (const id in GD_N) { const n = GD_N[id]; if (n.x == null) continue; const b = n.b || { w: 60, d: 40, h: 0 };
-    mark(n.x + 0.13 * b.h, n.y - 0.4 * b.h + 8, Math.max(b.w, b.d) / 2 + 0.45 * b.h + 22); }
-  for (const [x, y, w, h] of GM.lots) for (let yy = y; yy <= y + h; yy += CS) for (let xx = x; xx <= x + w; xx += CS) mark(xx, yy, 2);
-  for (const id of ['stations', 'lineups']) { const g = GD_N[id].grid; if (g) for (let yy = g.y0 - 50; yy <= g.y1 + 50; yy += CS) for (let xx = g.x0 - 50; xx <= g.x1 + 50; xx += CS) mark(xx, yy, 2); }
-  for (const [x, y, r] of GM.rings) mark(x, y, r + 12);
-  mark(0, 0, 64);
-  for (let y = y0; y <= y1; y += CS) { const c = gmRx(y); for (let x = c - 48; x <= c + 48; x += CS) mark(x, y, 2); }
-  for (const [pts, k] of R) markRoad(pts, k === 'hw' ? 26 : GM_RW[k] / 2 + 4, RM);
-  { let sd = 3; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647, clear = (p, q, lim) => { let bad = 0, m = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 6), on = 0;
-      for (let j = 1; j < m; j++) { const x = p[0] + (q[0] - p[0]) * j / m, y = p[1] + (q[1] - p[1]) * j / m; if (taken(x, y, 4)) bad++; if (taken(x, y, 1, RM)) on++; }
-      return !bad && on <= lim * m; };
-    /* old town back streets: an uneven web (points spread at random, joined to the neighbours no other point sits between) */
-    const S = 60, ta = 0.3, ct = Math.cos(ta), st = Math.sin(ta), V = new Map();   /* a tilted lattice, bent by a slow wobble and jittered, so blocks come out as uneven four-sided shapes */
-    for (let j = -40; j <= 40; j++) for (let i = -40; i <= 40; i++) { const u = i * S, v = j * S, bx = 640 + u * ct - v * st, by = u * st + v * ct;
-      const x = bx + 26 * Math.sin(by / 210 + 1) + 14 * Math.sin((bx + by) / 130) + (rn() - .5) * 20, y = by + 24 * Math.sin(bx / 190 + 2) + 12 * Math.sin((bx - by) / 150) + (rn() - .5) * 20;
-      if (x > gmRx(y) + 58 && x < x1 + 40 && y > y0 - 40 && y < y1 + 40) V.set(i + ',' + j, [x, y]); }
-    for (const [key, p] of V) { const [i, j] = key.split(',').map(Number);
-      for (const q of [V.get((i + 1) + ',' + j), V.get(i + ',' + (j + 1))]) if (q && rn() > .2 && clear(p, q, .35)) R.unshift([[p, q], 'al']); }
-    /* new town: the street grid carries on as a plain lattice wherever there is room */
-    const L = 96, gx = k => GM_GX - k * L, gy = k => GM_GY - k * L;
-    for (let ky = Math.ceil((GM_GY - y1) / L); gy(ky) >= y0 + 20; ky++) for (let kx = Math.ceil((GM_GX - (gmRx(0) - 60)) / L) - 3; gx(kx) >= x0 + 20; kx++) {
-      const p = [gx(kx), gy(ky)]; if (p[0] > gmRx(p[1]) - 70) continue;
-      for (const q of [[p[0] - L, p[1]], [p[0], p[1] - L]]) if (q[0] >= x0 && q[1] >= y0 && clear(p, q, .2)) R.unshift([[p, q], 'nl']); } }
-  for (const [pts, k] of R) markRoad(pts, GM_RW[k] / 2 + 4);
-  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const rect = (x, y, w, h, a, cl) => '<rect class="gm-bld' + cl + '" x="' + (x - w / 2).toFixed(1) + '" y="' + (y - h / 2).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '"' + (a ? ' transform="rotate(' + a.toFixed(1) + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"' : '') + '/>';
+  const R = GM.roads.map(([pts, c]) => [gmBend(pts, c ? 40 : 30), c]);
+  /* river: from the top edge to the bottom between the centre and Options */
+  const rv = []; for (let y = y0 - 40; y <= y1 + 40; y += 24) rv.push([150 + 34 * Math.sin(y / 230) + 18 * Math.sin(y / 97 + 2), y]);
+  const rx = y => 150 + 34 * Math.sin(y / 230) + 18 * Math.sin(y / 97 + 2);
+  /* land use: keep buildings and parks off the roads and the river */
+  const H = new Map(), cell = 40, key = (x, y) => Math.floor(x / cell) + ',' + Math.floor(y / cell);
+  for (const [pts] of R) for (const q of pts) for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) H.set(key(q[0] + dx * cell, q[1] + dy * cell), 1);
+  for (const id in GD_N) { const n = GD_N[id]; for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) H.set(key(n.x + dx * cell, n.y + dy * cell), 1); }
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const free = (x, y) => !H.has(key(x, y)) && Math.abs(x - rx(y)) > 60;
   let land = '', parks = '';
-  const park = (x, y, r) => { let d = ''; for (let a = 0; a < 6.28; a += 0.7) { const rr = r * (0.75 + rnd() * 0.4); d += (d ? 'L' : 'M') + (x + rr * Math.cos(a)).toFixed(1) + ' ' + (y + rr * Math.sin(a)).toFixed(1); }
-    parks += '<path class="gm-park" d="' + d + 'Z"/>'; for (let t = 0; t < 4; t++) parks += '<circle class="gm-tree" r="' + (4 + rnd() * 4).toFixed(1) + '" cx="' + (x + (rnd() - .5) * r).toFixed(1) + '" cy="' + (y + (rnd() - .5) * r).toFixed(1) + '"/>'; mark(x, y, r + 4); };
-  /* old town: small crooked houses packed along both sides of every street, then a looser scatter in between */
-  for (const [pts, k] of R) { if (k === 'hw' || k === 'gr' || k === 'ga' || k === 'nl') continue; const off = GM_RW[k] / 2 + 10;
-    for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; if (a[0] < gmRx(a[1]) + 40) continue; const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 1) continue;
-      const ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, ang = Math.atan2(uy, ux) * 57.3;
-      for (let t = rnd() * 6; t < L; t += 9 + rnd() * 8) for (const sd of [-1, 1]) { const w = 8 + rnd() * 9, h = 7 + rnd() * 7, o = off + h / 2 + 2 + rnd() * 2, x = a[0] + ux * t - uy * o * sd, y = a[1] + uy * t + ux * o * sd;
-        if (taken(x, y, Math.min(w, h) / 2 - 1)) continue; land += rect(x, y, w, h, ang + (rnd() - .5) * 14, rnd() < .25 ? ' gm-bld2 gm-bldo' : ' gm-bldo'); mark(x, y, Math.min(w, h) / 2); } } }
-  for (let i = 0; i < 9; i++) { const x = 300 + rnd() * (x1 - 300), y = y0 + rnd() * (y1 - y0), r = 24 + rnd() * 24; if (!taken(x, y, r)) park(x, y, r); }
-  for (let i = 0; i < 14000; i++) { const x = x0 + rnd() * (x1 - x0), y = y0 + rnd() * (y1 - y0); if (x < gmRx(y) + 40) continue;
-    const w = 8 + rnd() * 13, h = 7 + rnd() * 11; if (taken(x, y, Math.max(w, h) / 2)) continue;
-    const a = Math.sin(x / 70) * 30 + Math.sin(y / 55 + x / 120) * 25 + (rnd() - .5) * 18; land += rect(x, y, w, h, a, rnd() < .25 ? ' gm-bld2 gm-bldo' : ' gm-bldo'); mark(x, y, Math.max(w, h) / 2); }
-  /* new town and the west bank: square-cut blocks of buildings on an even lattice, a park now and then */
-  for (let i = 0; i < 6; i++) { const x = x0 + rnd() * (gmRx(0) - 120 - x0), y = y0 + rnd() * (y1 - y0), r = 26 + rnd() * 26; if (!taken(x, y, r)) park(x, y, r); }
-  for (let yc = GM_GY - 48 * Math.floor((GM_GY - y0) / 48); yc < y1; yc += 48) for (let xc = GM_GX + 48 * Math.ceil((x0 - GM_GX) / 48); xc < gmRx(yc) - 60; xc += 48) { if (rnd() < .2) continue;
-    const w = 18 + rnd() * 14, h = 16 + rnd() * 16, cx = xc + 24, cy = yc + 24;
-    if (taken(cx, cy, Math.max(w, h) / 2)) { const w2 = w * .55, h2 = h * .55; if (!taken(cx, cy, Math.max(w2, h2) / 2)) land += rect(cx, cy, w2, h2, 0, ' gm-bldn'); continue; }
-    land += rect(cx, cy, w, h, 0, rnd() < .3 ? ' gm-bld2 gm-bldn' : ' gm-bldn'); }
-  let svg = '<rect class="gm-ground" x="' + x0 + '" y="' + y0 + '" width="' + (x1 - x0) + '" height="' + (y1 - y0) + '"/>'
-    + '<rect class="gm-new" x="' + x0 + '" y="' + y0 + '" width="' + (gmRx(0) - x0) + '" height="' + (y1 - y0) + '"/>' + land + parks;
-  for (const [x, y, w, h, c] of GM.lots) svg += '<rect class="gm-lot' + c + '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="3"/>'
-    + (c ? '<circle class="gm-tree" r="7" cx="' + (x + w * .3).toFixed(1) + '" cy="' + (y + h * .4).toFixed(1) + '"/><circle class="gm-tree" r="6" cx="' + (x + w * .68).toFixed(1) + '" cy="' + (y + h * .62).toFixed(1) + '"/>' : '');
-  svg += '<polyline class="gm-bank" points="' + pl(rv) + '"/><polyline class="gm-river" points="' + pl(rv) + '"/><polyline class="gm-ripple" points="' + pl(rv) + '"/>';
-  for (const [pts, c] of R) svg += '<polyline class="gm-edge gm-' + c + '" points="' + pl(pts) + '"/>';
-  for (const [pts, c] of R) svg += '<polyline class="gm-road gm-' + c + '" points="' + pl(pts) + '"/>';
-  { const bx = gmRx(0); svg += '<rect class="gm-bridge" x="' + (bx - 52).toFixed(1) + '" y="-17" width="104" height="34" rx="4"/><polyline class="gm-road gm-hw" points="' + (bx - 56).toFixed(1) + ',0 ' + (bx + 56).toFixed(1) + ',0"/>'; }
-  for (const [pts, c] of R) svg += '<polyline class="gm-lane gm-' + c + '" points="' + pl(pts) + '"/>';
-  for (const [x, y, r] of GM.rings) svg += '<circle class="gm-ring" cx="' + x + '" cy="' + y + '" r="' + r + '"/><circle class="gm-plaza" cx="' + x + '" cy="' + y + '" r="' + (r - 10) + '"/>';
-  { const c = GD_N.immersive; svg += '<circle class="gm-ring gm-st" cx="' + c.x + '" cy="' + c.y + '" r="30"/><circle class="gm-plaza" cx="' + c.x + '" cy="' + c.y + '" r="22"/>'; }
-  svg += '<circle class="gm-ring" cx="0" cy="0" r="52"/><circle class="gm-ringl" cx="0" cy="0" r="52"/><circle class="gm-plaza" cx="0" cy="0" r="40"/>';
-  const B = []; for (const id in GD_N) { const n = GD_N[id]; if (n.b && n.x != null) B.push(n); }
-  B.sort((a, b) => (a.y + a.b.d / 2) - (b.y + b.b.d / 2)); for (const n of B) svg += gmPrism(n);
+  let pk = 0; for (let i = 0; i < 90 && pk < 16; i++) { const near = i < 60, x = near ? (rnd() - .5) * 1100 : x0 + rnd() * (x1 - x0), y = near ? (rnd() - .5) * 1100 : y0 + rnd() * (y1 - y0); if (!free(x, y) || !free(x + 30, y) || !free(x - 30, y) || !free(x, y + 30) || !free(x, y - 30)) continue; pk++;
+    const r = 26 + rnd() * 30; let d = ''; for (let a = 0; a < 6.28; a += 0.7) { const rr = r * (0.75 + rnd() * 0.4); d += (d ? 'L' : 'M') + (x + rr * Math.cos(a)).toFixed(1) + ' ' + (y + rr * Math.sin(a)).toFixed(1); }
+    parks += '<path class="gm-park" d="' + d + 'Z"/>'; for (let t = 0; t < 4; t++) parks += '<circle class="gm-tree" r="' + (5 + rnd() * 4).toFixed(1) + '" cx="' + (x + (rnd() - .5) * r).toFixed(1) + '" cy="' + (y + (rnd() - .5) * r).toFixed(1) + '"/>'; }
+  const nb = Math.min(5000, Math.round((x1 - x0) * (y1 - y0) / 1300));
+  for (let i = 0; i < nb; i++) { const x = x0 + rnd() * (x1 - x0), y = y0 + rnd() * (y1 - y0); if (!free(x, y)) continue;
+    const w = 10 + rnd() * 22, h = 10 + rnd() * 18, a = (Math.sin(x / 165) * 14 + Math.sin(y / 190) * 12 + (rnd() - .5) * 10).toFixed(1);
+    land += '<rect class="gm-bld' + (rnd() < .3 ? ' gm-bld2' : '') + '" x="' + (x - w / 2).toFixed(1) + '" y="' + (y - h / 2).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="2" transform="rotate(' + a + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"/>'; }
+  let svg = '<rect class="gm-ground" x="' + x0 + '" y="' + y0 + '" width="' + (x1 - x0) + '" height="' + (y1 - y0) + '"/>' + land + parks
+    + '<polyline class="gm-bank" points="' + pl(rv) + '"/><polyline class="gm-river" points="' + pl(rv) + '"/><polyline class="gm-ripple" points="' + pl(rv) + '"/>';
+  for (const [pts, c] of R) svg += '<polyline class="gm-edge ' + c + '" points="' + pl(pts) + '"/>';
+  for (const [pts, c] of R) svg += '<polyline class="gm-road ' + c + '" points="' + pl(pts) + '"/>';
+  /* bridge where the avenue to Options crosses the river */
+  { const av = R.find(r => r[0].length && Math.abs(r[0][0][0]) < 30 && r[0][r[0].length - 1][0] > 200); if (av) { const pts = av[0]; let b = null;
+      for (const q of pts) if (Math.abs(q[0] - rx(q[1])) < 4 || (b == null && q[0] > rx(q[1]))) { b = q; break; }
+      if (b) svg += '<rect class="gm-bridge" x="' + (b[0] - 44).toFixed(1) + '" y="' + (b[1] - 15).toFixed(1) + '" width="88" height="30" rx="5" transform="rotate(' + (Math.atan2(pts[Math.min(pts.length - 1, pts.indexOf(b) + 1)][1] - b[1], pts[Math.min(pts.length - 1, pts.indexOf(b) + 1)][0] - b[0]) * 57.3).toFixed(1) + ' ' + b[0].toFixed(1) + ' ' + b[1].toFixed(1) + ')"/>'; } }
+  for (const [pts, c] of R) svg += '<polyline class="gm-lane ' + c + '" points="' + pl(pts) + '"/>';
+  { const c = GD_N.root; svg += '<circle class="gm-ring" cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="52"/><circle class="gm-ringl" cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="52"/><circle class="gm-plaza" cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="40"/>'; }
   let html = '';
-  for (const id in GD_N) { const n = GD_N[id]; if (n.x == null) continue; const b = n.b, ly = b ? n.y + Math.max(b.d, b.w * Math.abs(Math.sin(b.a / 57.3))) / 2 + 4 : n.y;
-    n.top = b ? n.y - b.d / 2 - 0.8 * b.h : n.y - 30;
-    html += '<button type="button" class="gm-n' + (id === 'root' ? ' gm-root' : ' gm-bn') + (n.dy ? ' gm-dy gm-' + n.dy : '') + (n.k.length && !n.dy && id !== 'root' ? ' gm-hub' : '') + '" data-gd="' + gdEsc(id) + '" style="left:' + n.x.toFixed(1) + 'px;top:' + ly.toFixed(1) + 'px" aria-label="' + gdEsc(n.t) + '"><i></i><b class="' + (n.dy ? 'gm-dt' : 'gd-t') + '">' + gdEsc(n.t) + '</b></button>'; }
+  for (const id in GD_N) { const n = GD_N[id];
+    html += '<button type="button" class="gm-n' + (id === 'root' ? ' gm-root' : '') + (n.dy ? ' gm-dy gm-' + n.dy : '') + (n.k.length && !n.dy && id !== 'root' ? ' gm-hub' : '') + '" data-gd="' + gdEsc(id) + '" style="left:' + n.x.toFixed(1) + 'px;top:' + n.y.toFixed(1) + 'px" aria-label="' + gdEsc(n.t) + '"><i></i><b class="' + (n.dy ? 'gm-dt' : 'gd-t') + '">' + gdEsc(n.t) + '</b></button>'; }
   $('#gmStage').innerHTML = '<svg class="gm-lines" aria-hidden="true" style="left:' + x0 + 'px;top:' + y0 + 'px" width="' + (x1 - x0) + '" height="' + (y1 - y0) + '" viewBox="' + x0 + ' ' + y0 + ' ' + (x1 - x0) + ' ' + (y1 - y0) + '">' + svg + '</svg>' + html;
 }
 function gmApply() { $('#gmStage').style.transform = 'translate(' + GM.x.toFixed(1) + 'px,' + GM.y.toFixed(1) + 'px) scale(' + GM.s.toFixed(3) + ')'; }
 function gmFit(ids) {
   const box = $('#gmBox'), W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
   const ns = (ids || Object.keys(GD_N)).map(i => GD_N[i]); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-  for (const n of ns) { x0 = Math.min(x0, n.x - 70); x1 = Math.max(x1, n.x + 70); y0 = Math.min(y0, n.y - 30, n.top != null ? n.top - 10 : 1e9); y1 = Math.max(y1, n.y + 50); }
+  for (const n of ns) { x0 = Math.min(x0, n.x - 70); x1 = Math.max(x1, n.x + 70); y0 = Math.min(y0, n.y - 30); y1 = Math.max(y1, n.y + 50); }
   GM.s = Math.max(0.1, Math.min(1.6, Math.min(W / (x1 - x0), H / (y1 - y0))));
   GM.x = W / 2 - (x0 + x1) / 2 * GM.s; GM.y = H / 2 - (y0 + y1) / 2 * GM.s; gmApply();
 }
@@ -8597,8 +8456,8 @@ function gmZoom(k, cx, cy) { const box = $('#gmBox'); if (cx == null) { cx = box
   const s = Math.max(0.1, Math.min(2.5, GM.s * k)); GM.x = cx - (cx - GM.x) * s / GM.s; GM.y = cy - (cy - GM.y) * s / GM.s; GM.s = s; gmApply(); }
 function gmMarks() {
   const q = GD.q.trim().toLowerCase(), kw = q ? gdKw() : null, lw = GD.last && (GD.last.startsWith('light') ? 'light' : GD.last); const hit = [];
-  document.querySelectorAll('#gmStage .gm-n, #gmStage .gm-b').forEach(b => { const id = b.dataset.gd, n = GD_N[id]; if (!n) return;
-    const r = !q ? 0 : n.t.toLowerCase().includes(q) ? 1 : n.h.toLowerCase().includes(q) ? 2 : (kw[id] || []).some(k => k.toLowerCase().includes(q)) ? 3 : 0, m = !q || r > 0; if (q && m && b.tagName === 'BUTTON') hit.push([r, id]);
+  document.querySelectorAll('#gmStage .gm-n').forEach(b => { const id = b.dataset.gd, n = GD_N[id];
+    const r = !q ? 0 : n.t.toLowerCase().includes(q) ? 1 : n.h.toLowerCase().includes(q) ? 2 : (kw[id] || []).some(k => k.toLowerCase().includes(q)) ? 3 : 0, m = !q || r > 0; if (q && m) hit.push([r, id]);
     b.classList.toggle('gm-dim', !m); b.classList.toggle('gm-hit', !!q && m); b.classList.toggle('gm-sel', id === GM.sel); b.classList.toggle('gm-last', id === lw && id !== 'root'); });
   return hit.sort((a, b) => a[0] - b[0]).map(h => h[1]);
 }
@@ -8628,7 +8487,7 @@ function gmShow() {
       const c0x = (st.p[0][0] + st.p[1][0]) / 2 - r.left, c0y = (st.p[0][1] + st.p[1][1]) / 2 - r.top, c1x = (v[0][0] + v[1][0]) / 2 - r.left, c1y = (v[0][1] + v[1][1]) / 2 - r.top;
       const s = Math.max(0.1, Math.min(2.5, st.s * d1 / Math.max(1, d0))); GM.s = s; GM.x = c1x - (c0x - st.x) * s / st.s; GM.y = c1y - (c0y - st.y) * s / st.s; gmApply(); } });
   const up = e => { if (!P.has(e.pointerId)) return; P.delete(e.pointerId);
-    if (!P.size && moved <= 6) { const b = document.elementFromPoint(e.clientX, e.clientY), n = b && b.closest('.gm-n, .gm-b'); if (n) { GM.sel = n.dataset.gd; gmMarks(); gmCard(); } }
+    if (!P.size && moved <= 6) { const b = document.elementFromPoint(e.clientX, e.clientY), n = b && b.closest('.gm-n'); if (n) { GM.sel = n.dataset.gd; gmMarks(); gmCard(); } }
     if (P.size) st = { x: GM.x, y: GM.y, s: GM.s, p: [...P.values()].map(v => v.slice()) }; };
   box.addEventListener('pointerup', up); box.addEventListener('pointercancel', e => { P.delete(e.pointerId); });
   box.addEventListener('wheel', e => { e.preventDefault(); const r = box.getBoundingClientRect(); gmZoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
