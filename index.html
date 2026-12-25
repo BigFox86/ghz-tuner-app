@@ -1,4 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
+<!-- v661 (Mike): Restore brings back the missing demo lineups only, no stations. Each lineup page has Copy lineup / Delete lineup at the top as well as the bottom (renamed from Copy / Delete). -->
 <!-- v659 (Mike): the one Starter Lineup is split by menu theme into three demo stations + lineups on FM, made in autoFreq order: Liberty Demo (mid dial, 98.0), Prosperity Demo (left, 93.0), Family Demo (right, 103.0). Each plays its theme's intro track plus two new tracks from splash/demo/ (fileId bi:*, nothing stored). Restore (Back End Tools) brings back whichever demo lineup is missing, with its station. The old Starter Lineup on existing installs is left alone. -->
 <!-- v657 (Mike): Sunset cruise visualizer removed from the app (heavy on low and mid-range phones); Polygon sea stays with the sky, boats, clouds and gulls it shares. A player left on Sunset cruise opens on Polygon sea; the cruise's saved car, crew and lock settings are cleared. A full copy of the app with the cruise is kept in the project files (sunset-cruise-archive/). -->
 <!-- v519 (Mike): startup sky - each lineup a cluster of its track stars round its beacon (dfm-boot lx), counts tally up as things appear. -->
@@ -3442,7 +3443,7 @@ body.win-open { overflow: hidden; }
   </div>
   <div class="win-b">
       <div class="group">
-          <small class="gnote">The app comes with three demo stations, one for each menu theme: Liberty Demo, Prosperity Demo and Family Demo. Each plays its theme's intro track and two more. They use copies already in the app, so they take no extra space. Restoring brings back any demo lineup you deleted, each on its own FM station.</small>
+          <small class="gnote">The app comes with three demo stations, one for each menu theme: Liberty Demo, Prosperity Demo and Family Demo. Each plays its theme's intro track and two more. They use copies already in the app, so they take no extra space. Restoring brings back any demo lineup you deleted, in Lineups, ready to add to a station.</small>
           <button class="icon-btn" id="starterGo" type="button">Restore the demo lineups</button>
           <button class="icon-btn" id="starterOpen" type="button" hidden>Open Lineups</button>
           <small class="msg" id="starterMsg" role="status"></small>
@@ -5902,20 +5903,19 @@ async function starterMake(withStation) {
   }
   return made.length;
 }
-{ const go = $('#starterGo'), op = $('#starterOpen'), m = $('#starterMsg'), btn = $('#bStarter');
+{ const go = $('#starterGo'), op = $('#starterOpen'), m = $('#starterMsg'), btn = $('#bStarter'); let luLast = null;
   const reset = () => { go.hidden = false; go.disabled = false; op.hidden = true; m.className = 'msg'; m.textContent = ''; };
   if (go && op && m && btn) {
     btn.addEventListener('click', reset);
     go.addEventListener('click', async () => {
       go.disabled = true; m.className = 'msg'; m.textContent = 'Restoring\u2026';
       const names = demosMissing().map(d => d.name);
-      const n = await starterMake(true); go.disabled = false;
+      const n = await starterMake(false); go.disabled = false;   // v661 (Mike): lineups only - the person puts them on a station if they want
       if (!n) { m.className = 'msg err'; m.textContent = 'Couldn\'t load the demo tracks. Check your connection and try again.'; return; }
-      try { buildMarkers(); buildPresets(); renderList(); applyTuning(); } catch (e) {}   // new stations on the dial
-      m.textContent = n === 1 ? 'Restored ' + names[0] + ' on its own FM station.' : 'Restored ' + names.slice(0, n).join(', ').replace(/, ([^,]*)$/, ' and $1') + ', each on its own FM station.';
+      m.textContent = 'Restored ' + names.slice(0, n).join(', ').replace(/, ([^,]*)$/, ' and $1') + '. ' + (n === 1 ? 'It\'s' : 'They\'re') + ' back in Lineups. Open ' + (n === 1 ? 'it' : 'one') + ' and use Add lineup to station to put it on a station.'; luLast = n === 1 ? DEMOS.find(d => d.name === names[0]).lu : null;
       go.hidden = !!(!demosMissing().length); op.hidden = false; renderLineups(); refreshRows();
     });
-    op.addEventListener('click', () => { openWin('lineups'); luView = null; renderLineups(); });
+    op.addEventListener('click', () => { openWin('lineups'); luView = luLast && luById(luLast) ? luLast : null; renderLineups(); });
   } }
 { /* v547: unfinished saves */ const p = idb.putFile; let n = 0, by = 0;
   idb.putFile = (id, blob) => { const sz = (blob && blob.size) || 0; n++; by += sz;
@@ -6055,6 +6055,7 @@ function lineupPage(lu, list) {
   const uses = luUses(lu.id), T = Date.now() / 1000;
   const box = document.createElement('div'); box.className = 'st-det';
   const grp = title => { const g = document.createElement('div'); g.className = 'group'; const h = document.createElement('h4'); h.className = 'box-h'; h.textContent = title; g.appendChild(h); box.appendChild(g); return g; };
+  const actsTop = document.createElement('div'); actsTop.className = 'det-row'; box.appendChild(actsTop);   // v661 (Mike): Copy lineup / Delete lineup at the top too
   // name
   const g1 = grp('Lineup');
   const nmw = document.createElement('div'); nmw.className = 'det-f';
@@ -6155,23 +6156,27 @@ function lineupPage(lu, list) {
   const g4 = grp('Tracks');
   const tb = document.createElement('div'); tb.className = 'trk-b';
   fillTracks(luW(lu), lu, tb); g4.appendChild(tb);
-  // copy / delete
+  // copy / delete - v661 (Mike): the same pair at the top and bottom of the page, named Copy lineup / Delete lineup
   const acts = document.createElement('div'); acts.className = 'det-row';
-  const cp = document.createElement('button'); cp.className = 'icon-btn'; cp.textContent = 'Copy';
-  cp.addEventListener('click', () => { const c = luMake((lu.name + ' copy').slice(0, 60)); luCopy(lu, c); luPut(c); luView = c.id; renderLineups(); luMsg('Made ' + c.name + '. It isn\'t on a station yet.'); refreshRows(); winTop(); });
-  const del = document.createElement('button'); del.className = 'icon-btn del'; del.dataset.arm = 'own'; del.textContent = 'Delete';
-  const mains = uses.filter(u => u.main);
-  del.addEventListener('click', () => {
-    if (mains.length) { luMsg(lu.name + ' is the Main lineup on ' + mains.map(u => u.st.name).join(', ') + '. Give ' + (mains.length > 1 ? 'those stations' : 'that station') + ' another Main lineup first.', true); winTop(); return; }
-    if (!luArm.has(lu.id)) { del.textContent = uses.length ? 'Tap again: also takes it off ' + uses.length + (uses.length > 1 ? ' stations' : ' station') : 'Tap again to delete';
-      luArm.set(lu.id, setTimeout(() => { luArm.delete(lu.id); del.textContent = 'Delete'; }, 4000)); return; }
-    clearTimeout(luArm.get(lu.id)); luArm.delete(lu.id);
-    for (const u of uses) luUnassign(u);
-    lineups = lineups.filter(x => x !== lu); idb.luDel(lu.id).catch(() => {});
-    lu.tracks.forEach(t => t.fileId && idb.delFile(t.fileId));
-    luView = null; renderLineups(); luMsg('Deleted ' + lu.name + '.'); refreshRows(); winTop();
-  });
-  acts.append(cp, del); box.appendChild(acts);
+  const mains = uses.filter(u => u.main), dels = [];
+  const delTxt = t => dels.forEach(d => { d.textContent = t; });
+  const pair = () => {
+    const cp = document.createElement('button'); cp.className = 'icon-btn'; cp.textContent = 'Copy lineup';
+    cp.addEventListener('click', () => { const c = luMake((lu.name + ' copy').slice(0, 60)); luCopy(lu, c); luPut(c); luView = c.id; renderLineups(); luMsg('Made ' + c.name + '. It isn\'t on a station yet.'); refreshRows(); winTop(); });
+    const del = document.createElement('button'); del.className = 'icon-btn del'; del.dataset.arm = 'own'; del.textContent = 'Delete lineup'; dels.push(del);
+    del.addEventListener('click', () => {
+      if (mains.length) { luMsg(lu.name + ' is the Main lineup on ' + mains.map(u => u.st.name).join(', ') + '. Give ' + (mains.length > 1 ? 'those stations' : 'that station') + ' another Main lineup first.', true); winTop(); return; }
+      if (!luArm.has(lu.id)) { delTxt(uses.length ? 'Tap again: also takes it off ' + uses.length + (uses.length > 1 ? ' stations' : ' station') : 'Tap again to delete');
+        luArm.set(lu.id, setTimeout(() => { luArm.delete(lu.id); delTxt('Delete lineup'); }, 4000)); return; }
+      clearTimeout(luArm.get(lu.id)); luArm.delete(lu.id);
+      for (const u of uses) luUnassign(u);
+      lineups = lineups.filter(x => x !== lu); idb.luDel(lu.id).catch(() => {});
+      lu.tracks.forEach(t => t.fileId && idb.delFile(t.fileId));
+      luView = null; renderLineups(); luMsg('Deleted ' + lu.name + '.'); refreshRows(); winTop();
+    });
+    return [cp, del];
+  };
+  actsTop.append(...pair()); acts.append(...pair()); box.appendChild(acts);
   const fromSt = luFrom && stations.concat(idle).find(x => x.id === luFrom);
   box.appendChild(backBtn(fromSt ? 'Back to ' + fromSt.name : 'Back to lineups', () => { if (!subBack()) { luView = null; renderLineups(); } }));
   list.appendChild(box);
