@@ -31,6 +31,7 @@ public class RadioActionReceiver extends BroadcastReceiver {
         // v651: turning on while the app is idle in the background - Android may have frozen the page by now, so the tap
         // wakes it the same way as a cold start (behind the home screen, no intros) instead of only sending it a message
         // the app isn't running (or is asleep): start / wake it behind the home screen (no intros, v582); it does the rest
+        if ("on".equals(what) && RadioPlugin.alive()) RadioPlugin.fire("on");   // v660: also tell the page straight away, in case Android blocks the wake-up below
         if ("on".equals(what)) { RadioState.setPower(c, true); RadioPlugin.holdOn = System.currentTimeMillis(); RadioService.startOn(c); StaticPlayer.start(); }   // inside the tap, while Android allows it; v585: static until the radio plays
         try {
             Intent open = new Intent(c, MainActivity.class)
@@ -47,7 +48,10 @@ public class RadioActionReceiver extends BroadcastReceiver {
 
     /** Hook the three buttons (and the display, which opens the app) in a notification or widget layout. */
     static void wire(Context c, RemoteViews v) {
-        v.setOnClickPendingIntent(R.id.r_power, pi(c, "power", 11));
+        // v660: power opens the invisible PowerTapActivity (an activity tap is always allowed to wake the app)
+        Intent tap = new Intent(c, PowerTapActivity.class).setAction(ACT + ".power_tap")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
+        v.setOnClickPendingIntent(R.id.r_power, PendingIntent.getActivity(c, 11, tap, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         v.setOnClickPendingIntent(R.id.r_left, pi(c, "left", 12));
         v.setOnClickPendingIntent(R.id.r_right, pi(c, "right", 13));
     }

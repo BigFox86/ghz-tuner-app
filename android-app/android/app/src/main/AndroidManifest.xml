@@ -42,6 +42,9 @@
             android:foregroundServiceType="mediaPlayback" />
 
         <receiver android:name=".RadioActionReceiver" android:exported="false" />
+        <!-- v660: invisible tap target for the power buttons on the notification and widgets -->
+        <activity android:name=".PowerTapActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:taskAffinity="" android:excludeFromRecents="true" android:noHistory="true" android:launchMode="singleInstance" />
 
         <!-- v625: after an app update, put the theme icon back on (the holiday icons it may have used are gone) -->
         <receiver android:name=".IconSwitch$Updated" android:exported="false">
