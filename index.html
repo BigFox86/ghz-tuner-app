@@ -1,4 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
+<!-- v662 (Mike): new Star map visualizer on both desktop players - the startup sky of stations and track stars, with a tiny ship per station flying from the playing track's star to the next track's star (there with ~7.5% of the track left, then circling it). Camera menu: Startup view / Wander (default) / Follow a ship (tap again for the next ship). Bass pulses station stars (tuned one hardest, with a ripple), mids breathe the nebulas, highs twinkle the track stars. -->
 <!-- v661 (Mike): Restore brings back the missing demo lineups only, no stations. Each lineup page has Copy lineup / Delete lineup at the top as well as the bottom (renamed from Copy / Delete). -->
 <!-- v659 (Mike): the one Starter Lineup is split by menu theme into three demo stations + lineups on FM, made in autoFreq order: Liberty Demo (mid dial, 98.0), Prosperity Demo (left, 93.0), Family Demo (right, 103.0). Each plays its theme's intro track plus two new tracks from splash/demo/ (fileId bi:*, nothing stored). Restore (Back End Tools) brings back whichever demo lineup is missing, with its station. The old Starter Lineup on existing installs is left alone. -->
 <!-- v657 (Mike): Sunset cruise visualizer removed from the app (heavy on low and mid-range phones); Polygon sea stays with the sky, boats, clouds and gulls it shares. A player left on Sunset cruise opens on Polygon sea; the cruise's saved car, crew and lock settings are cleared. A full copy of the app with the cruise is kept in the project files (sunset-cruise-archive/). -->
@@ -9802,10 +9803,10 @@ function vfxAuto(D, dt, id) {
 const VFX = { C: null, M: null, T: null, D: null, had: false, id: null, acc: 0, hist: null, cur: null, hT: 0 };
 function vfxActive() { const O = VFX_OPT; return O.trc.on || O.pal.on || O.mir.on || O.dom.on || O.spn.on || O.pix.on; }   // needs the after-drawing pass
 function vfxAny() { const O = VFX_OPT; return vfxActive() || O.sen.on || O.fps.on; }
-function vfxFps(id) { if (id === 'sea') return 0; const O = vfxUse(id); return O.fps.on ? [6, 10, 15, 20, 24, 30][O.fps.n] || 0 : 0; }
+function vfxFps(id) { if (id === 'sea' || id === 'smap') return 0; const O = vfxUse(id); return O.fps.on ? [6, 10, 15, 20, 24, 30][O.fps.n] || 0 : 0; }
 // v434 (Mike): sensitivity - the music read for this frame is scaled before the visualizer sees it (about 1/3x to 3x; middle = as before)
 function vfxSens(id) {
-  if (id === 'sea') return; const O = vfxUse(id); if (!O.sen.on) return;
+  if (id === 'sea' || id === 'smap') return; const O = vfxUse(id); if (!O.sen.on) return;
   const g = Math.pow(8, O.sen.v - .5); if (Math.abs(g - 1) < .01) return;
   const b = vf.bands; for (let i = 0; i < b.length; i++) b[i] = Math.min(1, b[i] * g);
   const n = vf.bins; for (let i = 0; i < n.length; i++) n[i] = Math.min(255, n[i] * g);
@@ -9826,7 +9827,7 @@ function vfxHue(v) {
   return [f(5), f(3), f(1)];
 }
 function vfxPost(id, dt, s) {
-  if (id === 'sea') { VFX.had = false; return; }
+  if (id === 'sea' || id === 'smap') { VFX.had = false; return; }
   vfxUse(id); const on = vfxActive();
   if (!on) { VFX.had = false; return; }
   const O = VFX_OPT, W = dvisCv.width, H = dvisCv.height, fresh = !VFX.had || VFX.id !== id;
@@ -10187,14 +10188,14 @@ function vfxFull() {
 const VIS_ALL = [['spec', 'Spectrum'], ['scope', 'Oscilloscope'], ['tunnel', 'Tunnel'], ['fire', 'Fire'], ['stars', 'Starfield'], ['plasma', 'Plasma'], ['water', 'Waterfall'],
   ['bounce1', 'Idle logo'], ['bars', 'Bars'], ['amb', 'Ambience'], ['wire', 'Wire valley'], ['ribbons', 'Ribbons'], ['ring', 'Pulse ring'], ['aurora', 'Aurora'],
   ['fw', 'Fireworks'], ['crystal', 'Crystal ring'], ['kal', 'Kaleidoscope'], ['halo', 'Halo'], ['terrain', 'Polygon hills'], ['towers', 'Light towers'], ['reactor', 'Reactor'],
-  ['sea', 'Polygon sea'], ['synth', 'Neon sunset'], ['lava', 'Lava lamp'], ['sky', 'Skyline'], ['bounceA', 'Idle logo A']];
+  ['sea', 'Polygon sea'], ['synth', 'Neon sunset'], ['lava', 'Lava lamp'], ['sky', 'Skyline'], ['bounceA', 'Idle logo A'], ['smap', 'Star map']];   /* v662 (Mike): Star map */
 // the first seven, from the plug-in era, run a little slower than the screen (about 48 frames a second)
 const VIS_SLOW = new Set(['spec', 'scope', 'tunnel', 'fire', 'stars', 'plasma', 'water']);
 // v430 (Mike): each player has its own list again, in Mike's order (Polygon sea and Sunset cruise on both); Crystal ring and Neon
 // sunset are off the lists (their code stays)
 const VIS_BY = id => VIS_ALL.find(v => v[0] === id);
-const VIS = { w98: ['bounce1', 'scope', 'spec', 'fire', 'tunnel', 'stars', 'plasma', 'water', 'wire', 'sea'].map(VIS_BY),
-  xp: ['bounceA', 'bars', 'ring', 'ribbons', 'aurora', 'amb', 'lava', 'fw', 'halo', 'kal',   /* v441 (Mike): Polygon hills off the list (code kept); Skyline off too (Mike, 2026-12-12; code kept) */ 'towers', 'reactor', 'sea'].map(VIS_BY) };   /* v657 (Mike): Sunset cruise removed from both lists */
+const VIS = { w98: ['bounce1', 'scope', 'spec', 'fire', 'tunnel', 'stars', 'plasma', 'water', 'wire', 'sea', 'smap'].map(VIS_BY),   /* v662 (Mike): Star map on both players */
+  xp: ['bounceA', 'bars', 'ring', 'ribbons', 'aurora', 'amb', 'lava', 'fw', 'halo', 'kal',   /* v441 (Mike): Polygon hills off the list (code kept); Skyline off too (Mike, 2026-12-12; code kept) */ 'towers', 'reactor', 'sea', 'smap'].map(VIS_BY) };   /* v657 (Mike): Sunset cruise removed from both lists */
 var anM = null, anL = null, anR = null, visRAF = 0, visT = 0, visW = 0, visH = 0, visDpr = 1, visCol = '57 255 90', visColT = 0;
 const visPick = store.get('vis3', null) || (() => {   // v430: the old picks were places in the shared list; keep the same visualizer where it is still on that player
   const o = store.get('vis2', { w98: 0, xp: 8 }), p = {};
@@ -10426,8 +10427,8 @@ function visFrame(t) {
   const dt = Math.min(fl ? .25 : 0.1, (t - (visT || t)) / 1000); visT = t;
   visRead(); vfxPre(id);
   vg.setTransform(1, 0, 0, 1, 0, 0); vg.globalAlpha = 1; vg.globalCompositeOperation = 'source-over'; vg.shadowBlur = 0;
-  ({ spec: vSpec, scope: vScope, tunnel: vTunnel, fire: vFire, stars: vStars, plasma: vPlasma, water: vWaterfall, bars: vBars, amb: vAmb, ribbons: vRibbons, ring: vRing, aurora: vAurora, fw: vFireworks, kal: vKaleido, halo: vHalo, terrain: vTerrain, towers: vTowers, reactor: vReactor, synth: vSynth, lava: vLava, sky: vSkyline, bounce1: vBounce1, bounceA: vBounceA, wire: vWire, crystal: vCrystal, sea: vSea })[id](vg, visW, visH, dt, t / 1000);
-  if (id !== 'sea') { vfxUse(id); vfxMenu(vg); } vfxPost(id, dt, t / 1000); vfxCycle(); vfxFull();   // v427 (Mike): effects on the normal visualizers
+  ({ spec: vSpec, scope: vScope, tunnel: vTunnel, fire: vFire, stars: vStars, plasma: vPlasma, water: vWaterfall, bars: vBars, amb: vAmb, ribbons: vRibbons, ring: vRing, aurora: vAurora, fw: vFireworks, kal: vKaleido, halo: vHalo, terrain: vTerrain, towers: vTowers, reactor: vReactor, synth: vSynth, lava: vLava, sky: vSkyline, bounce1: vBounce1, bounceA: vBounceA, wire: vWire, crystal: vCrystal, sea: vSea, smap: vSmap })[id](vg, visW, visH, dt, t / 1000);
+  if (id !== 'sea' && id !== 'smap') { vfxUse(id); vfxMenu(vg); }   /* v662: Star map has its own camera menu, like the sea */ vfxPost(id, dt, t / 1000); vfxCycle(); vfxFull();   // v427 (Mike): effects on the normal visualizers
   {   // v396 (Mike): 'Radio off' is a label laid over the canvas, so trail effects (Tunnel, Waterfall) never smear it
     let el = visFrame.off; if (!el) { el = visFrame.off = document.createElement('div'); el.className = 'dvis-off'; el.textContent = 'Radio off'; el.setAttribute('aria-hidden', 'true'); $('#dvisScr').appendChild(el); }
     el.hidden = !!S.power;
@@ -11705,6 +11706,244 @@ function vkSeaMenu(g) {
       P.style.width = 'auto'; P.style.left = Math.round(R0 - w) + 'px'; P.style.top = Math.round(rb.top - rs.top + rb.height / 2 - bh / 2) + 'px'; P.style.setProperty('--crd', Math.round(ok) + 'px'); P.querySelector('.vk-row').style.flexDirection = stk ? 'column' : 'row'; P.querySelector('.vk-row').style.gap = stk ? '4px' : '5px'; } }
   M.hidden = false;
   M.classList.toggle('idle', M.querySelector('.cr-drop').hidden && performance.now() - (vkSeaMenu.used || 0) > 250);
+}
+/* ---------- v662 (Mike): Star map - the startup sky as a visualizer ----------
+   The same sky as the startup sequence, made from the user's own library: a big star per station (placed by its frequency, FM up
+   top, AM below, brighter and with a bigger nebula the more airtime it has) with its tracks as a cluster of small stars round it.
+   Every station has a tiny ship. While a track plays, the station's ship flies from that track's star to the star of the track
+   that plays next, timed so it gets there with about 7.5% of the track left, circles that star for the rest of the track, and
+   sets off again as the next one starts. The camera sits further in than the startup sky and either wanders lazily, follows one
+   ship (it steers over to it, never snaps) or sits back where the startup sequence shows it. Bass pulses the station stars (the
+   tuned station most), mids make the nebulas breathe, highs make the track stars twinkle, and the track on air burns brightest.
+   Kept light: the nebulas are baked once into one layer, stars are plain squares and small ready-made sprites, nothing per frame
+   builds a gradient or blurs. */
+const SM_ICON = {"sm_cam": "data:image/webp;base64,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", "sm_sky": "data:image/webp;base64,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", "sm_wan": "data:image/webp;base64,UklGRgYJAABXRUJQVlA4TPoIAAAvcUAZEBXRuv7/kOT8q3psrLere7hJXoRtW9e2szZfgHUV5wWs7mJneR1jurvQw57qOttT/+6e6ZpJn736x7510vE6trG+Dvos7mLbyZVRsW07uZ0J6sS2zcGJzSOhjSRBkiIjax7DI3gMz5/XdsqybbdumyvJTuY/tb6+OwRHIggQuLyAFUmS60g7et+yGM7BUYjNGQAKITjHwzHwhoBF8H73vZ2E4EaSIim8e7CYx/gCxAdAh1Av/Zp7970F4BKAJwB6AACQrQUHA4kD34EeT7i49O6x7UXMEcJFh4wCoDhsB/L3OpT1awc4vnGBUHpWRgzlDU0s5c7C8zkst5QnC89KsITfkVuZWBlXGUXpRclhwxXM/sbsXVZ1iGQqgChGwkAg5Lp94WD3zsoIypQy1VljTFbjyIzNwuH0CXysBcIRIBwJkvA7tuYoW8ZcJke1eS/HKZo5zBVn6TtXeYEQZgeUbDuQfLWUbd/hk8FNdZJDbFayCdFx4XEUTh2n6QTRNEDIThCyAZLwOy6nGl5cuIG5ENnAGlgj68eHL/GIY3hHyCUCIHjhIJDv6sRp+eb+porzymEZiSExGREJdNzzqjh1DUR1AWK5HfCGC6lOYZqnwmsYjbbmKQ6jx7JSvHomAfDmZ58gICLuGinZV2vZ9lemuZneqH9RPJgYbUxGho1Nspl+61luB7zh44NjLmypz3TqhbQPLTcVN45phnj1lhztr5w91ikpCOFgWmg78OnRecsMb9Zk+g10DIUJj/vLNrtUzVbYVlKClFQgltsBbyhuKpJUMkuVLHVNUTg2QRuj4SOcD1XMltPerk7XHL7zMXdfAcAUYaBD7qtTfFL2zcrNUG/QviGDidNlqZFlCCmHzVfw8+CFQLwAiOV2wBvctvlu80R8V5TSYKHqUqqOm5ZbFA91HAeV/VDBHVx6nAIw+RXvqxA9DgDoB000jpkkj3BuYuQWNTI24rMt2zY5oAQCgSBgww0l4za0PEkK2JYTybotEzIGpEmKjmFifqLj2GQOoRoQfQ50gE8FycTeVWoYHzgGNR8MHz/RK30BXgAB2BWAEpA2lCTROEkYgoEN/bb1HiKTfmK40TG6uDnDwd2GT3vUV68ZAP/Dm8kmcsffInncO/q2zboDeLcniaIQk6QQwMM2tsTh6JgozM8cO4eSeWW/7Jlnrw0Aps5qesxRDDeWoWaW8wOBdTa0GxIF2Yb2dexED/6hWgkcgY6hMDFxkyYbtuaBNri4VUiq+BjB8Li4y2BJ2bfFXV7QAjz4277UxZx4/fWaxKhYAeAWV8/dh9hEo2MeX2LOJEL6SgEInaKXQ4KlORNiubVsqYu3Xlbw6fm7kZI4PJkYDcMHFU1eknKb0B+L8l6Ce/EIVUu44bTT1hwRwqe+9QRJHMuJG/xVSPJWRMFT9iXQi5dSMoueB72PvQ+YSGqNTzmhaeU3LtcnlZS8kGBAtNsFftjQGygdukHTYY2D7wUikyeUdn/jctaSSCplO3gN9edYlwlvA4KlmvXfLzabtVeZ//+IopknW3uJotj4ORtPUteGdlFKIrPZbCZPsBoz50u2tZGlTrGKEsi3kY2/ukq0263VjPyAk2A/RVpLCeonx7n+/vf880lCpZEPGnXwvYko5WuBD3xeM9QpvgnhBNPtaBUkkBOshIydwCOET3HP85h3QxvaRUnIGfnMk4hKsO92zMxSN2y1ZLPZLHXKImkJc0OiKArqFCOfeRJfOyYJCYx1mPGv6UlXV4l2e5KdKIrWQK3HD21NNrzRKA9kQ0kUeIrXrvV9jdexmO3MvCGOtCjdoLtUQnLfJvzkvxb6WuZf4wdAtp4gtOWiYRe2LCYlggftr/X+teJIXLklmbLfiCHdZb7RaeUqkt824behlBmptPIB7eMpjpUjSwD0gNdzLwJrtaf+YJ3qJBErqQRAIHJEyCk4KTmtQyiEVKchuhPlg47hyNYTAsCzY75vFb0sdHvUXviD8RGRMMTKoUHAaqmCTgkEesiqDN50JP0NnaLjyK0xNc097w3wNNWxfcxoKB9sQq0X/BFxHSUgPv/88+IjfCaD5zxixo6EIgW1+Ui1GzaivoHs9MGUq9baC2z6yHuG9/U/zO2MbaWmU3jNibEvjLXSMgjJCTz/PJE34ZZ6zOhZPj4o4gZtDUfm8Ku8sg8wQw4ee5ev1bkaohqeYmIiNjFb+lpxW0kNAZ5X8kJwiivVQAmYlAoxY0e8BSJNVmvyCIE0cV/pW1JnOfUP+ptOqCsHJ0QG9gjjLNk9Dr4b8NstupFPaWOYN0TOUXNjbvFZ2fr5gFz+DwSaNGnS1WBvk7pCzNgRX11DVxoJWLk384rvyuaqLCmdwvsI+yaOyIFl+y4HOMBA+RWAidP1Kfa1is3KMW0Q9W4Rvx/hvx+P1nrToNAj3oAn0NLgfIP9TTofYsaO+DrfA/Lacrf/C4EvDPJCjS0xW1KYGG0fqj6Sy13VVq7gFDVHAEwLqHC8fnQ7miZZ9XOaDVH7YPh4PPm4WU2VpWJSiRWDkisGJbeVUHjSYfeXkHjuN38HvNPkjteKm8okFI+rljBHnC4uNo6Jo+MkEhNbM22jul5ysB9zb8fWCAFQfs7SY43ZX37bpkOVAy6kfCy/BtVJV/PBwR/cCWEtPHfeaekdByfrM92U/Gv7Cw/6n5rjCNPFq28Wx9SXfLXG1iUFgAlCAATKDE4w8OYFlLMra2Ty0po/riP1TYd10iRANA0Qy+84THOD6hvIb1jxlnfbx2TRrbLiqnpAALx5rU4QPgVCvAMBlhi4u+S8mRvDDqxhK6rhxcuF14Wd1DUXdorodNMOdcJhcKS1bPsuYHuJZNuBEHRAzugCgN7t0giXJrlKqjnGXDaOSmNvDIjFdxz818Ef76C7aGEX4xSNHN7kjADO3pXzAiHAEQj2MwCBMqNDIHYAfGM2udSLNLKUW5pIMphYMpjoNsjnBpbdce+9Kx3ds0RIrW/FOHeZ8z5EgCsc8i7IKAA6hHpDc0+0BeASn574/3F9iQEoQC4xsOyOT8/EJ99d+5sH2vYE5giBvDvEgwA=", "sm_shp": "data:image/webp;base64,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"};
+const SM_OPT = (() => { let j = null; try { j = JSON.parse(localStorage.getItem('dfm-smOpt') || 'null'); } catch (e) {} j = j || {};
+  return { cam: ['sky', 'wan', 'shp'].includes(j.cam) ? j.cam : 'wan', ship: j.ship || null }; })();
+function smOptSave() { try { localStorage.setItem('dfm-smOpt', JSON.stringify(SM_OPT)); } catch (e) {} }
+const SM_C = { iii: [[245, 182, 56], [255, 229, 138], [16, 16, 30], [255, 240, 205]], vc: [[255, 70, 174], [56, 220, 208], [22, 9, 32], [255, 222, 242]], sa: [[194, 216, 250], [169, 191, 224], [3, 5, 12], [228, 238, 255]] };
+const SM_NB = { iii: [[[255, 170, 70], [190, 60, 90]], [[120, 150, 255], [60, 40, 140]], [[255, 110, 90], [120, 40, 110]], [[90, 210, 200], [40, 70, 150]]],
+  vc: [[[255, 90, 190], [110, 40, 170]], [[70, 225, 215], [40, 70, 170]], [[255, 140, 120], [170, 40, 140]], [[160, 110, 255], [60, 30, 130]]],
+  sa: [[[150, 190, 255], [50, 60, 150]], [[110, 220, 230], [30, 80, 140]], [[200, 150, 255], [70, 40, 140]], [[255, 150, 130], [110, 40, 100]]] };
+const SM_SPEC = [[255, 92, 64], [255, 150, 70], [255, 222, 100], [255, 240, 188], [255, 246, 228], [168, 212, 255], [104, 148, 255]], SM_MIX = [.015, .035, .05, .3, .52, .06, .02];
+const SM = { sig: null, chk: -9, w: null, cam: null, rip: [], bA: 0, bS: 0, mS: 0, hS: 0, bCd: 0, ri: 0, fa: 0, t: 0 };
+const smRnd = s => { s = (Math.abs(s) % 2147483646) + 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
+const smHash = v => { let h = 2166136261; v = String(v); for (let i = 0; i < v.length; i++) { h ^= v.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+const smWrap = (d, L) => d - L * Math.floor(d / L + .5);   // shortest way round a world that wraps
+function smSprite(c, k) { const s = document.createElement('canvas'); s.width = s.height = 64; const x = s.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32), cc = c.join(',');
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.08, `rgba(${cc},.95)`); gr.addColorStop(.3, `rgba(${cc},${.35 * k})`); gr.addColorStop(1, `rgba(${cc},0)`); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return s; }
+// the world: stations, their track stars, the loose lineups, the baked nebula layer. Remade only when the library, the theme or the
+// shape of the screen changes
+function smBuild(W, H) {
+  const thm = ['vc', 'sa'].includes(S.mt) ? S.mt : 'iii', C = SM_C[thm], m = Math.min(W, H), WX = W / m, WY = H / m;
+  const list = stations.filter(st => allT(st).length).sort(byDial).slice(0, 160), N = list.length;
+  const onSt = new Set(); list.forEach(st => [st.lu].concat((st.alts || []).map(a => a.lu)).forEach(id => id && onSt.add(id)));
+  const loose = lineups.filter(l => !onSt.has(l.id) && (l.tracks || []).length).slice(0, 60);
+  const fz = Math.min(1, Math.sqrt(30 / Math.max(1, N + loose.length))) * .75 + .25, nbCrowd = Math.min(1, Math.sqrt(8 / Math.max(1, N)));
+  const used = [], R0 = smRnd(7 + N * 13), gs = r => { const u = Math.max(1e-6, r()), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(6.2832 * v) * .55; };
+  const pick = (r, f) => { let best = null, bd = -1; for (let k = 0; k < 24; k++) { const p = f(r); let d = 9;
+      for (const q of used) { const dx = Math.abs(p[0] - q[0]), ddx = Math.min(dx, 1 - dx), dy = (p[1] - q[1]) * .6; d = Math.min(d, Math.hypot(ddx, dy)); }
+      if (d > .08) { best = p; break; } if (d > bd) { bd = d; best = p; } } used.push(best); return best; };
+  const colOf = r => { let u = r(), k = 0; while (k < 6 && (u -= SM_MIX[k]) > 0) k++; return k; };
+  const atOf = ts => { const seen = new Set(); let z = 0; ts.forEach(t => { const k = t.fileId || t.name; if (seen.has(k)) return; seen.add(k); z += +t.duration || 0; }); return z; };
+  const AT = list.map(st => atOf(allT(st))), atMax = Math.max(1, ...AT);
+  const kOf = a => { const h = a / 3600, rel = Math.sqrt(a / atMax), ab = Math.min(1, Math.log(1 + h * 2) / Math.log(1 + 24)); return a > 0 ? Math.min(1, .62 * rel + .38 * ab) : 0; };
+  const cap = Math.max(12, Math.floor(1300 / Math.max(1, N + loose.length)));
+  const ST = [], BC = [], SH = [];
+  const cluster = (bx, by, n, r, sid) => { const cl = (16 + 7 * Math.sqrt(Math.min(n, 400))) * fz * (1 + .8 * Math.max(0, 1 - (N + loose.length) / 10)) / 400, out = [];
+    for (let j = 0; j < Math.min(n, cap); j++) { const k = Math.max(0, Math.min(1, (r.d(j) - 60) / 540));
+      const s = { x: ((bx + gs(r.r) * cl) % WX + WX) % WX, y: ((by + gs(r.r) * cl) % WY + WY) % WY, r: .8 + r.r() * 1.3, A: .08 + .8 * k, w: 1.2 + 4.5 * k + r.r() * .8, ph: r.r() * 7, sc: colOf(r.r), big: k > .55 && r.r() < .35, sid };
+      ST.push(s); out.push(s); } return out; };
+  list.forEach((st, i) => { const r = smRnd(smHash(st.id || st.name || i)), B = BANDS[bandOf(st)] || BANDS.fm, am = bandOf(st) === 'am', q = Math.max(0, Math.min(1, (+st.freq - B.lo) / (B.hi - B.lo) || .5));
+    const p = pick(r, r => { const e = Math.abs(q - .5) * 2, cu = e * e * e * .3; return [.05 + .9 * Math.max(0, Math.min(1, q + (r() - .5) * .05)), am ? .55 + r() * .29 - cu : .05 + r() * .28 + cu]; });
+    const k = kOf(AT[i]), b = { x: p[0] * WX, y: p[1] * WY, k, r: fz * (1.4 + 3.6 * k), ph: r() * 7, st };
+    if (AT[i] > 0) { b.nR = (.07 + .3 * k) * (.55 + .45 * fz) * (.6 + .4 * nbCrowd); b.nA = (.55 + .45 * k) * (.55 + .45 * nbCrowd); b.nA0 = r() * 6.3; b.nr = r; }
+    BC.push(b);
+    const T = allT(st); b.stars = cluster(b.x, b.y, T.length, { r, d: j => +T[j].duration || 180 }, i);
+    SH.push({ st, b, i, dir: r() < .5 ? -1 : 1, th: r() * 6.3, ph: r() * 3, c: -1, n: -1, pos: 0, sp: 1, tR: -1, ox: 0, oy: 0, x: b.x, y: b.y, hx: 1, hy: 0, burn: 0 }); });
+  loose.forEach(l => { const r = smRnd(smHash(l.id)), p = pick(r, r => [.05 + r() * .9, .04 + r() * .92]);
+    cluster(p[0] * WX, p[1] * WY, l.tracks.length, { r, d: j => +l.tracks[j].duration || 180 }, -1); });
+  if (!N && !loose.length) { const r = smRnd(99); for (let i = 0; i < 90; i++) ST.push({ x: r() * WX, y: r() * WY, r: .8 + r() * 1.2, A: .3 + r() * .5, w: 1 + r() * 3, ph: r() * 7, sc: colOf(r), big: false, sid: -1 }); }
+  // the nebulas and the gas streams between close stations, painted once at about half the screen's sharpness when zoomed in
+  const Q = Math.max(40, Math.min(m * 1.25, 1600 / WX, 1600 / WY)), BW = Math.max(1, Math.round(WX * Q)), BH = Math.max(1, Math.round(WY * Q));
+  const NL = document.createElement('canvas'); NL.width = BW; NL.height = BH; const nx = NL.getContext('2d'); nx.globalCompositeOperation = 'lighter'; let has = false;
+  const NB = SM_NB[thm], rg = a => `rgba(${a[0]},${a[1]},${a[2]},`;
+  const mkNeb = (b) => { const r = b.nr, k = b.k, sz = Math.max(16, Math.ceil(b.nR * 2 * Q)), c = document.createElement('canvas'); c.width = c.height = sz; const x = c.getContext('2d'), h = sz / 2;
+    const P = NB[Math.floor(r() * NB.length)], P2 = NB[Math.floor(r() * NB.length)]; x.globalCompositeOperation = 'lighter';
+    const arms = 2 + Math.floor(r() * 3), n = Math.round(26 + 40 * k), sp = r() * 7;
+    for (let i = 0; i < n; i++) { const arm = i % arms, ang = arm / arms * 6.2832 + r() * .9 + sp, d = Math.pow(r(), .8) * h * .62, wob = (r() - .5) * h * .35;
+      const px = h + Math.cos(ang) * d - Math.sin(ang) * wob, py = h + Math.sin(ang) * d + Math.cos(ang) * wob, pr = h * (.12 + r() * .3) * (1 - d / h * .5);
+      const col = r() < .65 ? P : P2, core = d < h * .25, gr = x.createRadialGradient(px, py, 0, px, py, pr), al = (.065 + .08 * r()) * (core ? 1.3 : 1);
+      gr.addColorStop(0, rg(core ? col[0] : col[1]) + al + ')'); gr.addColorStop(.5, rg(col[1]) + (al * .45) + ')'); gr.addColorStop(1, rg(col[1]) + '0)'); x.fillStyle = gr; x.fillRect(px - pr, py - pr, pr * 2, pr * 2); }
+    { const gr = x.createRadialGradient(h, h, 0, h, h, h * .32); gr.addColorStop(0, rg(P[0]) + (.18 + .14 * k) + ')'); gr.addColorStop(1, rg(P[0]) + '0)'); x.fillStyle = gr; x.fillRect(0, 0, sz, sz); }
+    x.globalCompositeOperation = 'destination-out';
+    for (let i = 0, mm = 3 + Math.floor(r() * 4); i < mm; i++) { const px = h + (r() - .5) * h, py = h + (r() - .5) * h, pr = h * (.08 + r() * .16), gr = x.createRadialGradient(px, py, 0, px, py, pr);
+      gr.addColorStop(0, 'rgba(0,0,0,' + (.35 + r() * .3) + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(px - pr, py - pr, pr * 2, pr * 2); }
+    { const gr = x.createRadialGradient(h, h, h * .55, h, h, h); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,1)'); x.fillStyle = gr; x.fillRect(0, 0, sz, sz); }
+    b.P = [P, P2]; return c; };
+  const put = (im, cx, cy, R, rot) => { for (const ox of [0, -BW, BW]) for (const oy of [0, -BH, BH]) { const sx = cx + ox, sy = cy + oy; if (sx + R < 0 || sx - R > BW || sy + R < 0 || sy - R > BH) continue;
+      nx.save(); nx.translate(sx, sy); if (rot) nx.rotate(rot); nx.drawImage(im, -R, -R, R * 2, R * 2); nx.restore(); has = true; } };
+  for (const b of BC) if (b.nR) { const im = mkNeb(b); nx.globalAlpha = b.nA; put(im, b.x * Q, b.y * Q, b.nR * Q, b.nA0); }
+  { const pim = new Map(), puff = col => { const key = col.join(','); if (pim.has(key)) return pim.get(key); const c = document.createElement('canvas'); c.width = c.height = 64;
+      const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, `rgba(${key},1)`); gr.addColorStop(.45, `rgba(${key},.4)`); gr.addColorStop(1, `rgba(${key},0)`); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); pim.set(key, c); return c; };
+    const nb = BC.filter(b => b.nR), pr = [];
+    for (let i = 0; i < nb.length; i++) for (let j = i + 1; j < nb.length; j++) { const a = nb[i], b = nb[j], dx = smWrap(b.x - a.x, WX), dy = smWrap(b.y - a.y, WY), d = Math.hypot(dx, dy), lim = Math.min((a.nR + b.nR) * 1.7, .55);
+      if (d > .01 && d < lim) pr.push([d / lim, a, b, d, dx, dy]); }
+    pr.sort((p, q) => p[0] - q[0]); let np = 0;
+    for (const [c, a, b, d, dx, dy] of pr.slice(0, 48)) { const cl = 1 - c, ux = dx / d, uy = dy / d, sag = (R0() - .5) * .45 * d, mx = a.x + dx / 2 - uy * sag, my = a.y + dy / 2 + ux * sag, wd = Math.min(a.nR, b.nR) * (.22 + .2 * cl);
+      const sh = (a.k + .05) / (a.k + b.k + .1), n = Math.round(14 + 34 * cl), bx = a.x + dx, by = a.y + dy;
+      for (let q = 0; q < n && np < 1500; q++, np++) { const fromA = R0() < Math.max(.2, Math.min(.8, sh)), own = fromA ? a : b, reach = .45 + .6 * (fromA ? sh : 1 - sh);
+        const tt = Math.min(1, reach * Math.pow(R0(), 1.15)), u = fromA ? tt : 1 - tt, iu = 1 - u, j = gs(R0) * wd * (1 - .4 * tt);
+        const px = iu * iu * a.x + 2 * iu * u * mx + u * u * bx, py = iu * iu * a.y + 2 * iu * u * my + u * u * by, P = own.P[R0() < .7 ? 0 : 1], col = tt < .25 && R0() < .5 ? P[0] : P[1];
+        const rr = wd * (.6 + .9 * R0()) * (1 - .35 * tt); nx.globalAlpha = (.06 + .07 * R0()) * (.5 + .5 * cl) * (1 - .5 * tt);
+        put(puff(col), ((px - uy * j) % WX + WX) % WX * Q, ((py + ux * j) % WY + WY) % WY * Q, rr * Q, 0); } } }
+  const DU = Array.from({ length: 150 }, () => ({ x: R0() * WX, y: R0() * WY, a: .03 + R0() * .07 })), NE = Array.from({ length: 28 }, () => ({ x: R0() * WX, y: R0() * WY, a: .12 + R0() * .2, r: .9 + R0() * .8 }));
+  const FLH = (() => { const s = document.createElement('canvas'); s.width = 128; s.height = 4; const x = s.getContext('2d'), cc = C[0].join(','), gr = x.createLinearGradient(0, 0, 128, 0);
+    gr.addColorStop(0, `rgba(${cc},0)`); gr.addColorStop(.5, 'rgba(255,255,255,1)'); gr.addColorStop(.52, `rgba(${cc},.9)`); gr.addColorStop(1, `rgba(${cc},0)`); x.fillStyle = gr; x.fillRect(0, 0, 128, 4); return s; })();
+  const FLV = (() => { const s = document.createElement('canvas'); s.width = 4; s.height = 128; const x = s.getContext('2d'); x.translate(4, 0); x.rotate(Math.PI / 2); x.drawImage(FLH, 0, 0); return s; })();
+  // a ship's engine trail: white at the ship, fading into the theme colour behind it
+  const TRL = (() => { const s = document.createElement('canvas'); s.width = 48; s.height = 3; const x = s.getContext('2d'), cc = C[1].join(','), gr = x.createLinearGradient(0, 0, 48, 0);
+    gr.addColorStop(0, `rgba(${cc},0)`); gr.addColorStop(.7, `rgba(${cc},.55)`); gr.addColorStop(1, 'rgba(255,255,255,1)'); x.fillStyle = gr; x.fillRect(0, 1, 48, 1); x.globalAlpha = .35; x.fillRect(24, 0, 24, 3); return s; })();
+  return { thm, C, WX, WY, ST, BC, SH, DU, NE, NL: has ? NL : null, Q, FLH, FLV, TRL, G0: smSprite(C[0], 1), GS: smSprite([255, 255, 255], .7), GSH: smSprite(C[1], .8),
+    SPC: SM_SPEC.map(c => `rgb(${c.join(',')})`), SPG: SM_SPEC.map(c => smSprite(c, .6)), grad: null, gk: '' };
+}
+// where a ship is at a moment: circling the playing track's star, on its way to the next one, or circling that one once it has arrived
+function smShipAt(w, s, tau, now) {
+  const A = s.b.stars, nS = A.length; if (!nS) return [s.b.x, s.b.y, 0];
+  const a = A[(s.c < 0 ? 0 : s.c) % nS], b = A[(s.n < 0 ? 0 : s.n) % nS], rO = .0105, th = s.th + s.dir * now * .45, ex = Math.cos(th) * rO, ey = Math.sin(th) * rO * .8;
+  const T1 = Math.max(1, s.sp * .925);
+  if (a === b || tau >= T1) return [b.x + ex, b.y + ey, 0];
+  const u = Math.max(0, tau / T1), sU = u - Math.sin(6.2832 * u) / 6.2832, dx = smWrap(b.x - a.x, w.WX), dy = smWrap(b.y - a.y, w.WY), Tb = Math.min(8, T1 * .18);
+  const k0 = 1 - Math.min(1, tau / Tb), k1 = Math.max(0, 1 - (T1 - tau) / Tb), e = k0 * k0 * (3 - 2 * k0) + k1 * k1 * (3 - 2 * k1);
+  return [a.x + dx * sU + ex * e, a.y + dy * sU + ey * e, u < .14 ? 1 - u / .14 : u > .86 ? -(u - .86) / .14 : 0];   // last value: engine burn (+ leaving, - braking)
+}
+function vSmap(g, W, H, dt, s) {
+  smMenu(g); SM.t = s;
+  const now = performance.now() / 1000, m = Math.min(W, H);
+  if (now - SM.chk > 2 || !SM.w) { SM.chk = now; const sig = S.mt + '|' + (W / H).toFixed(2) + '|' + stations.map(st => st.id + ':' + allT(st).length + ':' + st.freq + ':' + (st.band || '')).join(',') + '|' + lineups.map(l => l.id + ':' + (l.tracks || []).length).join(',');
+    if (sig !== SM.sig) { const old = SM.w; SM.sig = sig; SM.w = smBuild(W, H); if (old) { SM.fa = Math.min(SM.fa, .25); } } }
+  const w = SM.w, C = w.C, P = Math.max(.75, Math.min(2.2, m / 230));
+  // the music: bass, mids and highs, eased; a beat = bass jumping well above its recent level
+  const bass = bandAvg(0, 6), mid = bandAvg(10, 34), hi = bandAvg(38, 64);
+  SM.bS += (bass - SM.bS) * Math.min(1, dt * 9); SM.mS += (mid - SM.mS) * Math.min(1, dt * 1.6); SM.hS += (hi - SM.hS) * Math.min(1, dt * 5); SM.bA = SM.bA * Math.exp(-dt * 1.2) + bass * (1 - Math.exp(-dt * 1.2)); SM.bCd -= dt;
+  const beat = SM.bCd <= 0 && bass > .32 && bass > SM.bA * 1.3; if (beat) SM.bCd = .32;
+  SM.fa = Math.min(1, SM.fa + dt / 2.5); const fa = SM.fa * SM.fa * (3 - 2 * SM.fa);
+  // the ships: each station's schedule is read a few at a time (about twice a second each), and run on between reads
+  const SH = w.SH, nS = SH.length; let tuned = null;
+  for (let k = 0, n = Math.min(nS, Math.max(1, Math.ceil(nS * dt * 2.2))); k < n; k++) { const sh = SH[SM.ri++ % nS]; try {
+      const L = liveAt(sh.st), T = allT(sh.st), tr = T[L.idx]; if (!tr) continue; const tau = L.pos, old = sh.tR < 0 ? null : smShipAt(w, sh, sh.pos + (now - sh.tR), now);
+      sh.c = L.idx; sh.n = L.next; sh.sp = Math.max(1, span(tr)); sh.pos = tau; sh.tR = now;
+      if (old) { const p = smShipAt(w, sh, tau, now), ox = smWrap(old[0] + sh.ox - p[0], w.WX), oy = smWrap(old[1] + sh.oy - p[1], w.WY); if (Math.hypot(ox, oy) < .6) { sh.ox = ox; sh.oy = oy; } } } catch (e) {} }
+  for (const sh of SH) { if (sh.tR < 0) continue; const tau = Math.min(sh.sp, sh.pos + (now - sh.tR)), p = smShipAt(w, sh, tau, now), q = smShipAt(w, sh, tau + .3, now + .3), f = Math.exp(-dt / 1.4);
+    sh.ox *= f; sh.oy *= f; sh.x = p[0] + sh.ox; sh.y = p[1] + sh.oy; const hx = smWrap(q[0] - p[0], w.WX), hy = smWrap(q[1] - p[1], w.WY), hl = Math.hypot(hx, hy);
+    if (hl > 1e-7) { sh.hx = hx / hl; sh.hy = hy / hl; } sh.v = hl / .3; sh.burn += (p[2] - sh.burn) * Math.min(1, dt * 3);
+    if (S.power && S.near && sh.st === S.near) tuned = sh; }
+  // the camera: steers (never snaps) - wanders, follows a ship, or sits back on the whole sky
+  let cm = SM.cam; if (!cm) cm = SM.cam = { x: w.WX / 2, y: w.WY / 2, vx: 0, vy: 0, z: SM_OPT.cam === 'sky' ? 1 : 2.4, h: Math.random() * 6.3, hT: 0, hN: 0 };
+  const mode = SM_OPT.cam; let fol = null;
+  if (mode === 'shp') { fol = SH.find(x => x.st.id === SM_OPT.ship) || tuned || SH[0] || null; }
+  const zT = mode === 'sky' ? 1 : mode === 'shp' && fol ? 2.9 : 2.4; cm.z = Math.exp(Math.log(cm.z) + (Math.log(zT) - Math.log(cm.z)) * Math.min(1, dt / 2.6));
+  let dvx = 0, dvy = 0;
+  if (mode === 'sky') { dvx = 1.6 / m * 2; dvy = smWrap(w.WY / 2 - cm.y, w.WY) * .25; }
+  else if (fol) { const ex = smWrap(fol.x - cm.x, w.WX), ey = smWrap(fol.y - cm.y, w.WY); dvx = ex / 3.5 + fol.hx * (fol.v || 0); dvy = ey / 3.5 + fol.hy * (fol.v || 0);
+    const sp = Math.hypot(dvx, dvy), mx = .32; if (sp > mx) { dvx *= mx / sp; dvy *= mx / sp; } }
+  else { cm.hT -= dt; if (cm.hT <= 0) { cm.hT = 14 + Math.random() * 18; const B = w.BC;   // now and then a new heading - often towards some station, so it drifts past them
+      if (B.length && Math.random() < .65) { const b = B[Math.floor(Math.random() * B.length)]; cm.hN = Math.atan2(smWrap(b.y - cm.y, w.WY), smWrap(b.x - cm.x, w.WX)) + (Math.random() - .5) * .5; }
+      else cm.hN = cm.h + (Math.random() < .5 ? -1 : 1) * (.5 + Math.random() * 1.2); }
+    const dh = Math.atan2(Math.sin(cm.hN - cm.h), Math.cos(cm.hN - cm.h)); cm.h += Math.max(-.12 * dt, Math.min(.12 * dt, dh)); const sp = .03; dvx = Math.cos(cm.h) * sp; dvy = Math.sin(cm.h) * sp; }
+  { const ax = dvx - cm.vx, ay = dvy - cm.vy, al = Math.hypot(ax, ay), amax = (mode === 'shp' ? .05 : .02) * dt; if (al > amax) { cm.vx += ax * amax / al; cm.vy += ay * amax / al; } else { cm.vx = dvx; cm.vy = dvy; } }
+  cm.x = ((cm.x + cm.vx * dt) % w.WX + w.WX) % w.WX; cm.y = ((cm.y + cm.vy * dt) % w.WY + w.WY) % w.WY;
+  const Z = cm.z, Sc = m * Z, cx = W / 2, cy = H / 2, sx = x => cx + smWrap(x - cm.x, w.WX) * Sc, sy = y => cy + smWrap(y - cm.y, w.WY) * Sc;
+  // the sky
+  if (w.gk !== W + ':' + H) { w.gk = W + ':' + H; const sk = C[2], gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#000'); gr.addColorStop(.65, `rgb(${sk.join(',')})`); gr.addColorStop(1, `rgb(${sk.map(v => Math.round(v * 1.5)).join(',')})`); w.grad = gr; }
+  g.globalAlpha = 1; g.fillStyle = w.grad; g.fillRect(0, 0, W, H);
+  const sc3 = `rgb(${C[3].join(',')})`; g.fillStyle = sc3;
+  { const Sd = m * (1 + (Z - 1) * .35), px = cm.x * .4, py = cm.y * .4, dp = Math.max(1, P * .8);   // far dust drifts slower than the stars
+    for (const d of w.DU) { const x = cx + smWrap(d.x - px, w.WX) * Sd, y = cy + smWrap(d.y - py, w.WY) * Sd; if (x < 0 || y < 0 || x > W || y > H) continue; g.globalAlpha = d.a * fa; g.fillRect(x, y, dp, dp); } }
+  // the nebulas: one ready-made layer, cut to the part on screen (wrapping round the world), breathing with the mids
+  if (w.NL) { const TW = w.WX * Sc, TH = w.WY * Sc, Q = w.Q, ox0 = cx - cm.x * Sc, oy0 = cy - cm.y * Sc;
+    g.globalCompositeOperation = 'lighter'; g.globalAlpha = fa * Math.min(1, .64 + SM.mS * .42);
+    for (let ox = ox0 - Math.ceil(ox0 / TW) * TW; ox < W; ox += TW) for (let oy = oy0 - Math.ceil(oy0 / TH) * TH; oy < H; oy += TH) {
+      const x0 = Math.max(0, ox), y0 = Math.max(0, oy), x1 = Math.min(W, ox + TW), y1 = Math.min(H, oy + TH); if (x1 - x0 < 1 || y1 - y0 < 1) continue;
+      const k = Q / Sc; g.drawImage(w.NL, (x0 - ox) * k, (y0 - oy) * k, (x1 - x0) * k, (y1 - y0) * k, x0, y0, x1 - x0, y1 - y0); }
+    g.globalCompositeOperation = 'source-over'; }
+  // the track stars: twinkle more with the highs; the track each station has on air glows, the tuned station's most
+  const tw0 = .45 + 1.4 * SM.hS, zr = 1 + (Z - 1) * .22, mg = 12 * P;
+  const lit = new Map(); for (const sh of SH) if (sh.c >= 0 && sh.b.stars.length) lit.set(sh.b.stars[sh.c % sh.b.stars.length], sh === tuned ? 2 : 1);
+  for (const st of w.ST) { const x = sx(st.x), y = sy(st.y); if (x < -mg || y < -mg || x > W + mg || y > H + mg) continue;
+    const tw = Math.max(0, 1 - Math.min(.95, st.A * tw0) * (.5 + .5 * Math.sin(s * st.w + st.ph)) * (.6 + .4 * Math.sin(s * st.w * .37 + st.ph * 2))), L = lit.get(st);
+    if (L) { const r = (L === 2 ? 7.5 + 5 * SM.bS : 4.2) * P * zr; g.globalAlpha = fa * (L === 2 ? .95 : .6); g.drawImage(w.SPG[st.sc], x - r, y - r, r * 2, r * 2); g.globalAlpha = fa; g.fillStyle = '#fff'; g.fillRect(x - P * .7, y - P * .7, P * 1.6, P * 1.6); continue; }
+    g.globalAlpha = fa * tw; if (st.big) { const r = 4.2 * P * zr * tw; g.drawImage(w.SPG[st.sc], x - r, y - r, r * 2, r * 2); } else { g.fillStyle = w.SPC[st.sc]; const r = st.r * P * .8 * zr; g.fillRect(x - r / 2, y - r / 2, r, r); } }
+  // the station stars: pulse with the bass, the tuned station harder (and sends out a ripple on the beat)
+  const fr = Math.min(W, H);
+  for (const b of w.BC) { const on = tuned && tuned.b === b, p = .85 + .15 * Math.sin(s * 1.3 + b.ph) + SM.bS * (on ? .75 : .25), r = b.r * p * P * .9 * (1 + (Z - 1) * .3), x = sx(b.x), y = sy(b.y), L = r * 6 + fr * (.015 + .2 * b.k * b.k) * p * (.7 + .3 * Z);
+    if (x < -L || y < -L || x > W + L || y > H + L) continue;
+    g.globalAlpha = fa * (.5 + .5 * b.k); g.drawImage(w.G0, x - r * 5.5, y - r * 5.5, r * 11, r * 11);
+    if (b.k > .45 || on) { g.globalAlpha = fa * Math.max(on ? .35 + SM.bS * .5 : 0, (b.k - .45) * 1.4); g.drawImage(w.G0, x - r * 9, y - r * 9, r * 18, r * 18); }
+    g.globalAlpha = fa * (.35 + .5 * b.k) * Math.min(1.2, p); const lw = (1 + b.k * 1.2) * P * .8; g.drawImage(w.FLH, x - L, y - lw / 2, L * 2, lw); g.drawImage(w.FLV, x - lw / 2, y - L * .7, lw, L * 1.4);
+    g.fillStyle = '#fff'; g.globalAlpha = fa; g.beginPath(); g.arc(x, y, Math.max(P * .8, r * .45), 0, 7); g.fill();
+    if (on && beat && SM.rip.length < 4) SM.rip.push({ b, t: 0 }); }
+  if (SM.rip.length) { g.strokeStyle = `rgb(${C[0].join(',')})`; g.lineWidth = Math.max(1, P * .8);
+    SM.rip = SM.rip.filter(rp => (rp.t += dt) < 1.6); for (const rp of SM.rip) { const b = rp.b, u = rp.t / 1.6, R = b.r * P * 3 + u * 46 * P * (.6 + .4 * Z); g.globalAlpha = fa * .5 * (1 - u) * (1 - u); g.beginPath(); g.arc(sx(b.x), sy(b.y), R, 0, 7); g.stroke(); } }
+  // a few near specks that slide past faster than everything else, once the camera is in close
+  if (Z > 1.25) { const kz = Math.min(1, (Z - 1.25) / .8), Sn = m * Z * 1.3, px = cm.x * 1.6, py = cm.y * 1.6; g.fillStyle = sc3;
+    for (const d of w.NE) { const x = cx + smWrap(d.x - px, w.WX) * Sn, y = cy + smWrap(d.y - py, w.WY) * Sn; if (x < 0 || y < 0 || x > W || y > H) continue; g.globalAlpha = d.a * kz * fa; g.fillRect(x, y, d.r * P, d.r * P); } }
+  // the ships: a bright point, an engine trail (long and bright while setting off, short while cruising or circling),
+  // a glow ahead while braking, and a blinking light; the followed ship gets four small corner marks round it
+  for (const sh of SH) { if (sh.tR < 0) continue; const x = sx(sh.x), y = sy(sh.y); if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
+    const me = sh === tuned, bu = Math.max(0, sh.burn), br = Math.max(0, -sh.burn), Lt = P * (5 + 10 * bu + Math.min(4, (sh.v || 0) * Sc * .8)), a = fa * (me ? 1 : .85);
+    g.globalAlpha = a * (.6 + .4 * bu); g.setTransform(sh.hx, sh.hy, -sh.hy, sh.hx, x, y); g.drawImage(w.TRL, -Lt, -P * .75, Lt, P * 1.5); g.setTransform(1, 0, 0, 1, 0, 0);
+    const gr = P * (me ? 2.6 : 1.9) * (1 + bu * .6); g.globalAlpha = a * (.4 + .3 * bu); g.drawImage(me ? w.GSH : w.GS, x - gr, y - gr, gr * 2, gr * 2);
+    if (br > .05) { const fx = x + sh.hx * P * 2.2, fy = y + sh.hy * P * 2.2, rr = P * 3 * br; g.globalAlpha = a * .7 * br; g.drawImage(w.GS, fx - rr, fy - rr, rr * 2, rr * 2); }
+    g.globalAlpha = a; g.fillStyle = '#fff'; const cs = P * 1.15; g.fillRect(x - cs / 2, y - cs / 2, cs, cs);
+    if ((s + sh.ph) % 2.1 < .12) { g.fillStyle = '#ff5048'; g.fillRect(x - sh.hy * P * 1.4 - P * .4, y + sh.hx * P * 1.4 - P * .4, P * .9, P * .9); }
+    if (sh === fol && mode === 'shp') { const d = P * 6.5, l = P * 2.2, c = Math.max(1, P * .7); g.globalAlpha = fa * .55; g.fillStyle = `rgb(${C[1].join(',')})`;
+      for (const [ax, ay] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const qx = x + ax * d, qy = y + ay * d; g.fillRect(ax < 0 ? qx : qx - l, qy - c / 2, l, c); g.fillRect(qx - c / 2, ay < 0 ? qy : qy - l, c, l); } } }
+  g.globalAlpha = 1;
+}
+// the visualizer's own menu (same buttons as the sea's): Startup view, Wander, Follow a ship - plus Auto cycle and Favourite
+function smMenu(g) {
+  if (typeof document === 'undefined') return; const scr = document.getElementById('dvisScr'); if (!scr) return;
+  let M = smMenu.m;
+  if (!M) {
+    if (!document.getElementById('sm-menu-css')) { const st = document.createElement('style'); st.id = 'sm-menu-css';
+      st.textContent = '.sm-menu .cr-rb.vkm { height: calc(var(--crd) * .895); width: var(--crd); border-radius: 18%; background-size: 100% 100%; }'
+        + '.sm-menu .cr-rb.vkm.g { box-shadow: 0 0 0 2.5px #1f9e2c, 0 0 8px rgba(40,200,60,.8); }';
+      document.head.appendChild(st); }
+    M = smMenu.m = document.createElement('div'); M.className = 'cr-menu sm-menu'; M.hidden = true;
+    M.innerHTML = '<button type="button" class="cr-rb vkm cr-main" aria-expanded="false" aria-label="Camera" title="Camera"></button>'
+      + '<div class="cr-drop" hidden><button type="button" class="cr-rb vkm" data-m="sky" title="Startup view"></button><button type="button" class="cr-rb vkm" data-m="wan" title="Wander"></button><button type="button" class="cr-rb vkm" data-m="shp" title="Follow a ship"></button></div><span class="cr-tip" hidden></span>';
+    scr.appendChild(M);
+    const q = c => M.querySelector(c), main = q('.cr-main'), drop = q('.cr-drop'), tip = q('.cr-tip'), MB = [...M.querySelectorAll('[data-m]')];
+    main.style.backgroundImage = `url(${SM_ICON.sm_cam})`; MB.forEach(b => { b.style.backgroundImage = `url(${SM_ICON['sm_' + b.dataset.m]})`; });
+    const NAME = { sky: 'Startup view', wan: 'Wander', shp: 'Follow a ship' };
+    const say = (t, b) => { tip.textContent = t; tip.hidden = false; const rb = b.getBoundingClientRect(), rm = M.getBoundingClientRect(); tip.style.top = (rb.top - rm.top + rb.height / 2) + 'px'; tip.style.right = (rm.right - rb.left + 8) + 'px'; clearTimeout(say.t); say.t = setTimeout(() => { tip.hidden = true; }, 2200); };
+    const paint = () => MB.forEach(b => { const on = SM_OPT.cam === b.dataset.m; b.classList.toggle('g', on); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', NAME[b.dataset.m] + (on ? ' (on)' : '')); });
+    const stop = e => { e.stopPropagation(); smMenu.used = performance.now(); };
+    for (const ev of ['click', 'pointerdown', 'pointerup', 'dblclick']) M.addEventListener(ev, stop);
+    const setOpen = open => { drop.hidden = !open; M.classList.toggle('open', open); M.classList.toggle('opening', open); clearTimeout(setOpen.t); setOpen.t = setTimeout(() => M.classList.remove('opening'), 500); main.setAttribute('aria-expanded', open); main.classList.toggle('on', open); if (!open) tip.hidden = true; smMenu.used = performance.now(); paint(); };
+    main.addEventListener('click', () => setOpen(drop.hidden));
+    MB.forEach(b => b.addEventListener('click', () => { const md = b.dataset.m;
+      if (md === 'shp') { const SH = SM.w ? SM.w.SH : []; if (!SH.length) { say('No ships yet - add a station', b); return; }
+        let i = SH.findIndex(x => x.st.id === SM_OPT.ship);
+        if (SM_OPT.cam !== 'shp') { if (i < 0) i = Math.max(0, SH.findIndex(x => x.st === S.near)); }   // first tap: the tuned station's ship (or the one followed last time)
+        else i = (i + 1) % SH.length;   // tap again: the next station's ship, in dial order
+        SM_OPT.ship = SH[i].st.id; SM_OPT.cam = 'shp'; say('Following ' + (SH[i].st.name || 'a ship') + (SH.length > 1 ? ' - tap again for the next' : ''), b); }
+      else { SM_OPT.cam = md; say(md === 'sky' ? 'The whole sky, as at startup' : 'Wandering', b); }
+      smOptSave(); paint(); }));
+    document.addEventListener('pointerdown', e => { if (M.contains(e.target) || (vfxSide.x && vfxSide.x.C.contains(e.target))) return; if (!drop.hidden) setOpen(false); }, true);
+    smMenu.used = performance.now(); paint();
+    setInterval(() => { if (performance.now() - (smMenu.t || 0) > 400 && !M.hidden) M.hidden = true; }, 250);
+  }
+  smMenu.t = performance.now();
+  const cv = g.canvas, f = cv.clientWidth / Math.max(1, cv.width); if (!(f > 0) || cv.clientWidth < 60) { M.hidden = true; return; }
+  const r = Math.max(5.4, Math.min(11.7, cv.height * .0342)) * f, top = Math.round(cv.offsetTop + r * .6 + 4), right = Math.round(scr.clientWidth - cv.offsetLeft - cv.clientWidth + r * .4);
+  const d = Math.max(22, Math.min(Math.round(Math.max(32, r * 3.3)), Math.floor((cv.offsetTop + cv.clientHeight - top - 4 - 5 * 6) / 6.2)));
+  const key = d + ':' + top + ':' + right;
+  if (smMenu.k !== key) { smMenu.k = key; M.style.top = top + 'px'; M.style.right = right + 'px'; M.style.setProperty('--crd', d + 'px'); }
+  vfxSide(M, 'smap', d);
+  M.hidden = false;
+  M.classList.toggle('idle', M.querySelector('.cr-drop').hidden && performance.now() - (smMenu.used || 0) > 250);
 }
 function vSea(g, W, H, dt, s) {
   vkSeaMenu(g); VK.slowSky = 1; const st = vkState(dt), hz = H * .42, by = H * .8, m = Math.min(W, H), dk = st.dark;
