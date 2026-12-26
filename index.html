@@ -1,4 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
+<!-- v664 (Mike): Star map no longer goes black (a track with no known length made a ship's position NaN, and following it froze the camera); camera and ships now guard against bad numbers. -->
 <!-- v663 (Mike): Star map ships fly for real - wait in orbit until the orbit points at the next star, break away (slingshot) with the engine firing, coast, cut the engine for the approach and swing into orbit, orbit size set by the time left (arrive with 5% left). The star a ship is heading for glows. One-track stations fly a figure 8 between station star and track star. Following pulls the camera furthest out mid-journey, closest leaving/arriving, between in orbit. New Markers button (marks on every ship). A scan ship hops station to station while the radio scans. -->
 <!-- v662 (Mike): new Star map visualizer on both desktop players - the startup sky of stations and track stars, with a tiny ship per station flying from the playing track's star to the next track's star (there with ~7.5% of the track left, then circling it). Camera menu: Startup view / Wander (default) / Follow a ship (tap again for the next ship). Bass pulses station stars (tuned one hardest, with a ripple), mids breathe the nebulas, highs twinkle the track stars. -->
 <!-- v661 (Mike): Restore brings back the missing demo lineups only, no stations. Each lineup page has Copy lineup / Delete lineup at the top as well as the bottom (renamed from Copy / Delete). -->
@@ -11866,11 +11867,11 @@ function vSmap(g, W, H, dt, s) {
   const SH = w.SH, nS = SH.length; let tuned = null;
   for (let k = 0, n = Math.min(nS, Math.max(1, Math.ceil(nS * dt * 2.2))); k < n; k++) { const sh = SH[SM.ri++ % nS]; try {
       const L = liveAt(sh.st), T = allT(sh.st), tr = T[L.idx]; if (!tr) continue; const tau = L.pos, old = sh.tR < 0 ? null : smShipAt(w, sh, sh.pos + (now - sh.tR)).p, tp = T[L.prev];
-      sh.c = L.idx; sh.n = L.next; sh.pv = L.prev; sh.sp = Math.max(1, span(tr)); sh.spP = Math.max(1, tp ? span(tp) : sh.sp); sh.one = new Set(T.map(t => t.fileId || t.name)).size === 1; sh.pos = tau; sh.tR = now;
+      sh.c = L.idx; sh.n = L.next; sh.pv = L.prev; sh.sp = Math.max(1, +span(tr) || 180); sh.spP = Math.max(1, (tp && +span(tp)) || sh.sp);   /* v664: a track without a known length counts as 3 min (NaN froze the camera) */ sh.one = new Set(T.map(t => t.fileId || t.name)).size === 1; sh.pos = tau; sh.tR = now;
       if (old) { const p = smShipAt(w, sh, tau).p, ox = smWrap(old[0] + sh.ox - p[0], w.WX), oy = smWrap(old[1] + sh.oy - p[1], w.WY); if (Math.hypot(ox, oy) < .6) { sh.ox = ox; sh.oy = oy; } } } catch (e) {} }
   for (const sh of SH) { if (sh.tR < 0) continue; const tau = Math.min(sh.sp + 30, sh.pos + (now - sh.tR)), R = smShipAt(w, sh, tau), p = R.p, q = smShipAt(w, sh, tau + .15).p, f = Math.exp(-dt / 1.4);
-    sh.ox *= f; sh.oy *= f; sh.x = p[0] + sh.ox; sh.y = p[1] + sh.oy; const hx = smWrap(q[0] - p[0], w.WX), hy = smWrap(q[1] - p[1], w.WY), hl = Math.hypot(hx, hy);
-    if (hl > 1e-7) { sh.hx = hx / hl; sh.hy = hy / hl; } sh.v = hl / .15; sh.burn += (R.thr - sh.burn) * Math.min(1, dt * 6); sh.to = R.to; sh.fl = R.f;
+    if (!isFinite(p[0]) || !isFinite(p[1])) { p[0] = sh.b.x; p[1] = sh.b.y; } if (!isFinite(sh.ox + sh.oy)) sh.ox = sh.oy = 0; sh.ox *= f; sh.oy *= f; sh.x = p[0] + sh.ox; sh.y = p[1] + sh.oy; const hx = smWrap(q[0] - p[0], w.WX), hy = smWrap(q[1] - p[1], w.WY), hl = Math.hypot(hx, hy);
+    if (hl > 1e-7 && isFinite(hl)) { sh.hx = hx / hl; sh.hy = hy / hl; } sh.v = isFinite(hl) ? hl / .15 : 0; sh.burn += ((+R.thr || 0) - sh.burn) * Math.min(1, dt * 6); if (!isFinite(sh.burn)) sh.burn = 0; sh.to = R.to; sh.fl = R.f;
     if (S.power && S.near && sh.st === S.near) tuned = sh; }
   { const H = SM.scanH, on = S.power && S.scanning && H, z = SM.sc || (SM.sc = { a: 0, x: 0, y: 0, hx: 1, hy: 0, burn: 0, v: 0 });
     z.a = Math.max(0, Math.min(1, z.a + (on ? dt : -dt) / .8));
@@ -11884,12 +11885,13 @@ function vSmap(g, W, H, dt, s) {
     if (!on && z.a <= 0) z.ok = 0; }
   // the camera: steers (never snaps) - wanders, follows a ship, or sits back on the whole sky
   let cm = SM.cam; if (!cm) cm = SM.cam = { x: w.WX / 2, y: w.WY / 2, vx: 0, vy: 0, z: SM_OPT.cam === 'sky' ? 1 : 2.4, h: Math.random() * 6.3, hT: 0, hN: 0 };
+  if (!isFinite(cm.x + cm.y + cm.vx + cm.vy + cm.z)) Object.assign(cm, { x: w.WX / 2, y: w.WY / 2, vx: 0, vy: 0, z: 2.4 });   /* v664: never let a bad number black out the view */
   const mode = SM_OPT.cam; let fol = null;
-  if (mode === 'shp') { fol = SH.find(x => x.st.id === SM_OPT.ship) || tuned || SH[0] || null; }
-  const zT = mode === 'sky' ? 1 : mode === 'shp' && fol ? (fol.fl < 0 ? 3.1 : 3.8 - 1.6 * Math.pow(Math.sin(Math.PI * fol.fl), 1.3)) : 2.4;   /* v663 (Mike): following, the camera pulls furthest out mid-journey, comes in closest leaving and arriving, between while circling */ cm.z = Math.exp(Math.log(cm.z) + (Math.log(zT) - Math.log(cm.z)) * Math.min(1, dt / (mode === 'shp' ? 3.5 : 2.6)));
+  if (mode === 'shp') { const ok = x => x && x.tR >= 0 && isFinite(x.x + x.y); fol = SH.find(x => x.st.id === SM_OPT.ship && ok(x)) || (ok(tuned) ? tuned : null) || SH.find(ok) || null; }
+  const zT = mode === 'sky' ? 1 : mode === 'shp' && fol ? (!(fol.fl >= 0) ? 3.1 : 3.8 - 1.6 * Math.pow(Math.sin(Math.PI * fol.fl), 1.3)) : 2.4;   /* v663 (Mike): following, the camera pulls furthest out mid-journey, comes in closest leaving and arriving, between while circling */ cm.z = Math.exp(Math.log(cm.z) + (Math.log(zT) - Math.log(cm.z)) * Math.min(1, dt / (mode === 'shp' ? 3.5 : 2.6)));
   let dvx = 0, dvy = 0;
   if (mode === 'sky') { dvx = 1.6 / m * 2; dvy = smWrap(w.WY / 2 - cm.y, w.WY) * .25; }
-  else if (fol) { const ex = smWrap(fol.x - cm.x, w.WX), ey = smWrap(fol.y - cm.y, w.WY); dvx = ex / 3.5 + fol.hx * (fol.v || 0); dvy = ey / 3.5 + fol.hy * (fol.v || 0);
+  else if (fol) { const ex = smWrap(fol.x - cm.x, w.WX), ey = smWrap(fol.y - cm.y, w.WY); const fv = isFinite(fol.v) ? fol.v : 0; dvx = ex / 3.5 + fol.hx * fv; dvy = ey / 3.5 + fol.hy * fv;
     const sp = Math.hypot(dvx, dvy), mx = .32; if (sp > mx) { dvx *= mx / sp; dvy *= mx / sp; } }
   else { cm.hT -= dt; if (cm.hT <= 0) { cm.hT = 14 + Math.random() * 18; const B = w.BC;   // now and then a new heading - often towards some station, so it drifts past them
       if (B.length && Math.random() < .65) { const b = B[Math.floor(Math.random() * B.length)]; cm.hN = Math.atan2(smWrap(b.y - cm.y, w.WY), smWrap(b.x - cm.x, w.WX)) + (Math.random() - .5) * .5; }
