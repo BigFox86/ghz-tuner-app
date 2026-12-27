@@ -1,4 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
+<!-- v678 (Mike): Polygon sea - contrails start fading in sooner (first light) and slowly, and stay later into the evening, and at night a contrail near the moon's glow shows faintly; the boats' dark reflections reach boats beside the sun's/moon's path, stretch longer and lean away from the light the lower it is; the moon's light on clouds (and its rays) and boats eases in more slowly in the evening. -->
 <!-- v671 (Mike): Star map track stars crossfade - the old star dims as the new one brightens, over the first 10% of the new track. -->
 <!-- v670 (Mike): after "Click or press a key to start", Programming Claude fades in .5 s after the prompt starts fading, and the other credits, the Fox credit and the logo roll-up all come 1.5 s sooner to match. Starts with no prompt, and anything on Android, keep their timing. -->
 <!-- v669 (Mike): the start prompt is just "Click or press a key to start" (the line about the browser holding the sound is gone). -->
@@ -10949,7 +10950,10 @@ function vkState(dt) {   // the time of day and where the sun and moon are, as f
     light: M.ph ? Math.max(0, Math.min(1, 1 + ms * 2.6)) * (.06 + .94 * lit) * (1 - dayM) * sunGone * (pl < .3 ? Math.max(0, Math.min(1, (.075 - pl) / .07)) : 1) * Math.max(0, Math.min(1, ms * 3)) : 0 };
   // v399 (Mike: the moon's reflection should start earlier): its strength on the water comes up from the early evening, not only once the sun's light is gone
   moon.reflB = M.ph && moon.on ? Math.max(0, Math.min(1, 1 + ms * 2.6)) * (.06 + .94 * lit) * Math.max(0, Math.min(1, (dark - .4) / .33))   /* v402 (Mike): a touch later at sunset */ * (1 - Math.min(.85, sun.on ? sun.a * Math.max(0, sun.hs) * 2 : 0)) * (pl < .3 ? Math.max(0, Math.min(1, (.075 - pl) / .07)) : 1) : 0;
-  moon.refl = moon.reflB * Math.max(0, Math.min(1, ms * 3));   // v406: reflB = the same without the moon's height, for a reflection that lingers at the horizon after it sets
+  moon.refl = moon.reflB * Math.max(0, Math.min(1, ms * 3));
+  // v678 (Mike, Polygon sea: the moon's light on the clouds, its rays and the boats came on too early): same start as the reflection,
+  // but eased in over a longer stretch of the evening (dark .4 -> .9 smoothstep, was a straight .4 -> .73)
+  { const q = Math.max(0, Math.min(1, (dark - .4) / .5)), q0 = Math.max(0, Math.min(1, (dark - .4) / .33)); moon.reflL = q0 > 0 ? moon.refl * q * q * (3 - 2 * q) / q0 : 0; }   // v406: reflB = the same without the moon's height, for a reflection that lingers at the horizon after it sets
   const wW = n => n === 'sunset' || n === 'dawn' ? 1 : n === 'eve' ? .55 : 0; moon.warm = (wW(seg[1]) * (1 - te) + wW(seg[2]) * te) * (1 - night) * .85;
   return (VK.st = { pe, pl, seg, te, dark, night, lights, nb, sun, moon, lit: CR_LIGHT[seg[1]] + (CR_LIGHT[seg[2]] - CR_LIGHT[seg[1]]) * te });
 }
@@ -11175,9 +11179,9 @@ function vkClouds(g, W, hz, st, dt, LT) {   // a few of the cruise's blocky clou
   }
   g.globalAlpha = 1;
 }
-function vkJets(g, W, hz, st, dt) {   // the cruise's jets: now and then, far off, level or gently climbing or descending, contrails by day only
+function vkJets(g, W, hz, st, dt, LT) {   // the cruise's jets: now and then, far off, level or gently climbing or descending, contrails by day only
   const X = vkX(), u = Math.min(hz, W * .55) / 246, Vw = W / u, pl = st.pl, dn = Math.min(1, st.dark * 1.4); if (!X.jet.every(c => vkOk(c.im))) return;
-  const sm = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, tv = pl < .5 ? sm((pl - .06) / .14) : 1 - sm((pl - .6) / .16);
+  const sm = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, tv = pl < .5 ? sm((pl - .015) / .2) : 1 - sm((pl - .7) / .1);   /* v678 (Mike, Polygon sea): contrails start fading in sooner, at first light before sunrise, and slowly (pl .015-.215, was .06-.20) and stay later into the evening (fade .70-.80, was .60-.76) */
   const J = VK.jets || (VK.jets = []); VK.jetT = (VK.jetT == null ? 4 : VK.jetT) - dt;
   if (VK.jetT <= 0 && J.length < 2) { const right = Math.random() < .5, s2 = .22 + Math.random() * .1, len = X.jet[0].w * s2, run = Vw + len * 2, r = Math.random();
     let y = 12 + Math.random() * 246 * .4, ang = r < .3 ? 0 : (r < .6 ? 1 : -1) * Math.min(.12, 60 / run) * (.5 + Math.random() * .5);
@@ -11187,7 +11191,9 @@ function vkJets(g, W, hz, st, dt) {   // the cruise's jets: now and then, far of
     j.x += d * j.v * dt; j.y += Math.tan(j.ang) * j.v * dt * (j.right ? 1 : 1);
     if (j.right ? j.x > Vw + 10 : j.x < -w2 - 10) { J.splice(i, 1); continue; }
     g.save(); g.translate((j.x + w2 / 2) * u, (j.y + h2 / 2) * u); g.rotate(j.ang * d); g.translate(-w2 / 2 * u, -h2 / 2 * u);
-    const k = j.right ? 0 : 1; if (dn < 1) crJetDraw(g, X.jet[k], j.right, (1 - dn) * .8, tv, 0, 0, w2 * u, h2 * u); if (dn > 0) crJetDraw(g, X.jet[k + 2], j.right, dn * .9, tv, 0, 0, w2 * u, h2 * u);
+    // v678 (Mike): a contrail that passes close to the moon's glow is lit faintly by it, even when contrails are otherwise off (only a little)
+    const Mq = LT && LT.moon, mk = Mq ? (() => { const d = Math.hypot((j.x + w2 / 2) * u - Mq.X, (j.y + h2 / 2) * u - Mq.Y) / (Mq.R * 7 + w2 * u * .5); return d >= 1 ? 0 : Math.min(1, Mq.a / .7) * (1 - d) ** 1.5 * .3; })() : 0, tvJ = Math.max(tv, mk);
+    const k = j.right ? 0 : 1; if (dn < 1) crJetDraw(g, X.jet[k], j.right, (1 - dn) * .8, tvJ, 0, 0, w2 * u, h2 * u); if (dn > 0) crJetDraw(g, X.jet[k + 2], j.right, dn * .9, tvJ, 0, 0, w2 * u, h2 * u);
     { const P = (col, fy) => [(j.right ? col : 352 - col) / 352 * w2 * u, fy * h2 * u], la = .35 + .65 * dn, tt = performance.now() / 1000, r = Math.max(.5, h2 * u * .045);   // v399/v400 (Mike: scaled to the plane, none trailing behind): lights only on the plane itself (sprite columns 286-352 heading right; the rest is contrail)
       g.globalCompositeOperation = 'lighter'; const dot = ([x, y], col, a, rr) => { if (a <= .01) return; const R2 = rr * 2.5, gr = g.createRadialGradient(x, y, 0, x, y, R2); gr.addColorStop(0, `rgba(${col},${Math.min(1, a)})`); gr.addColorStop(.35, `rgba(${col},${a * .5})`); gr.addColorStop(1, `rgba(${col},0)`); g.globalAlpha = 1; g.fillStyle = gr; g.fillRect(x - R2, y - R2, R2 * 2, R2 * 2); };
       dot(P(318, .62), j.right ? '255,60,60' : '80,255,120', la * .9, r);   // the near wingtip
@@ -11268,7 +11274,7 @@ function vkBoats(g, W, hz, by, st, dt, LT) {   // LT: { mX, mW(f), sX, sW } the 
         L[li].list.push({ B, right, x: right ? -w - 4 : W + 4, v: (W + w) / cross, ph: Math.random() * 6, pr: 3, bp: 1.2 + Math.random() * .8 }); VK.shipT = 25 + Math.random() * 60; } } }
   const H0 = vkCol(st, 1), haze = `rgb(${H0.map(v => Math.round(v * (1 - st.dark * .7))).join(',')})`, tt = performance.now() / 1000;
   const C = VK.bC || (VK.bC = document.createElement('canvas')), cx2 = C.getContext('2d'), Tn = VK.bT || (VK.bT = document.createElement('canvas')), tx = Tn.getContext('2d');
-  const mTop = st.moon.refl, mBroad = mTop * .4;   /* v404 (Mike: too strong, too far): cut back */   /* v402 (Mike): reaches past the moon's path, like its light on the clouds */   // moonlight on every boat a little, strongly in the moon's path
+  const mTop = st.moon.reflL != null ? st.moon.reflL : st.moon.refl, mBroad = mTop * .4;   /* v404 (Mike: too strong, too far): cut back */   /* v402 (Mike): reaches past the moon's path, like its light on the clouds */   // moonlight on every boat a little, strongly in the moon's path
   for (let li = 0; li < VK_LANE.length; li++) { const ln = VK_LANE[li], y = hz + (by - hz) * ln.f, k = ppu(li), mW = LT.mW(ln.f);
     for (let i = L[li].list.length - 1; i >= 0; i--) { const b = L[li].list[i], B = b.B, w = B.w * k, h = B.h * k; b.x += (b.right ? 1 : -1) * b.v * dt;
       if (b.right ? b.x > W + 6 : b.x < -w - 6) { L[li].list.splice(i, 1); continue; }
@@ -11295,9 +11301,16 @@ function vkBoats(g, W, hz, by, st, dt, LT) {   // LT: { mX, mW(f), sX, sW } the 
       // the reflection: the soft boat faintly mirrored; in the moon's (or low sun's) path a dark mirrored shape on the bright water
       g.save(); g.beginPath(); g.rect(0, y, W, h * 1.2); g.clip(); const ry = y + (B.wy * k) * .6 + heave * .5;
       g.save(); g.translate(b.x + (flip ? w : 0), ry); g.scale(flip ? -1 : 1, -.6); put(C, (1 - dn) * .16 + dn * .1, null, 1); g.restore();
-      if (ready && (mP > .01 || sP > .01)) { const useM = mP > sP, Xc = useM ? LT.mX : LT.sX, Wc = useM ? mW : LT.sW; g.beginPath(); g.rect(Xc - Wc, y, Wc * 2, h * 1.2); g.clip();
-        g.translate(b.x + (flip ? w : 0), ry); g.scale(flip ? -1 : 1, -.6); put(B.sh, Math.max(mP, sP) * 1.1); }
-      g.restore(); g.globalAlpha = 1; } }
+      g.restore();
+      // v678 (Mike): the dark reflection on the bright water reaches boats well to the side of the sun's or moon's path too (more so
+      // the lower the light), stretches longer toward us the lower the light is, and leans away from the light, as if cast from it
+      if (ready && LT.sY != null) { const sA = st.sun.on ? st.sun.a * st.sun.low * Math.max(0, Math.min(1, 1 + st.sun.hs * 4)) : 0, mLow = 1 - Math.max(0, Math.min(1, st.moon.ms));
+        const shOf = (Lx, Wc, lowL, a) => { if (a <= .01) return 0; const reach = Wc * 1.3 + w * .4 + W * (.08 + .32 * lowL * lowL), d = Math.abs(cx - Lx) / reach; return d >= 1 ? 0 : a * (1 - d) ** 1.4; };
+        const kM = shOf(LT.mX, mW, mLow, mTop), kS = shOf(LT.sX, LT.sW, st.sun.low, sA), useM = kM > kS, kk = Math.max(kM, kS);
+        if (kk > .01) { const Lx = useM ? LT.mX : LT.sX, Ly = useM ? LT.mY : LT.sY, lowL = useM ? mLow : st.sun.low, sy = .6 * (1 + 1.5 * lowL * lowL), sk = Math.max(-1.3, Math.min(1.3, (cx - Lx) / Math.max(h, y - Ly)));
+          g.save(); g.beginPath(); g.rect(0, y, W, Math.min(by - y, h * sy * 1.3 + 2)); g.clip(); g.translate(0, y); g.transform(1, 0, sk, 1, 0, 0); g.translate(b.x + (flip ? w : 0), B.wy * k * sy + heave * .5); g.scale(flip ? -1 : 1, -sy);
+          put(B.sh, kk * 1.1); g.restore(); } }
+      g.globalAlpha = 1; } }
 }
 // v416 (Mike): the Sunset cruise's seagulls over the water, in three lanes (near: biggest, most flap frames, fewest; far: small,
 // simple, more of them). Flocks keep together, flap and glide, climb and drop, sometimes turn round; most around midday, fewer
@@ -12082,12 +12095,12 @@ function vSea(g, W, H, dt, s) {
   const SU = st.sun, sR = hz * (.085 + .11 * SU.low * SU.low) * (1 + bass * .08), sX = W * SU.x, sY = hz + sR * .7 - SU.hs * (hz - sR * 1.9);
   vkSun(g, sX, sY, sR, st, false, s);
   const LT = { sun: SU.on && SU.a > .01 ? { X: sX, Y: sY, R: sR, a: SU.a * (.35 + .45 * SU.low) * Math.max(0, Math.min(1, 1 + SU.hs * 4)), col: `${SU.c0[0]},${SU.c0[1] | 0},${SU.c0[2] | 0}`, reach: sR * 6 + W * .25 } : null,
-    moon: MO.on && MO.refl > .01 ? { X: mX, Y: mY, R: mR, a: MO.refl * .7, col: '200,212,245', reach: mR * 18 + W * .25 } : null };
+    moon: MO.on && MO.reflL > .01 ? { X: mX, Y: mY, R: mR, a: MO.reflL * .7, col: '200,212,245', reach: mR * 18 + W * .25 } : null };
   if (LT.sun) LT.sun.reach = sR * 7 + W * .3;
   // v420 (Mike): the rays round the clouds: deep orange while the sun is low (sunrise/sunset), a light white-yellow at the height of the day
   const smW = q => { q = Math.max(0, Math.min(1, q)); return q * q * (3 - 2 * q); }, warmS = SU.on ? smW((SU.low - .4) / .42) : 0;
   if (LT.sun) LT.sun.ray = [255, 248 + (118 - 248) * warmS, 214 + (34 - 214) * warmS].map(v => v | 0).join(',');
-  vkJets(g, W, hz, st, dt); vkClouds(g, W, hz, st, dt, LT);   /* v414 (Mike): the planes fly behind the clouds */ vkHelis(g, W, hz, st, dt, s);
+  vkJets(g, W, hz, st, dt, LT); vkClouds(g, W, hz, st, dt, LT);   /* v414 (Mike): the planes fly behind the clouds */ vkHelis(g, W, hz, st, dt, s);
   vf.sea = (vf.sea || 0) + dt * (.5 + mid * .6);
   const t = vf.sea, N = 30, H0 = vkCol(st, 1), lk = .35 + .65 * (1 - dk * .8), wl = 1 - dk * .93;   // the horizon colour, how lit the water is (wl: very dark in the dead of night)
   const mixc = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), rgb = (c, a = 1) => `rgba(${c.map(v => Math.max(0, Math.min(255, Math.round(v)))).join(',')},${a})`;
@@ -12185,7 +12198,7 @@ function vSea(g, W, H, dt, s) {
     for (let i = 0; i < SP.length; i += 5) { const a = SP[i + 4], x0 = SP[i], y0 = hz + SP[i + 1], w0 = SP[i + 2], h0 = SP[i + 3];   // the sparkles: a hot core with a short horizontal flare
       g.fillStyle = `rgba(255,255,255,${a})`; g.fillRect(x0 - w0 / 2, y0 - h0 / 2, w0, h0); g.fillStyle = `rgba(255,255,255,${a * .35})`; g.fillRect(x0 - w0 * 1.6, y0 - h0 * .25, w0 * 3.2, Math.max(1, h0 * .5)); }
     g.globalCompositeOperation = 'source-over'; }
-  vkBoats(g, W, hz, by, st, dt, { mX, mW: f => mw * (1 + f * 2) * .55, sX, sW: sR * (.55 + 1.05 * SU.low) * 1.3 });
+  vkBoats(g, W, hz, by, st, dt, { mX, mY, mW: f => mw * (1 + f * 2) * .55, sX, sY, sW: sR * (.55 + 1.05 * SU.low) * 1.3 });
   // v410 (Mike): the water's edge on the sand is a smooth, uneven curve, each stretch of it running up and back a little out of
   // step with the rest, and the sand it wets goes dark and rich, then dries back to its own colour slowly after the water leaves
   // (until the next wave wets it again)
