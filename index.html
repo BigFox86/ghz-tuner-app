@@ -165,6 +165,7 @@
 <!-- v635 (Mike): Options > Back End Tools (new button above Obligatory Stuff and Things, win-btools): Backups, Updates, Debugging and Crash reports moved there from Basic options. -->
 <!-- v634 (Mike): station titles fixed spots - Analog title centred in the dial; Digital + desktop players: title always top left, star rating always top right; the title/star position settings are gone. -->
 <!-- v633 (Mike): Station titles - each radio face's settings get a Station titles button: show the playing station's name on the face (Analog in the dial between Stereo and the signal bars, like the big analog widget; Digital as 14-segment letters; desktop players in their pixel font) and, on Digital and the desktop players, top centre or top right - the title and the star rating always take opposite spots. -->
+<!-- v675 (Mike): Android app - no phone buzz part-way through a hold; the phone buzzes when a preset is actually stored (Analog after 0.65 s, Digital after 1.5 s). -->
 <!-- v674 (Mike): preset touches are written to the storage log (Back End Tools > Debugging) to find why holds don't store on Android. -->
 <!-- v673 (Mike): presets store on Android even when the phone cancels a long touch part-way (the hold keeps counting instead of stopping). -->
 <!-- v672 (Mike): no text selection anywhere in the app (a hold on a button used to start selecting text instead of pressing it; long-press menu off too) - only text boxes can still be selected; preset buttons keep the finger while held. -->
@@ -5203,7 +5204,7 @@ function buildPresets() {
     let hold = null, held = false;
     let t0 = 0;
     b.addEventListener('pointerdown', e => { t0 = pHold = Date.now(); pLog((i + 1) + ' down ' + e.pointerType); held = false; b.classList.add('down'); sfx('keyDown'); try { b.setPointerCapture(e.pointerId); } catch (x) {}   /* v672: keep the finger while held */
-      hold = setTimeout(() => { held = true; P[i] = S.freq; store.set('presets2', S.presets); sfx('save'); pHold = 0; pLog((i + 1) + ' stored ' + JSON.stringify(P), t0);
+      hold = setTimeout(() => { held = true; P[i] = S.freq; store.set('presets2', S.presets); sfx('save'); try { navigator.vibrate && navigator.vibrate(35); } catch (e) {} pHold = 0;   /* v675: buzz = stored */  pLog((i + 1) + ' stored ' + JSON.stringify(P), t0);
         b.setAttribute('aria-label', 'Preset ' + (i + 1) + ', ' + B().fmt(S.freq) + ' ' + band.toUpperCase());
         b.classList.add('saved'); setTimeout(() => b.classList.remove('saved'), 900); }, 650); });
     const up = () => { clearTimeout(hold); b.classList.remove('down'); };
@@ -9354,7 +9355,7 @@ function build90Presets() {
     k.addEventListener('pointerdown', e => { t0 = pHold = Date.now(); pLog('D' + (i + 1) + ' down ' + e.pointerType);
       held = false; k.classList.add('down'); sfx('key', 1976); try { k.setPointerCapture(e.pointerId); } catch (x) {}   /* v672 */
       t = setTimeout(() => {
-        held = true; P[i] = B().round(S.freq); store.set('presets2', S.presets); sfx('store'); pHold = 0; pLog('D' + (i + 1) + ' stored ' + JSON.stringify(P), t0);
+        held = true; P[i] = B().round(S.freq); store.set('presets2', S.presets); sfx('store'); try { navigator.vibrate && navigator.vibrate(35); } catch (e) {} pHold = 0;  pLog('D' + (i + 1) + ' stored ' + JSON.stringify(P), t0);
         k.setAttribute('aria-label', `Preset ${i + 1}, ${B().fmt(P[i])} ${band.toUpperCase()}. Hold to store.`);
         const v = $('#vfd'); v.classList.remove('flash'); void v.offsetWidth; v.classList.add('flash'); update90();
       }, 1500);
