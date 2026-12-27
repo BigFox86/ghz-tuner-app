@@ -165,6 +165,13 @@
 <!-- v635 (Mike): Options > Back End Tools (new button above Obligatory Stuff and Things, win-btools): Backups, Updates, Debugging and Crash reports moved there from Basic options. -->
 <!-- v634 (Mike): station titles fixed spots - Analog title centred in the dial; Digital + desktop players: title always top left, star rating always top right; the title/star position settings are gone. -->
 <!-- v633 (Mike): Station titles - each radio face's settings get a Station titles button: show the playing station's name on the face (Analog in the dial between Stereo and the signal bars, like the big analog widget; Digital as 14-segment letters; desktop players in their pixel font) and, on Digital and the desktop players, top centre or top right - the title and the star rating always take opposite spots. -->
+<!-- v672 (Mike): no text selection anywhere in the app (a hold on a button used to start selecting text instead of pressing it; long-press menu off too) - only text boxes can still be selected; preset buttons keep the finger while held. -->
+<style>/* v672 */ html, body, body * { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
+input, textarea, [contenteditable], [contenteditable] * { -webkit-user-select: text !important; user-select: text !important; -webkit-touch-callout: default !important; }
+#presets .pb, #dPresets .key { touch-action: none; }</style>
+<script>/* v672 */ (() => { const ed = e => { const t = e.target; return !!(t && t.closest && t.closest('input, textarea, [contenteditable]')); };
+  document.addEventListener('selectstart', e => { if (!ed(e)) e.preventDefault(); }, true);
+  document.addEventListener('contextmenu', e => { if (!ed(e)) e.preventDefault(); }, true); })();</script>
 <!-- v651 (Mike): Android app - a widget power tap while the app sits idle in the background wakes it like a cold start (no intro), so the radio turns on; static hand-over for that path too. -->
 <!-- v629 (Mike): no light-up when pressing buttons on Analog / Digital Classic (tap highlight, tab brightening, sticky hover glow); press movement kept. -->
 <!-- v628 (Mike): Skip intro switch moved onto its own page behind a Basic options button (like the other options). -->
@@ -5188,7 +5195,7 @@ function buildPresets() {
     const b = document.createElement('button'); b.className = 'pb'; b.textContent = i + 1;
     b.setAttribute('aria-label', 'Preset ' + (i + 1) + ', ' + B().fmt(pf) + ' ' + band.toUpperCase() + '. Hold to save the current frequency.');
     let hold = null, held = false;
-    b.addEventListener('pointerdown', () => { held = false; b.classList.add('down'); sfx('keyDown');
+    b.addEventListener('pointerdown', e => { held = false; b.classList.add('down'); sfx('keyDown'); try { b.setPointerCapture(e.pointerId); } catch (x) {}   /* v672: keep the finger while held */
       hold = setTimeout(() => { held = true; P[i] = S.freq; store.set('presets2', S.presets); sfx('save');
         b.setAttribute('aria-label', 'Preset ' + (i + 1) + ', ' + B().fmt(S.freq) + ' ' + band.toUpperCase());
         b.classList.add('saved'); setTimeout(() => b.classList.remove('saved'), 900); }, 650); });
@@ -9334,8 +9341,8 @@ function build90Presets() {
     const k = document.createElement('button'); k.className = 'key'; k.textContent = i + 1;
     k.setAttribute('aria-label', `Preset ${i + 1}, ${B().fmt(pf)} ${band.toUpperCase()}. Hold to store.`);
     let t = null, held = false;
-    k.addEventListener('pointerdown', () => {
-      held = false; k.classList.add('down'); sfx('key', 1976);
+    k.addEventListener('pointerdown', e => {
+      held = false; k.classList.add('down'); sfx('key', 1976); try { k.setPointerCapture(e.pointerId); } catch (x) {}   /* v672 */
       t = setTimeout(() => {
         held = true; P[i] = B().round(S.freq); store.set('presets2', S.presets); sfx('store');
         k.setAttribute('aria-label', `Preset ${i + 1}, ${B().fmt(P[i])} ${band.toUpperCase()}. Hold to store.`);
