@@ -165,6 +165,7 @@
 <!-- v635 (Mike): Options > Back End Tools (new button above Obligatory Stuff and Things, win-btools): Backups, Updates, Debugging and Crash reports moved there from Basic options. -->
 <!-- v634 (Mike): station titles fixed spots - Analog title centred in the dial; Digital + desktop players: title always top left, star rating always top right; the title/star position settings are gone. -->
 <!-- v633 (Mike): Station titles - each radio face's settings get a Station titles button: show the playing station's name on the face (Analog in the dial between Stereo and the signal bars, like the big analog widget; Digital as 14-segment letters; desktop players in their pixel font) and, on Digital and the desktop players, top centre or top right - the title and the star rating always take opposite spots. -->
+<!-- v677 (Mike): the preset pop-up names the frequency followed by the station title. -->
 <!-- v676 (Mike): presets store after a 1 s hold on both Analog and Digital, and a short pop-up in the menu theme says which preset was set to what. -->
 <!-- v675 (Mike): Android app - no phone buzz part-way through a hold; the phone buzzes when a preset is actually stored (Analog after 0.65 s, Digital after 1.5 s). -->
 <!-- v674 (Mike): preset touches are written to the storage log (Back End Tools > Debugging) to find why holds don't store on Android. -->
@@ -5189,6 +5190,11 @@ function setBand(b) {
 /* v674 (Mike: presets still don't store on Android): every preset touch goes in the storage log (Back End Tools > Debugging) so a hold shows where it stops */
 const pLog = (m, t0) => { try { window.__dfmLog && window.__dfmLog('preset ' + m + (t0 ? ' at ' + (Date.now() - t0) + ' ms' : '') + ' (' + S.face + ', ' + S.band + ' ' + S.freq + ')'); } catch (e) {} };
 let pHold = 0;
+/* v677 (Mike): the preset pop-up says the frequency, then the station's title when a station sits there */
+function presetToast(i, f, band) {
+  const st = stations.find(s => bandOf(s) === band && Math.abs(s.freq - f) < (band === 'am' ? 5 : .05));
+  toast('Preset ' + (i + 1) + ' set: ' + B().fmt(f) + ' ' + band.toUpperCase() + (st && st.name ? ' \u00b7 ' + st.name : ''), 1800);
+}
 function buildPresets() {
   if (pHold) pLog('buttons rebuilt during a hold', pHold);
   const wrap = $('#presets'); wrap.textContent = '';
@@ -5208,7 +5214,7 @@ function buildPresets() {
       hold = setTimeout(() => { held = true; P[i] = S.freq; store.set('presets2', S.presets); sfx('save'); try { navigator.vibrate && navigator.vibrate(35); } catch (e) {} pHold = 0;   /* v675: buzz = stored */  pLog((i + 1) + ' stored ' + JSON.stringify(P), t0);
         b.setAttribute('aria-label', 'Preset ' + (i + 1) + ', ' + B().fmt(S.freq) + ' ' + band.toUpperCase());
         b.classList.add('saved'); setTimeout(() => b.classList.remove('saved'), 900);
-        toast('Preset ' + (i + 1) + ' set to ' + B().fmt(S.freq) + ' ' + band.toUpperCase(), 1800); }, 1000); });   /* v676 (Mike): 1 s hold on both faces + a short pop-up in the menu theme */
+        presetToast(i, S.freq, band); }, 1000); });   /* v676 (Mike): 1 s hold on both faces + a short pop-up in the menu theme */
     const up = () => { clearTimeout(hold); b.classList.remove('down'); };
     b.addEventListener('pointerup', () => { if (!held) pLog((i + 1) + ' up before storing', t0); pHold = 0; up(); sfx('keyUp'); }); /* v673: no pointerleave stop - it follows a cancel; the finger is captured, so pointerup ends a hold */
     /* v673 (Mike: no preset could be stored on Android): the phone may cancel a long touch part-way (pointercancel) and then sends no release at all - the hold keeps counting, so it still stores; the 'down' look clears when it does */
@@ -9360,7 +9366,7 @@ function build90Presets() {
         held = true; P[i] = B().round(S.freq); store.set('presets2', S.presets); sfx('store'); try { navigator.vibrate && navigator.vibrate(35); } catch (e) {} pHold = 0;  pLog('D' + (i + 1) + ' stored ' + JSON.stringify(P), t0);
         k.setAttribute('aria-label', `Preset ${i + 1}, ${B().fmt(P[i])} ${band.toUpperCase()}. Hold to store.`);
         const v = $('#vfd'); v.classList.remove('flash'); void v.offsetWidth; v.classList.add('flash'); update90();
-        toast('Preset ' + (i + 1) + ' set to ' + B().fmt(P[i]) + ' ' + band.toUpperCase(), 1800);   /* v676 */
+        presetToast(i, P[i], band);   /* v676 */
       }, 1000);
     });
     const up = () => { clearTimeout(t); k.classList.remove('down'); };
