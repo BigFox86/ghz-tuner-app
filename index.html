@@ -1,4 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
+<!-- v668 (Mike): on a PC, a refreshed page (no click yet) used to start the intro without its music, and the click that let the sound in also skipped the intro. Now, when the browser holds the sound back, the startup sequence waits on black with "Click or press a key to start"; that click only lets the sound in, then the sky, credits and intro music start together. A restart from a button or an installed app plays straight away as before. -->
 <!-- v667 (Mike): Star map ships never circle faster than they flew in, never reach a star early and sit there, and their engines stay off on the approach and in orbit. -->
 <!-- v666 (Mike): Star map keeps its layout and camera spot when switching full screen on and off (the sky used to be laid out again for the new screen shape). -->
 <!-- v665 (Mike): Star map no longer goes black after leaving full screen - in-between sizes are skipped, the sky is rebuilt only once the size settles (or the phone drops it), and a visualizer that trips no longer stops the drawing loop. -->
@@ -409,6 +410,11 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
 #boot canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #boot .bt-c { position: absolute; left: 0; right: 0; bottom: 7%; text-align: center; font: 12px/1.4 "DFM Michroma", Arial, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--bt-a2, #ffe58a); opacity: 0; transition: opacity 1.2s ease; text-shadow: 0 0 6px #000; }
 #boot .bt-c.on { opacity: .8; }
+/* v668 (Mike): the browser held the sound back (page refreshed or opened without a click) - ask for a click before the sequence starts */
+#boot .bt-u { position: absolute; left: 0; right: 0; top: 46%; padding: 0 20px; text-align: center; font: 15px/1.5 "DFM Michroma", Arial, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--bt-a, #F5B638); opacity: 0; transition: opacity 1s ease; text-shadow: 0 0 10px #000; pointer-events: none; }
+#boot .bt-u.on { opacity: 1; animation: btU 2.4s ease-in-out 1s infinite; }
+#boot .bt-u small { display: block; margin-top: 10px; font-size: 11px; letter-spacing: .2em; color: var(--bt-a2, #ffe58a); opacity: .75; }
+@keyframes btU { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
 #boot .bt-k { position: absolute; left: 0; right: 0; top: 40%; text-align: center; color: #fff; opacity: 0; transition: opacity .6s ease; font-family: "DFM Michroma", Arial, sans-serif; text-shadow: 0 0 12px #000, 0 0 4px #000; }
 #boot .bt-k.on { opacity: 1; }
 #boot .bt-k small { display: block; font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--bt-a2, #ffe58a); opacity: .9; margin-bottom: 10px; }
@@ -420,7 +426,7 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
 #btFox small { display: block; font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--bt-a2, #ffe58a); opacity: .9; margin-bottom: 10px; }
 #btFox b { display: block; font-weight: 400; font-size: clamp(26px, 7vw, 40px); letter-spacing: .12em; color: var(--bt-a, #F5B638); }
 </style>
-<div id="boot" aria-hidden="true"><canvas></canvas><div class="bt-k"><small></small><b></b></div><div class="bt-c"></div></div>
+<div id="boot" aria-hidden="true"><canvas></canvas><div class="bt-k"><small></small><b></b></div><div class="bt-c"></div><div class="bt-u"></div></div>
 <script>
 (() => {
   'use strict';
@@ -439,6 +445,22 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
   /* v627 (Mike): Basic options > Skip intro - no startup sequence or splash, just the picked app icon on black while the app loads */
   window.__dfmSkip = !window.__ghzBg && (() => { try { return JSON.parse(localStorage.getItem('dfm.skipIntro')) === true && localStorage.getItem('dfm-fresh') == null; } catch (e) { return false; } })();
   if (window.__ghzBg || window.__dfmSkip || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.remove(); window.__dfmBootDone = 1; go(); done(); return; }
+  /* v668 (Mike, PC): a desktop browser refuses sound on a page that was refreshed or opened without a click (a restart from a button carries the click over, an installed app is allowed).
+     So first try a silent sound: if it is refused, the sequence waits on black with "Click or press a key to start", and that first click or key only lets the sound in -
+     it does not skip anything. The sky, the credits and the intro music then start together, as they do on a phone. */
+  let snd = 0;   /* 0 still checking, 1 sound allowed (go), 2 waiting for a click */
+  const uEl = el.querySelector('.bt-u');
+  const sTest = () => new Promise(r => { let a = null; const fin = ok => { if (a) { try { a.pause(); } catch (e) {} a = null; } r(ok); };
+    try { a = new Audio('data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA'); a.volume = .01;   /* not 0 or muted: some browsers let a silent player through */
+      const p = a.play(); if (!p) { fin(true); return; } p.then(() => fin(true), err => fin(!(err && err.name === 'NotAllowedError'))); setTimeout(() => fin(true), 1500); } catch (e) { fin(true); } });
+  const UEV = ['pointerdown', 'pointerup', 'touchend', 'mousedown', 'keydown', 'click'];
+  const unlock = e => { if (snd !== 2) return;
+    if (e.type === 'keydown' && (e.key === 'Escape' || e.key === 'Tab' || /^(Shift|Control|Alt|Meta|OS|CapsLock|F\d+)$/.test(e.key))) return;   /* keys that don't count as a click for the browser */
+    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();   /* this click only unlocks the sound - it never reaches the skip */
+    sTest().then(ok => { if (!ok || snd !== 2) return; snd = 1; uEl.classList.remove('on'); arm(); setTimeout(() => UEV.forEach(t => removeEventListener(t, unlock, true)), 400); }); };
+  sTest().then(ok => { if (snd) return; if (ok) { snd = 1; UEV.forEach(t => removeEventListener(t, unlock, true)); return; } snd = 2;
+    const coarse = matchMedia('(pointer: coarse)').matches; uEl.innerHTML = (coarse ? 'Tap to start' : 'Click or press a key to start') + '<small>This browser holds the sound until you do</small>'; uEl.classList.add('on'); });
+  UEV.forEach(t => addEventListener(t, unlock, true));   /* added now, before the skip's own key listener, so the unlocking key never reaches it */
   /* accent, second accent, sky colour, star colour */
   const C = { iii: [[245, 182, 56], [255, 229, 138], [16, 16, 30], [255, 240, 205]], vc: [[255, 70, 174], [56, 220, 208], [22, 9, 32], [255, 222, 242]], sa: [[194, 216, 250], [169, 191, 224], [3, 5, 12], [228, 238, 255]] }[thm];
   const css = c => 'rgb(' + c.join(',') + ')'; el.style.setProperty('--bt-a', css(C[0])); el.style.setProperty('--bt-a2', css(C[1])); fox.style.setProperty('--bt-a', css(C[0])); fox.style.setProperty('--bt-a2', css(C[1])); document.body.appendChild(fox);
@@ -576,7 +598,7 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
     if (!el.isConnected) return;
     /* v642 (Mike): hold on black while the app is still loading behind us (long gaps between frames), so the sky never flashes or stutters in */
     if (t0 == null) { if (w0 == null) w0 = now; wOk = wPrev && now - wPrev < 40 ? wOk + 1 : 0; wPrev = now;
-      if (wOk < 15 && now - w0 < 3500) { requestAnimationFrame(frame); return; } t0 = now; window.__dfmBootHalf = t0 + T * 500; go(); }
+      if (snd !== 1 || (wOk < 15 && now - w0 < 3500)) { requestAnimationFrame(frame); return; } t0 = now;   /* v668: also waits for the sound check (or the click that lets the sound in) */ window.__dfmBootHalf = t0 + T * 500; go(); }
     tf += fPrev == null ? 0 : Math.min(.034, (now - fPrev) / 1000); fPrev = now;   /* v643: fade clock - steps at most 1/30 s per frame, so a stall never skips the fade */
     const t = tNow = (now - t0) / 1000, sk = C[2], sa = Math.min(1, tf / 2), dx = t * 1.6;   /* the whole sky drifts slowly */
     const grd = g.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, '#000'); grd.addColorStop(.65, 'rgb(' + sk.map(v => Math.round(v * sa)).join(',') + ')'); grd.addColorStop(1, 'rgb(' + sk.map(v => Math.round(v * sa * 1.5)).join(',') + ')');
@@ -626,7 +648,8 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
   const skip = e => { if (window.__dfmBootDone) return; if (e) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation && e.stopImmediatePropagation(); } if (riseT == null) riseT = tNow; fin = true; end(); };
   el.addEventListener('pointerdown', skip); el.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); });
   addEventListener('keydown', e => { if (!window.__dfmBootDone && (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape')) skip(e); }, true);
-  setTimeout(() => { if (!window.__dfmBootDone) { if (riseT == null) riseT = tNow; end(); } }, 21000);   /* v642: +3.5 s for the black hold */
+  let fsT = 0; const arm = () => { clearTimeout(fsT); fsT = setTimeout(() => { if (snd === 2) return; if (!window.__dfmBootDone) { if (riseT == null) riseT = tNow; end(); } }, 21000); };   /* v642: +3.5 s for the black hold; v668: never while waiting for the click, starts again after it */
+  arm();
 })();
 </script>
 <div id="spl" role="button" tabindex="0" aria-label="Startup screen, tap or click to continue">
