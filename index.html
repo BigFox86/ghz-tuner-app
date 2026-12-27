@@ -165,6 +165,7 @@
 <!-- v635 (Mike): Options > Back End Tools (new button above Obligatory Stuff and Things, win-btools): Backups, Updates, Debugging and Crash reports moved there from Basic options. -->
 <!-- v634 (Mike): station titles fixed spots - Analog title centred in the dial; Digital + desktop players: title always top left, star rating always top right; the title/star position settings are gone. -->
 <!-- v633 (Mike): Station titles - each radio face's settings get a Station titles button: show the playing station's name on the face (Analog in the dial between Stereo and the signal bars, like the big analog widget; Digital as 14-segment letters; desktop players in their pixel font) and, on Digital and the desktop players, top centre or top right - the title and the star rating always take opposite spots. -->
+<!-- v676 (Mike): presets store after a 1 s hold on both Analog and Digital, and a short pop-up in the menu theme says which preset was set to what. -->
 <!-- v675 (Mike): Android app - no phone buzz part-way through a hold; the phone buzzes when a preset is actually stored (Analog after 0.65 s, Digital after 1.5 s). -->
 <!-- v674 (Mike): preset touches are written to the storage log (Back End Tools > Debugging) to find why holds don't store on Android. -->
 <!-- v673 (Mike): presets store on Android even when the phone cancels a long touch part-way (the hold keeps counting instead of stopping). -->
@@ -5113,12 +5114,12 @@ function updateVolUI() {
 function updateHint() {
   if (S.face === '90s') {
     $('#hint').textContent = S.power
-      ? 'Turn the knob for volume. Seek finds the next station; hold it to tune by hand. Tap a preset to jump, hold two seconds to store. BAND switches FM/AM, CLK swaps the clock and frequency, BOOST adds extra bass and treble, SCAN plays five seconds of each station.'
+      ? 'Turn the knob for volume. Seek finds the next station; hold it to tune by hand. Tap a preset to jump, hold one second to store. BAND switches FM/AM, CLK swaps the clock and frequency, BOOST adds extra bass and treble, SCAN plays five seconds of each station.'
       : 'Press the knob to switch on. Turn it to set the volume.';
     return;
   }
   $('#hint').textContent = S.power
-    ? 'Drag the dial or turn the right knob. FM/AM switches bands; Seek scans to the next station. Tap a preset to jump; hold one to save the current spot. The ▶? button shows what\'s playing.'
+    ? 'Drag the dial or turn the right knob. FM/AM switches bands; Seek scans to the next station. Tap a preset to jump; hold one for a second to save the current spot. The ▶? button shows what\'s playing.'
     : 'Press the left knob to switch on. Turn it to set the volume.';
 }
 
@@ -5206,11 +5207,12 @@ function buildPresets() {
     b.addEventListener('pointerdown', e => { t0 = pHold = Date.now(); pLog((i + 1) + ' down ' + e.pointerType); held = false; b.classList.add('down'); sfx('keyDown'); try { b.setPointerCapture(e.pointerId); } catch (x) {}   /* v672: keep the finger while held */
       hold = setTimeout(() => { held = true; P[i] = S.freq; store.set('presets2', S.presets); sfx('save'); try { navigator.vibrate && navigator.vibrate(35); } catch (e) {} pHold = 0;   /* v675: buzz = stored */  pLog((i + 1) + ' stored ' + JSON.stringify(P), t0);
         b.setAttribute('aria-label', 'Preset ' + (i + 1) + ', ' + B().fmt(S.freq) + ' ' + band.toUpperCase());
-        b.classList.add('saved'); setTimeout(() => b.classList.remove('saved'), 900); }, 650); });
+        b.classList.add('saved'); setTimeout(() => b.classList.remove('saved'), 900);
+        toast('Preset ' + (i + 1) + ' set to ' + B().fmt(S.freq) + ' ' + band.toUpperCase(), 1800); }, 1000); });   /* v676 (Mike): 1 s hold on both faces + a short pop-up in the menu theme */
     const up = () => { clearTimeout(hold); b.classList.remove('down'); };
     b.addEventListener('pointerup', () => { if (!held) pLog((i + 1) + ' up before storing', t0); pHold = 0; up(); sfx('keyUp'); }); /* v673: no pointerleave stop - it follows a cancel; the finger is captured, so pointerup ends a hold */
     /* v673 (Mike: no preset could be stored on Android): the phone may cancel a long touch part-way (pointercancel) and then sends no release at all - the hold keeps counting, so it still stores; the 'down' look clears when it does */
-    b.addEventListener('pointercancel', () => { pLog((i + 1) + ' cancel', t0); if (held) b.classList.remove('down'); else setTimeout(() => b.classList.remove('down'), 700); });
+    b.addEventListener('pointercancel', () => { pLog((i + 1) + ' cancel', t0); if (held) b.classList.remove('down'); else setTimeout(() => b.classList.remove('down'), 1050); });
     b.addEventListener('click', () => { if (!held) { stopScan(); sweepTo(P[i]); } held = false; });
     b.addEventListener('contextmenu', e => e.preventDefault());
     wrap.appendChild(b);
@@ -8687,10 +8689,10 @@ $('#menuBtn').addEventListener('click', e => { e.stopPropagation(); openPanel($(
    In the native app this goes through the screen-orientation plugin; as a web page it needs full screen,
    which the Claude viewer's frame doesn't allow, so there it just explains. */
 let toastT = null;
-function toast(text) {
+function toast(text, ms) {   /* v676: optional ms for a short pop-up */
   let t = document.getElementById('toast');
   if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
-  t.textContent = text; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 4200);
+  t.textContent = text; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms || 4200);
 }
 const isPortraitNow = () => innerHeight >= innerWidth;   // the shape the radio is actually laid out in
 // each press turns a quarter turn: portrait, landscape, upside-down portrait, the other landscape, and round again
@@ -9341,7 +9343,7 @@ for (const [id, pitch] of [['#dBand', 1760], ['#dClk', 2093], ['#dLoud', 2349], 
   k.addEventListener('pointerup', () => sfx('keyUp'));
 }
 
-/* six presets: tap jumps straight there, hold two seconds to store */
+/* six presets: tap jumps straight there, hold one second to store (v676) */
 function build90Presets() {
   const wrap = $('#dPresets'); wrap.textContent = '';
   const band = S.band, P = S.presets[band];
@@ -9358,11 +9360,12 @@ function build90Presets() {
         held = true; P[i] = B().round(S.freq); store.set('presets2', S.presets); sfx('store'); try { navigator.vibrate && navigator.vibrate(35); } catch (e) {} pHold = 0;  pLog('D' + (i + 1) + ' stored ' + JSON.stringify(P), t0);
         k.setAttribute('aria-label', `Preset ${i + 1}, ${B().fmt(P[i])} ${band.toUpperCase()}. Hold to store.`);
         const v = $('#vfd'); v.classList.remove('flash'); void v.offsetWidth; v.classList.add('flash'); update90();
-      }, 1500);
+        toast('Preset ' + (i + 1) + ' set to ' + B().fmt(P[i]) + ' ' + band.toUpperCase(), 1800);   /* v676 */
+      }, 1000);
     });
     const up = () => { clearTimeout(t); k.classList.remove('down'); };
     k.addEventListener('pointerup', () => { if (!held) pLog('D' + (i + 1) + ' up before storing', t0); pHold = 0; up(); sfx('keyUp'); }); /* v673: no pointerleave stop - it follows a cancel; the finger is captured, so pointerup ends a hold */
-    k.addEventListener('pointercancel', () => { pLog('D' + (i + 1) + ' cancel', t0); if (held) k.classList.remove('down'); else setTimeout(() => k.classList.remove('down'), 1600); });   /* v673: see the Analog presets */
+    k.addEventListener('pointercancel', () => { pLog('D' + (i + 1) + ' cancel', t0); if (held) k.classList.remove('down'); else setTimeout(() => k.classList.remove('down'), 1050); });   /* v673: see the Analog presets */
     k.addEventListener('click', () => { if (held || !S.power) { held = false; return; } stopScan(); sweepId++; setFreq(P[i]); });
     k.addEventListener('contextmenu', e => e.preventDefault());
     wrap.appendChild(k);
