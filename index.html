@@ -165,6 +165,7 @@
 <!-- v635 (Mike): Options > Back End Tools (new button above Obligatory Stuff and Things, win-btools): Backups, Updates, Debugging and Crash reports moved there from Basic options. -->
 <!-- v634 (Mike): station titles fixed spots - Analog title centred in the dial; Digital + desktop players: title always top left, star rating always top right; the title/star position settings are gone. -->
 <!-- v633 (Mike): Station titles - each radio face's settings get a Station titles button: show the playing station's name on the face (Analog in the dial between Stereo and the signal bars, like the big analog widget; Digital as 14-segment letters; desktop players in their pixel font) and, on Digital and the desktop players, top centre or top right - the title and the star rating always take opposite spots. -->
+<!-- v673 (Mike): presets store on Android even when the phone cancels a long touch part-way (the hold keeps counting instead of stopping). -->
 <!-- v672 (Mike): no text selection anywhere in the app (a hold on a button used to start selecting text instead of pressing it; long-press menu off too) - only text boxes can still be selected; preset buttons keep the finger while held. -->
 <style>/* v672 */ html, body, body * { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
 input, textarea, [contenteditable], [contenteditable] * { -webkit-user-select: text !important; user-select: text !important; -webkit-touch-callout: default !important; }
@@ -5200,7 +5201,9 @@ function buildPresets() {
         b.setAttribute('aria-label', 'Preset ' + (i + 1) + ', ' + B().fmt(S.freq) + ' ' + band.toUpperCase());
         b.classList.add('saved'); setTimeout(() => b.classList.remove('saved'), 900); }, 650); });
     const up = () => { clearTimeout(hold); b.classList.remove('down'); };
-    b.addEventListener('pointerup', () => { up(); sfx('keyUp'); }); b.addEventListener('pointerleave', up); b.addEventListener('pointercancel', up);
+    b.addEventListener('pointerup', () => { up(); sfx('keyUp'); }); /* v673: no pointerleave stop - it follows a cancel; the finger is captured, so pointerup ends a hold */
+    /* v673 (Mike: no preset could be stored on Android): the phone may cancel a long touch part-way (pointercancel) and then sends no release at all - the hold keeps counting, so it still stores; the 'down' look clears when it does */
+    b.addEventListener('pointercancel', () => { if (held) b.classList.remove('down'); else setTimeout(() => b.classList.remove('down'), 700); });
     b.addEventListener('click', () => { if (!held) { stopScan(); sweepTo(P[i]); } held = false; });
     b.addEventListener('contextmenu', e => e.preventDefault());
     wrap.appendChild(b);
@@ -9350,7 +9353,8 @@ function build90Presets() {
       }, 1500);
     });
     const up = () => { clearTimeout(t); k.classList.remove('down'); };
-    k.addEventListener('pointerup', () => { up(); sfx('keyUp'); }); k.addEventListener('pointerleave', up); k.addEventListener('pointercancel', up);
+    k.addEventListener('pointerup', () => { up(); sfx('keyUp'); }); /* v673: no pointerleave stop - it follows a cancel; the finger is captured, so pointerup ends a hold */
+    k.addEventListener('pointercancel', () => { if (held) k.classList.remove('down'); else setTimeout(() => k.classList.remove('down'), 1600); });   /* v673: see the Analog presets */
     k.addEventListener('click', () => { if (held || !S.power) { held = false; return; } stopScan(); sweepId++; setFreq(P[i]); });
     k.addEventListener('contextmenu', e => e.preventDefault());
     wrap.appendChild(k);
