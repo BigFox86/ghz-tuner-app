@@ -106,6 +106,10 @@ public class MainActivity extends BridgeActivity {
     private void keepTextSizeFixed() {
         if (getBridge() == null || getBridge().getWebView() == null) return;
         getBridge().getWebView().getSettings().setTextZoom(100);
+        // v675 (Mike: the phone buzzed while he held a preset, so he let go before it stored): no long-press buzz or
+        // long-press handling from Android - the page gives its own buzz at the moment a hold actually does something
+        getBridge().getWebView().setHapticFeedbackEnabled(false);
+        getBridge().getWebView().setOnLongClickListener(v -> true);
     }
 
     /** Phone dark mode must never grey out the radio faces: turn off every kind of WebView darkening. */
