@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
-<!-- v678 (Mike): Polygon sea - contrails start fading in sooner (first light) and slowly, and stay later into the evening; the boats' dark reflections reach boats beside the sun's/moon's path, stretch longer and lean away from the light the lower it is; the moon's light on clouds (and its rays) and boats eases in more slowly in the evening. -->
+<!-- v678 (Mike): Polygon sea - contrails start fading in sooner (first light) and slowly, and stay later into the evening, and at night a contrail near the moon's glow shows faintly; the boats' dark reflections reach boats beside the sun's/moon's path, stretch longer and lean away from the light the lower it is; the moon's light on clouds (and its rays) and boats eases in more slowly in the evening. -->
 <!-- v671 (Mike): Star map track stars crossfade - the old star dims as the new one brightens, over the first 10% of the new track. -->
 <!-- v670 (Mike): after "Click or press a key to start", Programming Claude fades in .5 s after the prompt starts fading, and the other credits, the Fox credit and the logo roll-up all come 1.5 s sooner to match. Starts with no prompt, and anything on Android, keep their timing. -->
 <!-- v669 (Mike): the start prompt is just "Click or press a key to start" (the line about the browser holding the sound is gone). -->
@@ -11179,7 +11179,7 @@ function vkClouds(g, W, hz, st, dt, LT) {   // a few of the cruise's blocky clou
   }
   g.globalAlpha = 1;
 }
-function vkJets(g, W, hz, st, dt) {   // the cruise's jets: now and then, far off, level or gently climbing or descending, contrails by day only
+function vkJets(g, W, hz, st, dt, LT) {   // the cruise's jets: now and then, far off, level or gently climbing or descending, contrails by day only
   const X = vkX(), u = Math.min(hz, W * .55) / 246, Vw = W / u, pl = st.pl, dn = Math.min(1, st.dark * 1.4); if (!X.jet.every(c => vkOk(c.im))) return;
   const sm = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, tv = pl < .5 ? sm((pl - .015) / .2) : 1 - sm((pl - .7) / .1);   /* v678 (Mike, Polygon sea): contrails start fading in sooner, at first light before sunrise, and slowly (pl .015-.215, was .06-.20) and stay later into the evening (fade .70-.80, was .60-.76) */
   const J = VK.jets || (VK.jets = []); VK.jetT = (VK.jetT == null ? 4 : VK.jetT) - dt;
@@ -11191,7 +11191,9 @@ function vkJets(g, W, hz, st, dt) {   // the cruise's jets: now and then, far of
     j.x += d * j.v * dt; j.y += Math.tan(j.ang) * j.v * dt * (j.right ? 1 : 1);
     if (j.right ? j.x > Vw + 10 : j.x < -w2 - 10) { J.splice(i, 1); continue; }
     g.save(); g.translate((j.x + w2 / 2) * u, (j.y + h2 / 2) * u); g.rotate(j.ang * d); g.translate(-w2 / 2 * u, -h2 / 2 * u);
-    const k = j.right ? 0 : 1; if (dn < 1) crJetDraw(g, X.jet[k], j.right, (1 - dn) * .8, tv, 0, 0, w2 * u, h2 * u); if (dn > 0) crJetDraw(g, X.jet[k + 2], j.right, dn * .9, tv, 0, 0, w2 * u, h2 * u);
+    // v678 (Mike): a contrail that passes close to the moon's glow is lit faintly by it, even when contrails are otherwise off (only a little)
+    const Mq = LT && LT.moon, mk = Mq ? (() => { const d = Math.hypot((j.x + w2 / 2) * u - Mq.X, (j.y + h2 / 2) * u - Mq.Y) / (Mq.R * 7 + w2 * u * .5); return d >= 1 ? 0 : Math.min(1, Mq.a / .7) * (1 - d) ** 1.5 * .3; })() : 0, tvJ = Math.max(tv, mk);
+    const k = j.right ? 0 : 1; if (dn < 1) crJetDraw(g, X.jet[k], j.right, (1 - dn) * .8, tvJ, 0, 0, w2 * u, h2 * u); if (dn > 0) crJetDraw(g, X.jet[k + 2], j.right, dn * .9, tvJ, 0, 0, w2 * u, h2 * u);
     { const P = (col, fy) => [(j.right ? col : 352 - col) / 352 * w2 * u, fy * h2 * u], la = .35 + .65 * dn, tt = performance.now() / 1000, r = Math.max(.5, h2 * u * .045);   // v399/v400 (Mike: scaled to the plane, none trailing behind): lights only on the plane itself (sprite columns 286-352 heading right; the rest is contrail)
       g.globalCompositeOperation = 'lighter'; const dot = ([x, y], col, a, rr) => { if (a <= .01) return; const R2 = rr * 2.5, gr = g.createRadialGradient(x, y, 0, x, y, R2); gr.addColorStop(0, `rgba(${col},${Math.min(1, a)})`); gr.addColorStop(.35, `rgba(${col},${a * .5})`); gr.addColorStop(1, `rgba(${col},0)`); g.globalAlpha = 1; g.fillStyle = gr; g.fillRect(x - R2, y - R2, R2 * 2, R2 * 2); };
       dot(P(318, .62), j.right ? '255,60,60' : '80,255,120', la * .9, r);   // the near wingtip
@@ -12098,7 +12100,7 @@ function vSea(g, W, H, dt, s) {
   // v420 (Mike): the rays round the clouds: deep orange while the sun is low (sunrise/sunset), a light white-yellow at the height of the day
   const smW = q => { q = Math.max(0, Math.min(1, q)); return q * q * (3 - 2 * q); }, warmS = SU.on ? smW((SU.low - .4) / .42) : 0;
   if (LT.sun) LT.sun.ray = [255, 248 + (118 - 248) * warmS, 214 + (34 - 214) * warmS].map(v => v | 0).join(',');
-  vkJets(g, W, hz, st, dt); vkClouds(g, W, hz, st, dt, LT);   /* v414 (Mike): the planes fly behind the clouds */ vkHelis(g, W, hz, st, dt, s);
+  vkJets(g, W, hz, st, dt, LT); vkClouds(g, W, hz, st, dt, LT);   /* v414 (Mike): the planes fly behind the clouds */ vkHelis(g, W, hz, st, dt, s);
   vf.sea = (vf.sea || 0) + dt * (.5 + mid * .6);
   const t = vf.sea, N = 30, H0 = vkCol(st, 1), lk = .35 + .65 * (1 - dk * .8), wl = 1 - dk * .93;   // the horizon colour, how lit the water is (wl: very dark in the dead of night)
   const mixc = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), rgb = (c, a = 1) => `rgba(${c.map(v => Math.max(0, Math.min(255, Math.round(v)))).join(',')},${a})`;
