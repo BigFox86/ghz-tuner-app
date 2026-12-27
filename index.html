@@ -1,4 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
+<!-- v671 (Mike): Star map track stars crossfade - the old star dims as the new one brightens, over the first 10% of the new track. -->
 <!-- v670 (Mike): after "Click or press a key to start", Programming Claude fades in .5 s after the prompt starts fading, and the other credits, the Fox credit and the logo roll-up all come 1.5 s sooner to match. Starts with no prompt, and anything on Android, keep their timing. -->
 <!-- v669 (Mike): the start prompt is just "Click or press a key to start" (the line about the browser holding the sound is gone). -->
 <!-- v668 (Mike): on a PC, a refreshed page (no click yet) used to start the intro without its music, and the click that let the sound in also skipped the intro. Now, when the browser holds the sound back, the startup sequence waits on black with "Click or press a key to start"; that click only lets the sound in, then the sky, credits and intro music start together. A restart from a button or an installed app plays straight away as before. -->
@@ -11907,7 +11908,7 @@ function vSmap(g, W, H, dt, s) {
       const L = liveAt(sh.st), T = allT(sh.st), tr = T[L.idx]; if (!tr) continue; const tau = L.pos, old = sh.tR < 0 ? null : smShipAt(w, sh, sh.pos + (now - sh.tR)).p, tp = T[L.prev];
       sh.c = L.idx; sh.n = L.next; sh.pv = L.prev; sh.sp = Math.max(1, +span(tr) || 180); sh.spP = Math.max(1, (tp && +span(tp)) || sh.sp);   /* v664: a track without a known length counts as 3 min (NaN froze the camera) */ sh.one = new Set(T.map(t => t.fileId || t.name)).size === 1; sh.pos = tau; sh.tR = now;
       if (old) { const p = smShipAt(w, sh, tau).p, ox = smWrap(old[0] + sh.ox - p[0], w.WX), oy = smWrap(old[1] + sh.oy - p[1], w.WY); if (Math.hypot(ox, oy) < .6) { sh.ox = ox; sh.oy = oy; } } } catch (e) {} }
-  for (const sh of SH) { if (sh.tR < 0) continue; const tau = Math.min(sh.sp + 30, sh.pos + (now - sh.tR)), R = smShipAt(w, sh, tau), p = R.p, q = smShipAt(w, sh, tau + .15).p, f = Math.exp(-dt / 1.4);
+  for (const sh of SH) { if (sh.tR < 0) continue; const tau = Math.min(sh.sp + 30, sh.pos + (now - sh.tR)), R = smShipAt(w, sh, tau); sh.tau = tau; const p = R.p, q = smShipAt(w, sh, tau + .15).p, f = Math.exp(-dt / 1.4);
     if (!isFinite(p[0]) || !isFinite(p[1])) { p[0] = sh.b.x; p[1] = sh.b.y; } if (!isFinite(sh.ox + sh.oy)) sh.ox = sh.oy = 0; sh.ox *= f; sh.oy *= f; sh.x = p[0] + sh.ox; sh.y = p[1] + sh.oy; const hx = smWrap(q[0] - p[0], w.WX), hy = smWrap(q[1] - p[1], w.WY), hl = Math.hypot(hx, hy);
     if (hl > 1e-7 && isFinite(hl)) { sh.hx = hx / hl; sh.hy = hy / hl; } sh.v = isFinite(hl) ? hl / .15 : 0; sh.burn += ((+R.thr || 0) - sh.burn) * Math.min(1, dt * 6); if (!isFinite(sh.burn)) sh.burn = 0; sh.to = R.to; sh.fl = R.f;
     if (S.power && S.near && sh.st === S.near) tuned = sh; }
@@ -11953,11 +11954,15 @@ function vSmap(g, W, H, dt, s) {
     g.globalCompositeOperation = 'source-over'; }
   // the track stars: twinkle more with the highs; the track each station has on air glows, the tuned station's most
   const tw0 = .45 + 1.4 * SM.hS, zr = 1 + (Z - 1) * .22, mg = 12 * P;
-  const lit = new Map(); for (const sh of SH) if (sh.to && sh.to !== sh.b) lit.set(sh.to, sh === tuned ? 2 : 1);   /* v663 (Mike): the star a ship is heading for glows, not the one it left */
+  /* v663 (Mike): the star a ship is heading for glows, not the one it left. v671 (Mike): when a new track starts the old star dims
+     as the new one brightens, a crossfade over the first 10% of the new track */
+  const lit = new Map(), put = (st, k, t) => { if (k <= .004) return; const o = lit.get(st); if (!o) lit.set(st, { k, t }); else { o.k = Math.max(o.k, k); o.t = o.t || t; } };
+  for (const sh of SH) { const A = sh.b.stars, to = sh.to; if (sh.tR < 0 || !A.length || !to || to === sh.b) continue; const fr = A[(sh.c < 0 ? 0 : sh.c) % A.length], t = sh === tuned;
+    if (fr === to || sh.one) { put(to, 1, t); continue; } const u = Math.max(0, Math.min(1, (sh.tau || 0) / Math.max(1, .1 * sh.sp))), e = u * u * (3 - 2 * u); put(to, e, t); put(fr, 1 - e, t); }
   for (const st of w.ST) { const x = sx(st.x), y = sy(st.y); if (x < -mg || y < -mg || x > W + mg || y > H + mg) continue;
-    const tw = Math.max(0, 1 - Math.min(.95, st.A * tw0) * (.5 + .5 * Math.sin(s * st.w + st.ph)) * (.6 + .4 * Math.sin(s * st.w * .37 + st.ph * 2))), L = lit.get(st);
-    if (L) { const r = (L === 2 ? 7.5 + 5 * SM.bS : 4.2) * P * zr; g.globalAlpha = fa * (L === 2 ? .95 : .6); g.drawImage(w.SPG[st.sc], x - r, y - r, r * 2, r * 2); g.globalAlpha = fa; g.fillStyle = '#fff'; g.fillRect(x - P * .7, y - P * .7, P * 1.6, P * 1.6); continue; }
-    g.globalAlpha = fa * tw; if (st.big) { const r = 4.2 * P * zr * tw; g.drawImage(w.SPG[st.sc], x - r, y - r, r * 2, r * 2); } else { g.fillStyle = w.SPC[st.sc]; const r = st.r * P * .8 * zr; g.fillRect(x - r / 2, y - r / 2, r, r); } }
+    const tw = Math.max(0, 1 - Math.min(.95, st.A * tw0) * (.5 + .5 * Math.sin(s * st.w + st.ph)) * (.6 + .4 * Math.sin(s * st.w * .37 + st.ph * 2))), L = lit.get(st), k = L ? L.k : 0;
+    if (L) { const r = (L.t ? 7.5 + 5 * SM.bS : 4.2) * P * zr * (.5 + .5 * k); g.globalAlpha = fa * (L.t ? .95 : .6) * k; g.drawImage(w.SPG[st.sc], x - r, y - r, r * 2, r * 2); g.globalAlpha = fa * k; g.fillStyle = '#fff'; g.fillRect(x - P * .7, y - P * .7, P * 1.6, P * 1.6); if (k > .995) continue; }
+    g.globalAlpha = fa * tw * (1 - k); if (st.big) { const r = 4.2 * P * zr * tw; g.drawImage(w.SPG[st.sc], x - r, y - r, r * 2, r * 2); } else { g.fillStyle = w.SPC[st.sc]; const r = st.r * P * .8 * zr; g.fillRect(x - r / 2, y - r / 2, r, r); } }
   // the station stars: pulse with the bass, the tuned station harder (and sends out a ripple on the beat)
   const fr = Math.min(W, H);
   for (const b of w.BC) { const on = tuned && tuned.b === b, p = .85 + .15 * Math.sin(s * 1.3 + b.ph) + SM.bS * (on ? .75 : .25), r = b.r * p * P * .9 * (1 + (Z - 1) * .3), x = sx(b.x), y = sy(b.y), L = r * 6 + fr * (.015 + .2 * b.k * b.k) * p * (.7 + .3 * Z);
