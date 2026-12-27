@@ -2,7 +2,7 @@
 <!-- v670 (Mike): after "Click or press a key to start", Programming Claude fades in .5 s after the prompt starts fading, and the other credits, the Fox credit and the logo roll-up all come 1.5 s sooner to match. Starts with no prompt, and anything on Android, keep their timing. -->
 <!-- v669 (Mike): the start prompt is just "Click or press a key to start" (the line about the browser holding the sound is gone). -->
 <!-- v668 (Mike): on a PC, a refreshed page (no click yet) used to start the intro without its music, and the click that let the sound in also skipped the intro. Now, when the browser holds the sound back, the startup sequence waits on black with "Click or press a key to start"; that click only lets the sound in, then the sky, credits and intro music start together. A restart from a button or an installed app plays straight away as before. -->
-<!-- v668 (Mike): Star map track stars crossfade - the old star dims as the new one brightens, over the first 10% of the new track. -->
+<!-- v671 (Mike): Star map track stars crossfade - the old star dims as the new one brightens, over the first 10% of the new track. -->
 <!-- v667 (Mike): Star map ships never circle faster than they flew in, never reach a star early and sit there, and their engines stay off on the approach and in orbit. -->
 <!-- v666 (Mike): Star map keeps its layout and camera spot when switching full screen on and off (the sky used to be laid out again for the new screen shape). -->
 <!-- v665 (Mike): Star map no longer goes black after leaving full screen - in-between sizes are skipped, the sky is rebuilt only once the size settles (or the phone drops it), and a visualizer that trips no longer stops the drawing loop. -->
@@ -11954,7 +11954,7 @@ function vSmap(g, W, H, dt, s) {
     g.globalCompositeOperation = 'source-over'; }
   // the track stars: twinkle more with the highs; the track each station has on air glows, the tuned station's most
   const tw0 = .45 + 1.4 * SM.hS, zr = 1 + (Z - 1) * .22, mg = 12 * P;
-  /* v663 (Mike): the star a ship is heading for glows, not the one it left. v668 (Mike): when a new track starts the old star dims
+  /* v663 (Mike): the star a ship is heading for glows, not the one it left. v671 (Mike): when a new track starts the old star dims
      as the new one brightens, a crossfade over the first 10% of the new track */
   const lit = new Map(), put = (st, k, t) => { if (k <= .004) return; const o = lit.get(st); if (!o) lit.set(st, { k, t }); else { o.k = Math.max(o.k, k); o.t = o.t || t; } };
   for (const sh of SH) { const A = sh.b.stars, to = sh.to; if (sh.tR < 0 || !A.length || !to || to === sh.b) continue; const fr = A[(sh.c < 0 ? 0 : sh.c) % A.length], t = sh === tuned;
