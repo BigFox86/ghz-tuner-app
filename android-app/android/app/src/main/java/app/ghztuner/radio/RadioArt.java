@@ -658,7 +658,7 @@ public final class RadioArt {
         // v631 (Mike): a square power key with a light bar instead of the knob, centred in its column (the power zone, 16% wide)
         float ps = Math.min(u * 46, W * .12f);
         digitalPower(c, new RectF(W * .08f - ps / 2, u * 37 - ps / 2, W * .08f + ps / 2, u * 37 + ps / 2), u, L);
-        digitalLogo(c, s, L, W * .08f, u * 68, W * .14f, u * 26);
+        digitalLogo(c, s, L, W * .08f, u * 62, W * .154f, u * 28.6f);   // v681 (Mike): 10% bigger and a bit higher (was u*68, W*.14, u*26)
         digitalLcd(c, s, L, new RectF(W * .16f + u * 2, u * 10, W * .76f - u * 2, u * 90), true);
         digitalKeys(c, new RectF(W * .76f + u * 3, u * 20, W - u * 8, u * 80), u, L.key, L.on);   // v583: taller
     }
@@ -898,7 +898,7 @@ public final class RadioArt {
         Lights L = new Lights(s, "digital");
         digitalCase(c, Math.round(W0), Math.round(f.height()), u * .7f);
         RectF r = new RectF(x0, u * 5, W0 - u * 6, mid - u * 3);   // v631 (Mike): a few pixels higher
-        digitalLogoMid(c, s, L, (u * 4 + x0 - u * 3) / 2, r.centerY(), x0 - u * 9, r.height() * 1.1f);   // level with the window
+        digitalLogoMid(c, s, L, (u * 4 + x0 - u * 3) / 2, r.centerY(), (x0 - u * 9) * .78f, r.height() * 1.1f * .78f);   // level with the window; v681 (Mike): smaller, same centre
         Paint g = fill(0xFF000000);   // opaque: Android multiplies a shader by the paint's alpha
         vgrad(g, r.top, r.bottom, 0xFF0C1615, 0xFF070D0C);
         float rr = r.height() * .14f;
