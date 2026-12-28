@@ -168,6 +168,7 @@
 <!-- v635 (Mike): Options > Back End Tools (new button above Obligatory Stuff and Things, win-btools): Backups, Updates, Debugging and Crash reports moved there from Basic options. -->
 <!-- v634 (Mike): station titles fixed spots - Analog title centred in the dial; Digital + desktop players: title always top left, star rating always top right; the title/star position settings are gone. -->
 <!-- v633 (Mike): Station titles - each radio face's settings get a Station titles button: show the playing station's name on the face (Analog in the dial between Stereo and the signal bars, like the big analog widget; Digital as 14-segment letters; desktop players in their pixel font) and, on Digital and the desktop players, top centre or top right - the title and the star rating always take opposite spots. -->
+<!-- v682 (Mike): Sharing lists - Stations and Lineups headings are shaded bands with a clear dividing line between the two parts. -->
 <!-- v677 (Mike): the preset pop-up names the frequency followed by the station title. -->
 <!-- v676 (Mike): presets store after a 1 s hold on both Analog and Digital, and a short pop-up in the menu theme says which preset was set to what. -->
 <!-- v675 (Mike): Android app - no phone buzz part-way through a hold; the phone buzzes when a preset is actually stored (Analog after 0.65 s, Digital after 1.5 s). -->
@@ -2438,6 +2439,9 @@ body.win-open { overflow: hidden; }
 .shw-list { background: #fff !important; padding: 2px !important; }
 .shw-h { padding: 7px 6px 3px; font-weight: 700; color: #444; }
 .shw-h:first-child { padding-top: 3px; }
+/* v682 (Mike): a clear divide between the Stations and Lineups parts of the Sharing lists - each heading is a shaded band, and the one after the first has an etched line above it */
+.shw-h { background: #e4e4e4; border-bottom: 1px solid #c4c4c4; padding: 6px 6px 5px !important; }
+.shw-h:not(:first-child) { margin-top: 10px; border-top: 2px solid #808080; box-shadow: 0 -3px 0 #d8d8d8; }
 .shw-row { display: flex; align-items: baseline; gap: 8px; width: 100%; text-align: left; font: inherit; color: #000; background: transparent; border: 0; padding: 7px 6px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .shw-row b { flex: 1; min-width: 0; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .shw-row small { flex: none; color: #555; font-size: 12px; }
