@@ -1,4 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
+<!-- v680 (Mike): Analog Classic station dots are off by default on the first start (a saved choice is kept). -->
 <!-- v679 (Mike): Polygon sea contrails stay later in the evening - they fade out from just before sunset into the dusk (pl .75-.87). -->
 <!-- v678 (Mike): Polygon sea - contrails start fading in sooner (first light) and slowly, and stay later into the evening, and at night a contrail near the moon's glow shows faintly; the boats' dark reflections reach boats beside the sun's/moon's path, stretch longer and lean away from the light the lower it is; the moon's light on clouds (and its rays) and boats eases in more slowly in the evening. -->
 <!-- v671 (Mike): Star map track stars crossfade - the old star dims as the new one brightens, over the first 10% of the new track. -->
@@ -7539,7 +7540,7 @@ document.querySelectorAll('.sub-set .field:not(.nofold)').forEach(f => {
 document.querySelectorAll('.sub-set .fold-box > .fold-h').forEach(b => b.addEventListener('click', () => {
   const f = b.parentElement, open = !f.classList.contains('open'); f.classList.toggle('open', open); b.setAttribute('aria-expanded', String(open)); }));
 
-$('#dotsOn').checked = store.get('dots', true); root.dataset.dots = $('#dotsOn').checked ? 'on' : 'off';
+$('#dotsOn').checked = store.get('dots', false);   /* v680 (Mike): station dots off by default on a fresh install */ root.dataset.dots = $('#dotsOn').checked ? 'on' : 'off';
 $('#dotsOn').addEventListener('change', e => { store.set('dots', e.target.checked); root.dataset.dots = e.target.checked ? 'on' : 'off'; });
 function syncXfUI() {
   $('#xfOn').checked = S.xfOn; $('#xfLen').value = S.xfLen; $('#xfLenVal').textContent = S.xfLen.toFixed(1) + ' s';
