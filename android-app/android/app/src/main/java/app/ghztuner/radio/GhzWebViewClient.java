@@ -26,10 +26,12 @@ import java.util.Map;
 public class GhzWebViewClient extends BridgeWebViewClient {
 
     private final Context ctx;
+    private final Bridge gb;   // v683
 
     public GhzWebViewClient(Bridge bridge) {
         super(bridge);
         ctx = bridge.getContext().getApplicationContext();
+        gb = bridge;
     }
 
     @Override
@@ -45,6 +47,9 @@ public class GhzWebViewClient extends BridgeWebViewClient {
         boolean crashed = detail != null && detail.didCrash();
         CrashPlugin.write("webview", crashed ? "The app's page crashed" : "Android closed the app's page to free memory",
                 "", "web view page process" + (detail != null ? " (priority " + detail.rendererPriorityAtExit() + ")" : ""));
+        // v683 (Mike: the radio shut off while he used other apps - Android had closed the page to free memory): returning
+        // false let Android end the whole app. Now the page is rebuilt in place and picks the radio back up, no intros.
+        try { if (MainActivity.revive(gb.getActivity())) return true; } catch (Exception e) { /* fall back to Android's default */ }
         return super.onRenderProcessGone(view, detail);
     }
 

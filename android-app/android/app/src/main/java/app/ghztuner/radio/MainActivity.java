@@ -16,6 +16,19 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
 
     private long created;
+    /** v683: set while the page is being rebuilt after Android closed it to free memory */
+    static volatile boolean reviving, reviveOn;
+
+    /** v683: Android closed the page (out of memory) - rebuild the activity and its page in place instead of letting the
+     *  whole app end. The radio service keeps running; the new page skips its intros and turns the radio back on if it was. */
+    static boolean revive(android.app.Activity a) {
+        if (!(a instanceof MainActivity) || a.isFinishing() || a.isDestroyed()) return false;
+        boolean on = RadioState.load(a).power && RadioService.instance != null;
+        reviveOn = on; reviving = true;
+        if (on) RadioPlugin.holdOn = System.currentTimeMillis();   // the new page's first "off" report mustn't stop the service
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> { try { a.recreate(); } catch (Exception e) { reviving = false; } });
+        return true;
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -34,6 +47,7 @@ public class MainActivity extends BridgeActivity {
         if (first != null) first.removeExtra("ghz_bg");
         RadioPlugin.bgStart = bg;
         if (fresh) takeRadioAction(first); else if (first != null) first.removeExtra("ghz_action");
+        if (reviving) { reviving = false; RadioPlugin.bgStart = true; if (reviveOn) RadioPlugin.pending = "on"; }   // v683: back after Android freed memory
         created = System.currentTimeMillis();
         super.onCreate(savedInstanceState);
         if (bg) moveTaskToBack(true);
@@ -109,6 +123,9 @@ public class MainActivity extends BridgeActivity {
         // v675 (Mike: the phone buzzed while he held a preset, so he let go before it stored): no long-press buzz or
         // long-press handling from Android - the page gives its own buzz at the moment a hold actually does something
         getBridge().getWebView().setHapticFeedbackEnabled(false);
+        // v683: keep the page's process as important as the app (it plays the radio) even when the app isn't on screen,
+        // so Android is slower to close it when memory runs low
+        if (Build.VERSION.SDK_INT >= 26) getBridge().getWebView().setRendererPriorityPolicy(android.webkit.WebView.RENDERER_PRIORITY_IMPORTANT, false);
         getBridge().getWebView().setOnLongClickListener(v -> true);
     }
 
