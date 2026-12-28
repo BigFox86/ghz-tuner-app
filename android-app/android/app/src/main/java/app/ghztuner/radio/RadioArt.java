@@ -657,8 +657,9 @@ public final class RadioArt {
         digitalCase(c, W, H, u);
         // v631 (Mike): a square power key with a light bar instead of the knob, centred in its column (the power zone, 16% wide)
         float ps = Math.min(u * 46, W * .12f);
-        digitalPower(c, new RectF(W * .08f - ps / 2, u * 37 - ps / 2, W * .08f + ps / 2, u * 37 + ps / 2), u, L);
-        digitalLogo(c, s, L, W * .08f, u * 62, W * .154f, u * 28.6f);   // v681 (Mike): 10% bigger and a bit higher (was u*68, W*.14, u*26)
+        float py = u * 32;   // v682 (Mike): power key and logo moved up together by u*5 (power centre was u*37, logo top u*62)
+        digitalPower(c, new RectF(W * .08f - ps / 2, py - ps / 2, W * .08f + ps / 2, py + ps / 2), u, L);
+        digitalLogo(c, s, L, W * .08f, py + u * 25, W * .154f, u * 28.6f);   // v681 (Mike): 10% bigger and a bit higher (was u*68, W*.14, u*26)
         digitalLcd(c, s, L, new RectF(W * .16f + u * 2, u * 10, W * .76f - u * 2, u * 90), true);
         digitalKeys(c, new RectF(W * .76f + u * 3, u * 20, W - u * 8, u * 80), u, L.key, L.on);   // v583: taller
     }
