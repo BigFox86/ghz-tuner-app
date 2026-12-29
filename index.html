@@ -168,6 +168,7 @@
 <!-- v635 (Mike): Options > Back End Tools (new button above Obligatory Stuff and Things, win-btools): Backups, Updates, Debugging and Crash reports moved there from Basic options. -->
 <!-- v634 (Mike): station titles fixed spots - Analog title centred in the dial; Digital + desktop players: title always top left, star rating always top right; the title/star position settings are gone. -->
 <!-- v633 (Mike): Station titles - each radio face's settings get a Station titles button: show the playing station's name on the face (Analog in the dial between Stereo and the signal bars, like the big analog widget; Digital as 14-segment letters; desktop players in their pixel font) and, on Digital and the desktop players, top centre or top right - the title and the star rating always take opposite spots. -->
+<!-- v684 (Mike): Sharing reorganised - tabs Copy & Share (Ready to Go list of every packed file, made or received, synced ones marked, with sync details + Stop syncing; My Stations & Lineups packs a copy or Listen together), Open a New File (was Receive), Find Files (was Search). Broadcast + Shared tabs folded in. Tapping a synced station in Stations warns first (Go Back / Continue). -->
 <!-- v682 (Mike): Sharing lists - Stations and Lineups headings are shaded bands with a clear dividing line between the two parts. -->
 <!-- v677 (Mike): the preset pop-up names the frequency followed by the station title. -->
 <!-- v676 (Mike): presets store after a 1 s hold on both Analog and Digital, and a short pop-up in the menu theme says which preset was set to what. -->
@@ -2477,6 +2478,20 @@ body.win-open { overflow: hidden; }
   box-shadow: inset 1px 1px #808080, inset -1px -1px #fff, inset 2px 2px #0a0a0a, inset -2px -2px #dfdfdf; }
 :root:is([data-xp], [data-fxp]) .shw-who { border: 1px solid #7f9db9; border-radius: 2px; box-shadow: none; }
 @media (max-width: 520px) { .crw-main.cr2 .shw-col { flex: 1 1 40%; min-height: 140px; } }
+/* v684 (Mike): Copy & Share - Ready to Go / My Stations & Lineups buttons over the list, sync details, delete, out-of-date mark */
+.shw-seg { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.shw-seg .crw-b { padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shw-seg .crw-b.on { font-weight: 700; box-shadow: inset 1px 1px #0a0a0a, inset -1px -1px #fff, inset 2px 2px #808080, inset -2px -2px #dfdfdf; background: #d4d4d4; }
+:root:is([data-xp], [data-fxp]) .shw-seg .crw-b.on { background: #fcfcfe; box-shadow: inset 0 0 0 1px #9dc0f6, inset 0 0 0 2px #6d9fe8; }
+.shw-row.old small:last-child { color: #a05a00; }
+.shw-row.sel.old small:last-child { color: #ffd890; }
+.shw-warn { color: #7a3d00; } .shw-warn b { font-weight: 700; }
+.shw-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+.shw-have { display: flex; flex-direction: column; gap: 4px; } .shw-have:empty { display: none; }
+.shw-have .crw-b { text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 26px; }
+.shw-side .shw-grp p { font-size: 12px; }
+.sw-warn p { margin: 0 0 10px; line-height: 1.45; }
+.sw-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
 :root:is([data-xp], [data-fxp]) .shw-lg { color: #0046d5; }
 :root:is([data-xp], [data-fxp]) .shw-prog { border: 1px solid #7f9db9; border-radius: 3px; box-shadow: none; }
 :root:is([data-xp], [data-fxp]) .shw-prog i { background: repeating-linear-gradient(90deg, #2fc83a 0 7px, transparent 7px 9px); }
@@ -3442,7 +3457,7 @@ body.win-open { overflow: hidden; }
           <li><b>The Ghz Tuner folder</b> (Android app). The app saves into Documents/Ghz Tuner on your phone: an automatic backup of your stations, lineups and settings (no music) a little while after you change something, backups you make yourself, share files you make, and files you move there with Find and move. This folder is in your phone's shared storage, so you can see it in the Files app, and so can other apps you have allowed to see your files. It stays when the app is uninstalled, so your backup is still there if you reinstall.</li>
           <li><b>Crash reports.</b> When something goes wrong, the app writes a short report: the date and time, the app version, the error message and where in the app's code it happened, which radio face and menu page were open, your phone and browser type, your screen size, and whether it was the web or Android app. An error message can sometimes include a file or track name, if the error was about that file. No stations, lineups, music, location or account details go into a report. Only the newest 20 are kept, on the phone. You can turn collecting off or delete them all in Back End Tools &gt; Crash reports.</li>
           <li><b>A storage log</b> in Debugging: one line each time the app starts or saves, deletes or fails to save something, so lost data can be traced. It stays on the phone; the newest 80 lines are kept.</li>
-          <li><b>The name you type</b> under Your name in Sync/Share, so you don't have to type it again.</li>
+          <li><b>The name you type</b> under Your name in Sharing, so you don't have to type it again.</li>
         </ul>
         <h4 class="pv-h">What leaves your phone</h4>
         <p>None of your information leaves on its own. The app's lettering is built into the app, so it never contacts Google or any other outside service for it. The only connection the app makes without you sharing something is to GitHub, and it carries none of your information:</p>
@@ -3451,7 +3466,7 @@ body.win-open { overflow: hidden; }
         </ul>
         <p>Everything else leaves only when you tap something:</p>
         <ul>
-          <li><b>Sharing a station or lineup</b> (Send or Broadcast in Sync/Share) makes a .zip file holding that station's or lineup's settings and its tracks with their file names. A broadcast also holds your time zone, so the other phone can stay in step with yours, and the name you typed under Your name. You choose where the file goes (Quick Share, messages, email or any other app) and who gets it. After that it is in the hands of whoever receives it and the app you sent it with.</li>
+          <li><b>Sharing a station or lineup</b> (Copy &amp; Share in Sharing) makes a .zip file holding that station's or lineup's settings and its tracks with their file names. It also holds the name you typed under Your name, if you typed one. A synced (listen together) station also holds your time zone, so the other phone can stay in step with yours. You choose where the file goes (Quick Share, messages, email or any other app) and who gets it. After that it is in the hands of whoever receives it and the app you sent it with.</li>
           <li><b>Backups</b> with or without music are saved where you choose and go no further unless you move or send them.</li>
           <li><b>Crash reports and the storage log</b> leave only when you tap Copy (they go to your clipboard) or Share (you pick the app and the person).</li>
         </ul>
@@ -5277,6 +5292,7 @@ function everyText(st, i, stars) {
 }
 let stBand = null;   // v445: which band's stations the list shows (null = the radio's band)
 let stView = null;   // v371: id of the station whose page is open, or null for the list
+let stWarnOk = null;   // v684: the synced station whose warning was passed with Continue
 const byDial = (a, b) => (bandOf(a) === bandOf(b) ? a.freq - b.freq : bandOf(a) === 'fm' ? -1 : 1);
 const CHEV_L = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function backBtn(label, go) {
@@ -5292,6 +5308,8 @@ function renderList() {
   if (stView && !st) stView = null;
   $('#stTop').hidden = !!st;
   $('#wt-stations').textContent = st ? st.name : 'Stations';
+  if (!st) stWarnOk = null;
+  if (st && st.sync && stWarnOk !== st.id) { syncWarnPage(st, list); return; }   /* v684 (Mike): warn before a synced station can be changed */
   if (st) { stationPage(st, list); return; }
   if (!every.length) { const p = document.createElement('p'); p.textContent = 'No stations yet. Add one, with or without music.'; list.appendChild(p); }
   const sb = stBand || S.band;   // v445 (Mike): FM / AM tabs show one band's stations at a time
@@ -5314,6 +5332,21 @@ function renderList() {
     list.appendChild(r);
   }
   /* v447 (Mike): no bottom Back on the list - the header Back stays in view */
+}
+/* v684 (Mike): tapping a synced (listen together) station first says that changing it puts it out of sync with the other phone */
+function syncWarnPage(st, list) {
+  const box = document.createElement('div'); box.className = 'st-det sw-warn';
+  const g = document.createElement('div'); g.className = 'group'; box.appendChild(g);
+  const h = document.createElement('h4'); h.className = 'box-h'; h.textContent = 'This is a synced station';
+  const who = st.sync.with ? st.sync.with + '\'s' : 'the other person\'s';
+  const p1 = document.createElement('p'); p1.textContent = st.name + ' is synced with ' + who + ' tuner app, so both phones play the same track at the same moment.';
+  const p2 = document.createElement('p'); p2.textContent = 'Changing it here (its tracks, stars, play order, lineups or times) will unsync it from ' + who + ' app. To line them back up, pack it again under Sharing and send them the new file.';
+  const row = document.createElement('div'); row.className = 'sw-btns';
+  const back = document.createElement('button'); back.type = 'button'; back.className = 'btn'; back.textContent = 'Go Back';
+  back.addEventListener('click', () => { stView = null; renderList(); winTop(); });
+  const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'btn'; ok.textContent = 'Continue';
+  ok.addEventListener('click', () => { stWarnOk = st.id; renderList(); winTop(); });
+  row.append(back, ok); g.append(h, p1, p2, row); list.appendChild(box);
 }
 // one station's page: everything about it that can be seen or changed
 function stationPage(st, list) {
@@ -6694,7 +6727,7 @@ const fileSafe = t => String(t).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').repl
 const trkBlob = async t => { const b = t.blob || (t.fileId ? await idb.getFile(t.fileId) : null);
   if (b && b.__src) { const r = await fetch(b.__url); if (!r.ok) return null; return r.blob(); }   /* v575: read the phone file */
   return b; };
-async function sharePack(kind, item, prog, sync) {
+async function sharePack(kind, item, prog, sync, from) {
   const files = {}, entries = [], seen = new Map(); let n = 0;
   const addT = async t => {
     if (!t.fileId || seen.has(t.fileId)) return;
@@ -6705,11 +6738,11 @@ async function sharePack(kind, item, prog, sync) {
   const M = { app: 'ghz-tuner', v: 1, kind, made: Date.now() };
   if (kind === 'station') {
     const st = item, ids = new Set(listsOf(st).map(l => l.lu).filter(Boolean));
-    M.sync = !!(sync && st.sync); M.station = meta(st); if (M.sync) M.from = st.sync.from || '';
+    M.sync = !!(sync && st.sync); M.station = meta(st); M.from = String(from || (M.sync ? st.sync.from : '') || '').slice(0, 40);   /* v684: copies carry your name too */
     M.lineups = lineups.filter(l => ids.has(l.id)).map(luMeta);
     for (const t of allT(st)) await addT(t);
     for (const l of lineups) if (ids.has(l.id)) for (const t of l.tracks) await addT(t);
-  } else { M.lineup = luMeta(item); for (const t of item.tracks) await addT(t); }
+  } else { M.lineup = luMeta(item); M.from = String(from || '').slice(0, 40); for (const t of item.tracks) await addT(t); }
   M.files = files;
   const head = new Blob([JSON.stringify(M)], { type: 'application/json' });
   return zipBuild([{ name: 'ghz-share.json', blob: head }, ...entries], prog);
@@ -7010,7 +7043,7 @@ async function shareImport(file, say, prog) {
   if (M.kind === 'lineup') {
     const L = M.lineup, lu = luMake(String(L.name || 'Shared lineup').slice(0, 60), trs(L.tracks));
     lu.shuffle = !!L.shuffle; lu.grpStars = L.grpStars || {}; luPut(lu); refreshRows();
-    return { kind: 'lineup', lu, name: lu.name, n: lu.tracks.length };
+    return { kind: 'lineup', lu, name: lu.name, n: lu.tracks.length, from: M.from || '' };
   }
   if (M.kind !== 'station' || !M.station) throw new Error('This share file holds nothing this version knows');
   const sm = M.station, lmap = new Map();
@@ -7037,12 +7070,77 @@ async function shareImport(file, say, prog) {
   (st.tracks.length ? stations : idle).push(st);
   schedVer++; await persist(st);
   buildMarkers(); renderList(); applyTuning(); refreshRows();
-  return { kind: 'station', st, name: st.name, n: allT(st).length, sync, updated: !!old };
+  return { kind: 'station', st, name: st.name, n: allT(st).length, sync, updated: !!old, from: M.from || '' };
 }
 const mb = n => (n >= 1048576 ? (n / 1048576).toFixed(n >= 104857600 ? 0 : 1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
 async function sizeOf(tracks) { let a = 0; const seen = new Set(); for (const t of tracks) { if (!t.fileId || seen.has(t.fileId)) continue; seen.add(t.fileId); const b = await trkBlob(t); if (b) a += b.size; } return a; }
 
+/* v684 (Mike): Ready to Go - every packed share file on this phone, made here or received, kept in localStorage dfm-ready.
+   p = the file's path inside Documents/Ghz Tuner (Android app), or a made-up key on the web (the file sits in Downloads there).
+   k station|lineup, sy synced (listen together), t name of what's in it, id = that station's or lineup's id on this phone,
+   d out (made here) | in (received) | f (found in the folder), w who it's for / from, at time, sz bytes, sig = content when packed. */
+const RDY = { m: null,
+  all() { if (!this.m) { try { this.m = JSON.parse(localStorage.getItem('dfm-ready') || '[]'); if (!Array.isArray(this.m)) this.m = []; } catch (e) { this.m = []; } } return this.m; },
+  save() { try { localStorage.setItem('dfm-ready', JSON.stringify(this.m || [])); } catch (e) {} },
+  add(r) { const a = this.all(), i = a.findIndex(x => x.p === r.p); if (i >= 0) a.splice(i, 1); a.unshift(r); this.save(); return r; },
+  drop(r) { const a = this.all(), i = a.findIndex(x => x.p === r.p); if (i >= 0) { a.splice(i, 1); this.save(); } } };
+function shSig(k, x) {   // what a share file would hold, boiled down, so a later change shows the file is out of date
+  const tr = ts => (ts || []).map(t => [t.fileId || t.name, t.stars, t.grp || 0]);
+  const s = JSON.stringify(k === 'lineup' ? [x.name, !!x.shuffle, x.grpStars || 0, tr(x.tracks)]
+    : [x.name, x.stars, x.grpStars || 0, listsOf(x).map(l => [l.lu || 0, !!l.shuffle, l.rules || 0, tr(l.tracks)])]);
+  let h = 0; for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+const rdyItem = r => r.k === 'lineup' ? luById(r.id) : stations.concat(idle).find(s => s.id === r.id) || null;
+const rdyDec = s => { try { return decodeURI(s); } catch (e) { return s; } };
+const rdyRel = u => { const s = rdyDec(String(u || '')), i = s.indexOf('/Documents/' + BK_DIR + '/'); return i >= 0 ? s.slice(i + 12 + BK_DIR.length) : null; };
+const rdyInUse = r => { if (!r.p || r.web) return false; const m = exL.get(); for (const id in m) if (rdyRel(m[id].u) === r.p) return true; return false; };
+async function rdyScan() {   // Android app: pick up share files already in Documents/Ghz Tuner/Sync & Share, and drop ones that are gone
+  if (!NATIVE) return false;
+  const FS = Capacitor.Plugins.Filesystem, a = RDY.all(), known = new Set(a.map(r => r.p)); let changed = false;
+  if (!localStorage.getItem('dfm-ready-seed')) {   // files received before v684: the tracks that play from inside them say which they are
+    const m = exL.get(), byZip = new Map();
+    for (const id in m) { const p = rdyRel(m[id].u); if (p && /\.zip$/i.test(p) && p.startsWith('Sync & Share/')) { if (!byZip.has(p)) byZip.set(p, new Set()); byZip.get(p).add(id); } }
+    for (const [p, ids] of byZip) { if (known.has(p)) continue;
+      const has = ts => (ts || []).some(t => ids.has(t.fileId));
+      const st = stations.concat(idle).find(s => listsOf(s).some(l => has(l.tracks))), lu = st ? null : lineups.find(l => has(l.tracks));
+      const x = st || lu; if (!x) continue;
+      a.push({ p, n: p.split('/').pop(), k: st ? 'station' : 'lineup', sy: !!(st && st.sync), t: x.name, id: x.id, d: 'in', w: (st && st.sync && st.sync.with) || '', at: (st && st.sync && st.sync.got) || 0, sz: 0, sig: shSig(st ? 'station' : 'lineup', x) });
+      known.add(p); changed = true; }
+    try { localStorage.setItem('dfm-ready-seed', '1'); } catch (e) {}
+  }
+  for (const sub of ['Stations', 'Broadcasts', 'Lineups']) {
+    let ls; try { ls = await FS.readdir({ path: BK_DIR + '/Sync & Share/' + sub, directory: 'DOCUMENTS' }); } catch (e) { continue; }
+    for (const f of (ls && ls.files) || []) {
+      const nm = typeof f === 'string' ? f : f.name, p = 'Sync & Share/' + sub + '/' + nm;
+      if (!/\.zip$/i.test(nm) || known.has(p) || (f.type && f.type !== 'file')) continue;
+      let M = null;
+      try { const u = f.uri || (await FS.getUri({ path: BK_DIR + '/' + p, directory: 'DOCUMENTS' })).uri, z = await zipRead(exFile({ u, s: +f.size || 0 }, nm)), j = await z.get('ghz-share.json', 'application/json'); M = j && JSON.parse(await j.text()); } catch (e) { M = null; }
+      if (!M || M.app !== 'ghz-tuner' || !(M.kind === 'station' || M.kind === 'lineup')) continue;
+      const X = M.kind === 'lineup' ? M.lineup : M.station, sy = M.kind === 'station' && !!M.sync;
+      const x = sy ? stations.concat(idle).find(s => s.id === X.id) : M.kind === 'lineup' ? lineups.find(l => l.id === X.id || l.name === X.name) : stations.concat(idle).find(s => s.id === X.id || s.name === X.name);
+      a.push({ p, n: nm, k: M.kind, sy, t: String(X.name || nm), id: x ? x.id : null, d: sy && x && x.sync && x.sync.got ? 'in' : 'f', w: sy ? String(M.from || '') : '', at: +M.made || (+f.mtime || 0), sz: +f.size || 0, sig: x ? shSig(M.kind, x) : '' });
+      known.add(p); changed = true;
+    }
+  }
+  if (GF && GF.exists) { try {   // files deleted or moved outside the app leave the list
+    const ps = a.filter(r => r.p && !r.web && !r.p.startsWith('uri:'));
+    const u0 = ps.length ? (await FS.getUri({ path: BK_DIR, directory: 'DOCUMENTS' })).uri.replace(/^file:\/\//, '') : '';
+    const r0 = ps.length ? await GF.exists({ list: ps.map(r => rdyDec(u0) + '/' + r.p) }) : null, gone = new Set(((r0 && r0.missing) || []).map(String));
+    for (const r of ps) if (gone.has(rdyDec(u0) + '/' + r.p)) { a.splice(a.indexOf(r), 1); changed = true; }
+  } catch (e) {} }
+  if (changed) RDY.save();
+  return changed;
+}
+async function rdyDelete(r) {
+  if (NATIVE && r.p && !r.web && !r.p.startsWith('uri:')) await Capacitor.Plugins.Filesystem.deleteFile({ path: BK_DIR + '/' + r.p, directory: 'DOCUMENTS' });
+  RDY.drop(r);
+}
+
 // the Share window, opened from the desktop players' Share tab; same window look as the Sunset cruise car menus
+/* v684 (Mike): three tabs. Copy & Share = Ready to Go (every packed file, synced ones marked, sync details + Stop syncing
+   under them) and My Stations & Lineups (pack one as a copy, or with Listen together). Open a New File = the old Receive.
+   Find Files = the old Search (Android app). Broadcast and Shared are folded into Copy & Share. */
 function openShare(startTab, fromFace) {
   let ov = openShare.ov;
   if (!ov) {
@@ -7055,93 +7153,250 @@ function openShare(startTab, fromFace) {
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const ico = '<svg viewBox="0 0 26 18" aria-hidden="true"><circle cx="7" cy="9" r="3" fill="#fff"/><circle cx="19" cy="4" r="3" fill="#fff"/><circle cx="19" cy="14" r="3" fill="#fff"/><path d="M7 9L19 4M7 9l12 5" stroke="#fff" stroke-width="1.6"/></svg>';
   ov.innerHTML = `<div class="crw" role="dialog" aria-label="Sharing"><div class="crw-t">${ico}<b>Sharing</b><button type="button" class="crw-b crw-x" aria-label="Close"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg></button></div>
-    <div class="crw-tabs" role="tablist"><button type="button" class="crw-tab" data-t="send">Send</button><button type="button" class="crw-tab" data-t="recv">Receive</button><button type="button" class="crw-tab" data-t="cast">Broadcast</button><button type="button" class="crw-tab" data-t="shr">Shared</button>${window.__tidyTab ? '<button type="button" class="crw-tab" data-t="srch">Search</button>' : ''}</div>
+    <div class="crw-tabs" role="tablist"><button type="button" class="crw-tab" data-t="send">Copy &amp; Share</button><button type="button" class="crw-tab" data-t="recv">Open a New File</button>${window.__tidyTab ? '<button type="button" class="crw-tab" data-t="srch">Find Files</button>' : ''}</div>
     <div class="crw-main cr2"></div>
     <div class="shw-anim" style="display:none;justify-content:center;align-items:center;padding:8px 0 4px;min-height:64px"><img alt="" style="max-width:90%;height:auto;image-rendering:pixelated"></div><div class="crw-foot shw-foot"><span class="shw-st" aria-live="polite"></span><button type="button" class="crw-b shw-close">Close</button><button type="button" class="crw-b dflt shw-go"></button></div>
     <div class="shw-prog" hidden><i></i></div></div>`;
   ov.hidden = false;
   const W = ov.querySelector('.crw'), main = W.querySelector('.crw-main'), stEl = W.querySelector('.shw-st'), go = W.querySelector('.shw-go'), pg = W.querySelector('.shw-prog'), pgi = pg.querySelector('i');
     /* v474 (Mike): animated GIFs while sharing / syncing / opening a received file */
-    const anim = k => { const box = W.querySelector('.shw-anim'); if (!box) return; const im = box.querySelector('img'); if (!k) { box.style.display = 'none'; im.removeAttribute('src'); return; } const src = { share: 'sync-share/sharing.gif', sync: 'sync-share/syncing.gif', link: 'sync-share/connecting.gif' }[k]; if (!src) return; im.style.width = k === 'link' ? '64px' : ''; im.src = src; box.style.display = 'flex'; };
+  const anim = k => { const box = W.querySelector('.shw-anim'); if (!box) return; const im = box.querySelector('img'); if (!k) { box.style.display = 'none'; im.removeAttribute('src'); return; } const src = { share: 'sync-share/sharing.gif', sync: 'sync-share/syncing.gif', link: 'sync-share/connecting.gif' }[k]; if (!src) return; im.style.width = k === 'link' ? '64px' : ''; im.src = src; box.style.display = 'flex'; };
   W.querySelector('.crw-x').addEventListener('click', () => { if (!openShare.busy) close(); });
   W.querySelector('.shw-close').addEventListener('click', () => { if (!openShare.busy) close(); });
   const say = (t, err) => { stEl.textContent = t || ''; stEl.classList.toggle('err', !!err); };
   const prog = k => { if (k == null) { pg.hidden = true; return; } pg.hidden = false; pgi.style.width = Math.round(Math.max(0, Math.min(1, k)) * 100) + '%'; };
-  const busy = b => { openShare.busy = b; if (!b) anim(null); W.querySelectorAll('button, input').forEach(x => { if (!x.classList.contains('shw-keep')) x.disabled = b; }); };
-  let tab = startTab || 'send', sel = null, goFn = null;
+  const busy = b => { openShare.busy = b; if (!b) anim(null); W.querySelectorAll('button, input, select').forEach(x => { if (!x.classList.contains('shw-keep')) x.disabled = b; }); };
+  let tab = startTab === 'recv' || startTab === 'srch' ? startTab : 'send', sel = null, goFn = null;
   const real = () => stations.concat(idle).filter(s => !s.demo);
   const setGo = (label, fn, dis) => { go.hidden = !label; go.textContent = label || ''; goFn = fn; go.disabled = !!dis; };
   go.addEventListener('click', () => goFn && goFn());
   const rowsHtml = (items, empty) => items.length ? items.join('') : `<div class="crw-empty">${empty}</div>`;
   openShare.fx = !!fromFace;
-  function fdTab() { main.innerHTML = '<div class="ft-pg"></div>'; ftOpts(main.firstChild, 'share', ['classic', '90s'], ftPlayer()); setGo(null); }   // v556 (Mike)
+  if (!openShare.view) openShare.view = 'ready';
   function show(t) {
-    tab = t; say(''); prog(null);
+    tab = t; say(''); prog(null); main._side = null;
     W.querySelectorAll('.crw-tab').forEach(x => { x.classList.toggle('on', x.dataset.t === t); x.setAttribute('aria-selected', String(x.dataset.t === t)); });
-    if (t === 'send') sendTab(); else if (t === 'recv') recvTab(); else if (t === 'cast') castTab(); else if (t === 'fd') fdTab(); else if (t === 'srch') srchTab(); else sharedTab();
+    if (t === 'recv') recvTab(); else if (t === 'srch') srchTab(); else sendTab();
   }
   W.querySelectorAll('.crw-tab').forEach(x => x.addEventListener('click', () => { if (!openShare.busy) show(x.dataset.t); }));
-  // v386 (Mike): Send = a plain copy (station or lineup); Broadcast = a station kept in sync, with its play order
-  function listSide(items, empty, label) {
-    main.innerHTML = `<div class="crw-list shw-list" role="listbox" aria-label="${label}">${rowsHtml(items, empty)}</div><div class="crw-side shw-side"></div>`;
-    return main.querySelector('.shw-side');
-  }
-  const row = (k, x, i, sub) => `<button type="button" class="shw-row${sel && sel.k === k && sel.x === x ? ' sel' : ''}" data-k="${k}" data-i="${i}"><b>${esc(x.name)}</b>${x.sync ? '<small class="shw-sy">Synced</small>' : ''}<small>${esc(sub)}</small></button>`;
   const freqTxt = s => bandOf(s).toUpperCase() + ' ' + BANDS[bandOf(s)].fmt(s.freq);
-  async function makeFile(x, isSt, sync) {
+  const dayTxt = t => t ? new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
+  const nTr = n => n + (n === 1 ? ' track' : ' tracks');
+  const ordBox = shuf => `<div class="shw-grp" role="radiogroup" aria-label="Play order, both phones"><div class="shw-lg">Play order (both phones)</div>
+          <label class="crw-chk shw-chk"><input type="radio" name="shwOrd" value="order"${shuf ? '' : ' checked'}> In order, looping</label>
+          <label class="crw-chk shw-chk"><input type="radio" name="shwOrd" value="shuffle"${shuf ? ' checked' : ''}> Shuffled</label></div>`;
+  const myName = v => { try { if (v === undefined) return localStorage.getItem('dfm-shName') || ''; localStorage.setItem('dfm-shName', v); } catch (e) { return ''; } };
+  // v388 (Mike): tapping off the list (its empty space, or around it) clears the pick
+  function unpick() { if (!sel) return; sel = null; main.querySelectorAll('.shw-row').forEach(r => r.classList.remove('sel')); main._side && main._side(); }
+  main.addEventListener('click', e => { if (e.target === main && !openShare.busy && main._side) unpick(); });
+
+  async function makeFile(x, isSt, sync, who) {
     busy(true); say('Getting ready…'); prog(0); anim(sync ? 'sync' : 'share');
     try {
-      const blob = await sharePack(isSt ? 'station' : 'lineup', x, k => { prog(k); say('Packing the music… ' + Math.round(k * 100) + '%'); }, sync);
+      const nm = myName(), blob = await sharePack(isSt ? 'station' : 'lineup', x, k => { prog(k); say('Packing the music… ' + Math.round(k * 100) + '%'); }, sync, nm);
       prog(1); say('Saving ' + mb(blob.size) + '…');
-      const name = fileSafe(x.name) + (isSt ? (sync ? ' (Ghz Tuner broadcast)' : ' (Ghz Tuner station)') : ' (Ghz Tuner lineup)') + '.zip';
+      const name = fileSafe(x.name) + (isSt ? (sync ? ' (Ghz Tuner synced station)' : ' (Ghz Tuner station)') : ' (Ghz Tuner lineup)') + '.zip';
       const r = await shareSave(blob, name, 'Sync & Share/' + (isSt ? (sync ? 'Broadcasts' : 'Stations') : 'Lineups'));   /* v573 (Mike) */
-      if (String(r).startsWith('folder:')) {   /* v608 (Mike): open Android's share sheet - messages, email, Drive, Bluetooth, Quick Share... */
-        const at = r.slice(7), path = at.split(' › ').join('/');
-        openShare.last = { x, path, name };
-        if (await shareSheet(path, name)) return 'Saved to Documents › Ghz Tuner › ' + at + '. Pick an app to send it with; the other phone opens it under Receive.';
-        return 'Saved to Documents › Ghz Tuner › ' + at + '. Send it from the Files app with any app (Quick Share, messages, email, Drive); the other phone opens it under Receive.';
+      if (r === 'declined') return { msg: 'Not saved.' };
+      const fol = String(r).startsWith('folder:'), at = fol ? r.slice(7) : '', path = fol ? at.split(' › ').join('/') : '';
+      const rec = RDY.add({ p: fol ? path : 'web:' + name + ':' + Date.now(), n: fol ? path.split('/').pop() : name, k: isSt ? 'station' : 'lineup', sy: !!sync, t: x.name, id: x.id,
+        d: 'out', w: String(who || '').slice(0, 40), at: Date.now(), sz: blob.size, sig: shSig(isSt ? 'station' : 'lineup', x), web: !fol });
+      if (fol) {   /* v608 (Mike): open Android's share sheet - messages, email, Drive, Bluetooth, Quick Share... */
+        if (await shareSheet(path, name)) return { rec, msg: 'Ready to go in Documents › Ghz Tuner › ' + at + '. Pick an app to send it with; the other phone opens it under Sharing › Open a New File.' };
+        return { rec, msg: 'Ready to go in Documents › Ghz Tuner › ' + at + '. Send it from the Files app with any app (Quick Share, messages, email, Drive); the other phone opens it under Sharing › Open a New File.' };
       }
-      return r === 'declined' ? 'Not saved.' : r === 'shared' ? 'Sent to the share sheet.' : 'Saved ' + name + '. Send it with Quick Share from your Files or Downloads; the other phone opens it under Receive.';
+      return { rec, msg: r === 'shared' ? 'Sent to the share sheet.' : 'Saved ' + name + '. Send it with Quick Share from your Files or Downloads; the other phone opens it under Sharing › Open a New File.' };
     } catch (e) { diag('Share failed: ' + ((e && e.message) || e)); throw e; }
     finally { busy(false); prog(null); }
   }
+
+  /* ---- Copy & Share ---- */
   function sendTab() {
-    const ss = real().sort(byDial), ls = lineups.slice();
-    if (!sel || !(sel.k === 'st' ? ss.includes(sel.x) : sel.k === 'lu' && ls.includes(sel.x))) sel = (S.near && ss.includes(S.near) && S.near.tracks.length) ? { k: 'st', x: S.near } : null;
-    const items = [];
-    if (ss.length) { items.push('<div class="shw-h">Stations</div>'); ss.forEach((s, i) => items.push(row('st', s, i, freqTxt(s)))); }
-    if (ls.length) { items.push('<div class="shw-h">Lineups</div>'); ls.forEach((l, i) => items.push(row('lu', l, i, l.tracks.length + (l.tracks.length === 1 ? ' track' : ' tracks')))); }
-    const sd = listSide(items, 'Nothing to send yet. Add a station or a lineup with music first.', 'Stations and lineups');
-    main.querySelector('.shw-list').addEventListener('click', e => { const b = e.target.closest('.shw-row'); if (openShare.busy) return; if (!b) { unpick(side); return; }
-      sel = { k: b.dataset.k, x: (b.dataset.k === 'st' ? ss : ls)[+b.dataset.i] }; main.querySelectorAll('.shw-row').forEach(r => r.classList.toggle('sel', r === b)); side(); });
+    const v = openShare.view;
+    main.innerHTML = `<div class="shw-col"><div class="shw-seg" role="tablist" aria-label="Show"><button type="button" class="crw-b shw-sv" data-v="ready" role="tab">Ready to Go</button><button type="button" class="crw-b shw-sv" data-v="mine" role="tab">My Stations &amp; Lineups</button></div></div><div class="crw-side shw-side"></div>`;
+    const col = main.firstChild;
+    col.querySelectorAll('.shw-sv').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on));
+      b.addEventListener('click', () => { if (openShare.busy || openShare.view === b.dataset.v) return; openShare.view = b.dataset.v; sel = null; say(''); sendTab(); }); });
+    if (v === 'mine') mineView(col, main.lastChild); else readyView(col, main.lastChild);
+  }
+  function listIn(col, items, empty, label) {
+    const l = document.createElement('div'); l.className = 'crw-list shw-list'; l.setAttribute('role', 'listbox'); l.setAttribute('aria-label', label); l.innerHTML = rowsHtml(items, empty);
+    col.appendChild(l); return l;
+  }
+  const badge = (sy, extra) => (sy ? '<small class="shw-sy">Synced</small>' : '') + (extra || '');
+
+  // Ready to Go: every packed file, plus synced stations that have no file on this phone (so their sync details stay reachable)
+  function readyList() {
+    const recs = RDY.all().slice(), out = [], live = real();
+    for (const r of recs) { const x = rdyItem(r); out.push({ r, x, sy: r.sy, old: !!(x && r.sig && (r.d === 'out' || r.sy) && shSig(r.k, x) !== r.sig) }); }
+    for (const s of live) if (s.sync && !out.some(o => o.sy && o.x === s)) out.push({ r: { p: 'sync:' + s.id, k: 'station', sy: true, t: s.name, id: s.id, d: s.sync.got ? 'in' : 'out', w: s.sync.with || '', at: s.sync.got || s.sync.since, virt: true }, x: s, sy: true });
+    return out;
+  }
+  function readyView(col, sd) {
+    const all = readyList(), nk = o => o.r.w || '';
+    const people = [...new Set(all.map(nk))].sort((a, b) => (a === '') - (b === '') || a.localeCompare(b));
+    let who = openShare.who; if (who == null || (who !== '*' && !people.includes(who))) who = '*'; openShare.who = who;
+    const ls = all.filter(o => who === '*' || nk(o) === who).sort((a, b) => (a.r.k === 'lineup') - (b.r.k === 'lineup') || (b.sy - a.sy) || (b.r.at || 0) - (a.r.at || 0));
+    if (sel && (sel.k !== 'rd' || !ls.some(o => o.r.p === sel.p))) sel = null;
+    if (people.length > 1 || (people.length === 1 && people[0])) {
+      const pk = document.createElement('select'); pk.className = 'shw-who'; pk.setAttribute('aria-label', 'Who the files are for or from');
+      const opt = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; pk.appendChild(o); };
+      opt('*', 'Everyone (' + all.length + ')');
+      for (const p of people) opt('n:' + p, (p || 'Not named') + ' (' + all.filter(o => nk(o) === p).length + ')');
+      pk.value = who === '*' ? '*' : 'n:' + who;
+      pk.addEventListener('change', () => { if (openShare.busy) return; openShare.who = pk.value === '*' ? '*' : pk.value.slice(2); sel = null; sendTab(); });
+      col.appendChild(pk);
+    }
+    const items = [], subOf = o => { const r = o.r, w = r.w ? (r.d === 'in' ? 'from ' : 'for ') + r.w : r.d === 'in' ? 'received' : r.d === 'f' ? 'in your folder' : 'made here';
+      return (o.old ? 'changed · ' : '') + (r.virt ? 'no file · ' : '') + w + (r.at ? ' · ' + dayTxt(r.at) : ''); };
+    const row = (o, i) => `<button type="button" class="shw-row${sel && sel.p === o.r.p ? ' sel' : ''}${o.old ? ' old' : ''}" data-i="${i}"><b>${esc(o.r.t)}</b>${badge(o.sy)}<small>${esc(subOf(o))}</small></button>`;
+    const st = ls.filter(o => o.r.k !== 'lineup'), lu = ls.filter(o => o.r.k === 'lineup');
+    if (st.length) { items.push('<div class="shw-h">Stations</div>'); st.forEach(o => items.push(row(o, ls.indexOf(o)))); }
+    if (lu.length) { items.push('<div class="shw-h">Lineups</div>'); lu.forEach(o => items.push(row(o, ls.indexOf(o)))); }
+    const list = listIn(col, items, 'No files ready to go yet. Pack one from My Stations & Lineups, or open one someone sent you under Open a New File.', 'Files ready to go');
+    list.addEventListener('click', e => { const b = e.target.closest('.shw-row'); if (openShare.busy) return; if (!b) { unpick(); return; }
+      sel = { k: 'rd', p: ls[+b.dataset.i].r.p }; list.querySelectorAll('.shw-row').forEach(r => r.classList.toggle('sel', r === b)); side(); });
     main._side = side; side();
+    if (NATIVE && !openShare.scanned) { openShare.scanned = true; rdyScan().then(ch => { if (ch && tab === 'send' && openShare.view === 'ready' && !openShare.busy && !ov.hidden) sendTab(); }).catch(() => {}); }
     function side() {
-      say('');
-      if (!sel) { sd.innerHTML = '<div class="crw-sh">Pick one</div><p>Choose a station or a lineup to send. Its music goes with it, so the other phone doesn\'t need the tracks already.</p>'; setGo('Make share file', null, true); return; }
-      const x = sel.x, isSt = sel.k === 'st', tracks = isSt ? allT(x) : x.tracks, lus = isSt ? listsOf(x).filter(l => l.lu).length : 0;
-      sd.innerHTML = `<div class="crw-sh">${isSt ? 'Station' : 'Lineup'}: ${esc(x.name)}</div>
-        <dl class="shw-dl"><dt>Tracks</dt><dd>${tracks.length}</dd>${isSt ? `<dt>Lineups</dt><dd>${lus || 1}</dd><dt>Band</dt><dd>${bandOf(x).toUpperCase()}</dd>` : ''}<dt>Size</dt><dd class="shw-sz">…</dd></dl>
-        <p>${isSt ? 'The other phone gets its own copy of this station and its lineups. It goes on the ' + bandOf(x).toUpperCase() + ' band at a free spot, away from their other stations, and plays on its own. To have both phones play the same thing at the same time, use Broadcast.'
-          : 'The lineup arrives in the other phone\'s Lineups, ready to put on any station.'}</p>`;
-      const lst = openShare.last && openShare.last.x === x ? openShare.last : null;   /* v608: send the file just made again, without packing it again */
-      if (lst) { sd.insertAdjacentHTML('beforeend', '<p><button type="button" class="crw-b shw-again">Send it again</button></p>');
-        sd.querySelector('.shw-again').addEventListener('click', async () => { if (openShare.busy) return; say(await shareSheet(lst.path, lst.name) ? 'Pick an app to send it with.' : 'Couldn\'t open the share sheet. The file is in Documents › Ghz Tuner › ' + lst.path.split('/').join(' › ') + '.', false); }); }
-      const sz = sd.querySelector('.shw-sz'); sizeOf(tracks).then(n => { sz.textContent = mb(n); }).catch(() => { sz.textContent = '?'; });
-      setGo('Make share file', async () => { try { const m = await makeFile(x, isSt, false); sendTab(); say(m); } catch (e) { say('Couldn\'t make the share file: ' + ((e && e.message) || e), true); } });
+      const o = sel && ls.find(q => q.r.p === sel.p);
+      if (!o) { sd.innerHTML = `<div class="crw-sh">Ready to go</div><p>Every station and lineup packed into a share file on this phone, made here or received. Tap one to send it again without making another copy. Synced stations are marked; their sync details are here too.</p>`; setGo(null); return; }
+      const r = o.r, x = o.x, isSt = r.k !== 'lineup', canSend = NATIVE && r.p && !r.web && !r.virt && !r.p.startsWith('uri:');
+      const kind = isSt ? (o.sy ? 'Synced station (listen together)' : 'Station copy') : 'Lineup';
+      sd.innerHTML = `<div class="crw-sh">${esc(r.t)}</div>
+        <dl class="shw-dl"><dt>Kind</dt><dd>${kind}</dd>${r.w ? `<dt>${r.d === 'in' ? 'From' : 'For'}</dt><dd>${esc(r.w)}</dd>` : ''}
+        ${r.at ? `<dt>${r.d === 'in' ? 'Received' : r.d === 'f' ? 'Made' : 'Packed'}</dt><dd>${esc(new Date(r.at).toLocaleDateString())}</dd>` : ''}
+        ${r.sz ? `<dt>Size</dt><dd>${mb(r.sz)}</dd>` : ''}${r.virt ? '' : `<dt>File</dt><dd>${esc(r.web ? r.n + (r.d === 'in' ? '' : ' (in Downloads)') : r.p.split('/').join(' › '))}</dd>`}</dl>`;
+      if (!x) sd.insertAdjacentHTML('beforeend', `<p class="shw-note">This ${isSt ? 'station' : 'lineup'} is no longer on this phone. The file can still be sent.</p>`);
+      if (o.old) sd.insertAdjacentHTML('beforeend', `<p class="shw-warn"><b>Changed since this file was made.</b> ${o.sy ? 'The other phone is out of step until it gets a new file.' : 'Pack it again so they get the changes.'}</p>`);
+      if (r.virt) sd.insertAdjacentHTML('beforeend', '<p class="shw-note">No share file for this station on this phone. Pack a new one to send it.</p>');
+      if (o.sy && x && x.sync) syncBox(sd, x);
+      const bar = document.createElement('div'); bar.className = 'shw-bar'; sd.appendChild(bar);
+      const repack = x && (o.old || r.virt || !canSend) ? async () => {
+        try { const m = await makeFile(x, isSt, o.sy, o.sy && x.sync ? x.sync.with : r.d === 'in' ? '' : r.w); if (m.rec) { if (r.web && !r.virt && r.d === 'out' && m.rec.p !== r.p) RDY.drop(r); sel = { k: 'rd', p: m.rec.p }; } sendTab(); say(m.msg); }
+        catch (e) { say('Couldn\'t make the share file: ' + ((e && e.message) || e), true); } } : null;
+      if (canSend && !o.old) setGo('Share again', async () => { if (openShare.busy) return; say(await shareSheet(r.p, r.n) ? 'Pick an app to send it with.' : 'Couldn\'t open the share sheet. The file is in Documents › Ghz Tuner › ' + r.p.split('/').join(' › ') + '.', false); });
+      else if (repack) setGo(r.virt ? 'Pack & Share' : o.old ? 'Pack again & Share' : 'Make it again', repack);
+      else setGo(null);
+      if (canSend && o.old) { const b = document.createElement('button'); b.type = 'button'; b.className = 'crw-b'; b.textContent = 'Send the old one';
+        b.addEventListener('click', async () => { if (!openShare.busy) say(await shareSheet(r.p, r.n) ? 'Pick an app to send it with.' : 'Couldn\'t open the share sheet.', false); }); bar.appendChild(b); }
+      if (r.web && !r.virt) sd.insertAdjacentHTML('beforeend', `<p class="shw-note">${r.d === 'in' ? 'The file you opened is wherever you got it from (usually Downloads).' : 'The file was saved to your Downloads. Send it from there, or make it again.'}</p>`);
+      if (!r.virt) {   /* careful deleting: a received station plays its music from inside its file */
+        const del = document.createElement('button'); del.type = 'button'; del.className = 'crw-b shw-del'; const delTxt = canSend ? 'Delete file' : 'Remove from list'; del.textContent = delTxt; let arm = false;
+        del.addEventListener('click', async () => {
+          if (openShare.busy) return;
+          if (canSend && rdyInUse(r)) { say('This file can\'t be deleted: ' + (x ? x.name : 'a station or lineup') + ' plays its music from inside it. Delete that ' + (isSt ? 'station' : 'lineup') + ' first if you want the room back.', true); return; }
+          if (!arm) { arm = true; del.textContent = 'Sure? Tap again'; return; }
+          try { await rdyDelete(r); sel = null; sendTab(); say(canSend ? 'Deleted ' + r.n + '.' : 'Removed from the list.'); }
+          catch (e) { say('Couldn\'t delete it: ' + ((e && e.message) || e), true); }
+        }); bar.appendChild(del);
+      }
     }
   }
+  // the synced details of a station (was the Shared tab): who, since, order, crossfade, now playing, Stop syncing
+  function syncBox(sd, s) {
+    const y = s.sync, shuf = listsOf(s).some(l => l.shuffle);
+    let now = ''; try { if (s.tracks.length) { const L = liveAt(s), t = allT(s)[L.idx]; if (t) now = t.name + ' (' + fmtDur(L.pos) + ' in)'; } } catch (e) {}
+    const g = document.createElement('div'); g.className = 'shw-grp shw-sync';
+    g.innerHTML = `<div class="shw-lg">Listen together</div>
+      <label class="shw-fl">Shared with<input type="text" class="shw-with" maxlength="40" placeholder="Their name"></label>
+      <dl class="shw-dl"><dt>Since</dt><dd>${esc(new Date(y.since).toLocaleDateString())}${y.got ? ' (they sent it)' : ' (you sent it)'}</dd>
+      <dt>Order</dt><dd>${shuf ? 'Shuffled, same on both' : 'In order, looping'}</dd><dt>Crossfade</dt><dd>${y.xf ? y.xf.toFixed(1) + ' s (locked)' : 'Off (locked)'}</dd>
+      ${s.alts && s.alts.length ? `<dt>Times</dt><dd>${esc(y.tz && y.tz !== LTZ ? 'On the sharer\'s clock (' + y.tz.replace(/_/g, ' ') + ')' : 'On this clock')}</dd>` : ''}
+      ${now ? `<dt>Playing now</dt><dd>${esc(now)}</dd>` : ''}</dl>
+      <p>Changing its tracks, stars or order on one phone puts it out of step. Pack it again and send the new file to line them back up.</p>
+      <button type="button" class="crw-b shw-stop" style="align-self:flex-start">Stop syncing</button>
+      <p class="shw-note">Stop syncing turns it back into a regular station on this phone only. It keeps playing where it is, but uses your own crossfade and clock from then on, and can drift from the other phone. The other phone isn't told and keeps its copy.</p>`;
+    sd.appendChild(g);
+    const wi = g.querySelector('.shw-with'); wi.value = y.with || '';
+    wi.addEventListener('change', () => { y.with = wi.value.trim().slice(0, 40); persist(s);
+      for (const r of RDY.all()) if (r.sy && r.id === s.id) r.w = y.with; RDY.save(); if (openShare.who !== '*') openShare.who = y.with; sendTab(); });
+    const stop = g.querySelector('.shw-stop'); let arm = false;
+    stop.addEventListener('click', () => { if (openShare.busy) return; if (!arm) { arm = true; stop.textContent = 'Sure? Tap again'; return; }
+      syncOff(s); renderList(); sendTab(); say('Stopped syncing ' + s.name + '. It\'s a regular station on this phone now.'); });
+  }
+
+  // My Stations & Lineups: pack one, as a copy or (stations) with Listen together
+  function mineView(col, sd) {
+    const ss = real().sort(byDial), lsx = lineups.slice();
+    if (!sel || sel.k === 'rd' || !(sel.k === 'st' ? ss.includes(sel.x) : sel.k === 'lu' && lsx.includes(sel.x))) sel = (S.near && ss.includes(S.near) && S.near.tracks.length) ? { k: 'st', x: S.near } : null;
+    const row = (k, x, i, sub) => `<button type="button" class="shw-row${sel && sel.k === k && sel.x === x ? ' sel' : ''}" data-k="${k}" data-i="${i}"><b>${esc(x.name)}</b>${badge(x.sync)}<small>${esc(sub)}</small></button>`;
+    const items = [];
+    if (ss.length) { items.push('<div class="shw-h">Stations</div>'); ss.forEach((s, i) => items.push(row('st', s, i, freqTxt(s)))); }
+    if (lsx.length) { items.push('<div class="shw-h">Lineups</div>'); lsx.forEach((l, i) => items.push(row('lu', l, i, nTr(l.tracks.length)))); }
+    const list = listIn(col, items, 'Nothing to share yet. Add a station or a lineup with music first.', 'Stations and lineups');
+    list.addEventListener('click', e => { const b = e.target.closest('.shw-row'); if (openShare.busy) return; if (!b) { unpick(); return; }
+      sel = { k: b.dataset.k, x: (b.dataset.k === 'st' ? ss : lsx)[+b.dataset.i] }; list.querySelectorAll('.shw-row').forEach(r => r.classList.toggle('sel', r === b)); side(); });
+    const done = m => { if (m.rec) { openShare.view = 'ready'; openShare.who = '*'; sel = { k: 'rd', p: m.rec.p }; } sendTab(); say(m.msg); };
+    const fail = e => say('Couldn\'t make the share file: ' + ((e && e.message) || e), true);
+    main._side = side; side();
+    function side() {
+      if (!sel) { sd.innerHTML = '<div class="crw-sh">Pick one</div><p>Choose a station or a lineup to pack into a share file. Its music goes with it, so the other phone doesn\'t need the tracks already.</p>'; setGo('Pack & Share', null, true); return; }
+      const x = sel.x, isSt = sel.k === 'st', tracks = isSt ? allT(x) : x.tracks, lus = isSt ? listsOf(x).filter(l => l.lu).length : 0, k = isSt ? 'station' : 'lineup';
+      let mode = isSt && (openShare.mode === 'sync' || x.sync) ? 'sync' : 'copy';
+      sd.innerHTML = `<div class="crw-sh">${isSt ? 'Station' : 'Lineup'}: ${esc(x.name)}</div>
+        <dl class="shw-dl"><dt>Tracks</dt><dd>${tracks.length}</dd>${isSt ? `<dt>Lineups</dt><dd>${lus || 1}</dd><dt>Band</dt><dd>${bandOf(x).toUpperCase()}</dd>` : ''}<dt>Size</dt><dd class="shw-sz">…</dd></dl>
+        <div class="shw-have"></div>${isSt ? `<div class="shw-grp shw-mode" role="radiogroup" aria-label="How to share it"><div class="shw-lg">How to share it</div>
+          <label class="crw-chk shw-chk"><input type="radio" name="shwMode" value="copy"> Give a copy</label>
+          <label class="crw-chk shw-chk"><input type="radio" name="shwMode" value="sync"> Listen together</label></div>` : ''}<div class="shw-opts"></div>`;
+      const sz = sd.querySelector('.shw-sz'); sizeOf(tracks).then(n => { sz.textContent = mb(n); }).catch(() => { sz.textContent = '?'; });
+      const have = RDY.all().filter(r => r.k === k && r.id === x.id), hv = sd.querySelector('.shw-have'), sig = shSig(k, x);
+      if (have.length) {   // already packed: offer that file first, so a second copy isn't made by mistake
+        hv.innerHTML = '<div class="shw-lg">Already ready to go</div>';
+        for (const r of have.slice(0, 4)) { const b = document.createElement('button'); b.type = 'button'; b.className = 'crw-b shw-hv';
+          b.textContent = (r.sy ? 'Synced' : r.d === 'in' ? 'Received' : 'Copy') + (r.w ? (r.d === 'in' ? ' from ' : ' for ') + r.w : '') + (r.at ? ', ' + dayTxt(r.at) : '') + ((r.d === 'out' || r.sy) && r.sig && r.sig !== sig ? ' (changed since)' : '');
+          b.addEventListener('click', () => { if (openShare.busy) return; openShare.view = 'ready'; openShare.who = '*'; sel = { k: 'rd', p: r.p }; sendTab(); }); hv.appendChild(b); }
+        hv.insertAdjacentHTML('beforeend', '<p class="shw-note">Tap one to send it again from Ready to Go. Packing again replaces the file of the same kind.</p>');
+      }
+      const opts = sd.querySelector('.shw-opts');
+      const draw = () => {
+        if (isSt) sd.querySelectorAll('input[name=shwMode]').forEach(i => { i.checked = i.value === mode; });
+        if (mode === 'sync' && x.sync) {   // already synced: its details, and a new file for anyone else
+          opts.innerHTML = ''; syncBox(opts, x);
+          setGo('Pack & Share', async () => { try { const nm = myName(); if (nm) x.sync.from = nm; persist(x); const m = await makeFile(x, true, true, x.sync.with); done(m); } catch (e) { fail(e); } });
+          return;
+        }
+        if (mode === 'sync') {
+          if (!x.tracks.length) { opts.innerHTML = '<p>Add music to this station first. Listen together needs tracks to play.</p>'; setGo('Pack & Share', null, true); return; }
+          opts.innerHTML = `<label class="shw-fl">Sharing with<input type="text" class="shw-with" maxlength="40" placeholder="Their name"></label>
+            <label class="shw-fl">Your name (they'll see it)<input type="text" class="shw-me" maxlength="40" placeholder="Your name"></label>
+            ${ordBox(listsOf(x).some(l => l.shuffle))}
+            <p>Both phones play the same track at the same moment, worked out from the clock, in any time zone. Shuffled stations shuffle the same way on both. Your crossfade (${S.xfOn ? S.xfLen.toFixed(1) + ' s' : 'off'}) is locked in for this station.</p>`;
+          const me = opts.querySelector('.shw-me'); me.value = myName();
+          setGo('Pack & Share', async () => {
+            const who = opts.querySelector('.shw-with').value.trim().slice(0, 40), nm = me.value.trim().slice(0, 40); myName(nm);
+            try { syncOn(x, (opts.querySelector('input[name=shwOrd]:checked') || {}).value); x.sync.with = who; x.sync.from = nm; persist(x); renderList();
+              const m = await makeFile(x, true, true, who); done(m); } catch (e) { fail(e); }
+          });
+          return;
+        }
+        opts.innerHTML = `<label class="shw-fl">Who it's for (optional)<input type="text" class="shw-with" maxlength="40" placeholder="Their name"></label>
+          <label class="shw-fl">Your name (they'll see it)<input type="text" class="shw-me" maxlength="40" placeholder="Your name"></label>
+          <p>${isSt ? 'The other phone gets its own copy of this station and its lineups. It goes on the ' + bandOf(x).toUpperCase() + ' band at a free spot, away from their other stations, and plays on its own. To have both phones play the same thing at the same time, pick Listen together.'
+            : 'The lineup arrives in the other phone\'s Lineups, ready to put on any station.'}</p>`;
+        const me = opts.querySelector('.shw-me'); me.value = myName();
+        setGo('Pack & Share', async () => { const who = opts.querySelector('.shw-with').value.trim().slice(0, 40); myName(me.value.trim().slice(0, 40));
+          try { const m = await makeFile(x, isSt, false, who); done(m); } catch (e) { fail(e); } });
+      };
+      if (isSt) sd.querySelectorAll('input[name=shwMode]').forEach(i => i.addEventListener('change', () => { if (!i.checked || openShare.busy) return; mode = openShare.mode = i.value; say(''); draw(); }));
+      draw();
+    }
+  }
+
+  /* ---- Find Files (was Search) ---- */
   function srchTab() {   // v576 (Mike): find Ghz Tuner files anywhere on the phone (Android app only)
-    main.innerHTML = `<div class="shw-recv"><p>Quick Share always saves what it receives in Downloads. Search finds Ghz Tuner stations, lineups, broadcasts and backups there and moves them into Documents › Ghz Tuner (Sync &amp; Share or Backups).</p>
-      <p>Android's file picker opens at Download: pick the received files (press and hold one to pick several), then tap Select. The app only sees the files you pick, moves the Ghz Tuner ones in and leaves everything else alone.</p>
+    main.innerHTML = `<div class="shw-recv"><p>Quick Share always saves what it receives in Downloads. Find Files finds Ghz Tuner stations, lineups and backups there and moves them into Documents › Ghz Tuner (Sync &amp; Share or Backups).</p>
+      <p>Android's file picker opens at Download: pick the received files (press and hold one to pick several), then tap Select. The app only sees the files you pick, moves the Ghz Tuner ones in and leaves everything else alone. Open them afterwards under Open a New File.</p>
       <button type="button" class="crw-b dflt shw-pick shw-td">Find and move Ghz Tuner files</button><p class="shw-tdm" role="status" aria-live="polite"></p></div>`;
     setGo('', null);
     const run = window.__tidyTab(main.querySelector('.shw-tdm'));
-    main.querySelector('.shw-td').addEventListener('click', run);
+    main.querySelector('.shw-td').addEventListener('click', () => { openShare.scanned = false; run(); });
   }
+  /* ---- Open a New File (was Receive) ---- */
   function recvTab() {
     main.innerHTML = `<div class="shw-recv"><p>Got a file from someone (by Quick Share, Bluetooth, email or a cloud drive)? Open it here. Its station or lineup and all its music are added to this phone. A new station goes on its band at a free spot, away from your other stations; you can change its frequency later.</p>
-      <p>A broadcast plays the same track at the same moment as the phone it came from. Opening a newer broadcast of the same station brings it back in step.</p>
-      <label class="crw-b dflt shw-pick">Open share file…<input type="file" class="shw-in" accept=".zip,application/zip,application/x-zip-compressed"></label><div class="shw-res"></div></div>`;
+      <p>A synced (listen together) station plays the same track at the same moment as the phone it came from. Opening a newer file of the same station brings it back in step.</p>
+      <label class="crw-b dflt shw-pick">Open a file…<input type="file" class="shw-in" accept=".zip,application/zip,application/x-zip-compressed"></label><div class="shw-res"></div></div>`;
     setGo('', null);
     const inp = main.querySelector('.shw-in'), res = main.querySelector('.shw-res');
     inp.addEventListener('change', async () => {
@@ -7149,102 +7404,21 @@ function openShare(startTab, fromFace) {
       busy(true); prog(0); say('Opening ' + f.name + '…'); anim('link'); res.innerHTML = '';
       try {
         const r = await shareImport(f, t => say(t), k => prog(k));
-        if (r.kind === 'lineup') { say('Added the lineup ' + r.name + ' (' + r.n + (r.n === 1 ? ' track' : ' tracks') + '). Find it under Settings, Lineups.'); }
+        try {   // v684: it goes on the Ready to Go list too
+          const u = f.__src && f.__src.u, rel = u && rdyRel(u), x = r.kind === 'lineup' ? r.lu : r.st;
+          RDY.add({ p: rel || (u ? 'uri:' + u : 'in:' + f.name + ':' + Date.now()), n: (f.__src && f.__src.n) || f.name, k: r.kind, sy: !!r.sync, t: r.name, id: x.id, d: 'in',
+            w: r.kind === 'station' && x.sync ? x.sync.with || '' : String(r.from || '').slice(0, 40), at: Date.now(), sz: f.size || 0, sig: shSig(r.kind, x), web: !rel && !u });
+        } catch (e) {}
+        if (r.kind === 'lineup') { say('Added the lineup ' + r.name + ' (' + nTr(r.n) + '). Find it under Settings, Lineups.'); }
         else {
           const s = r.st;
-          say((r.updated ? 'Brought ' + r.name + ' back in sync' : 'Added ' + r.name) + ' (' + r.n + (r.n === 1 ? ' track' : ' tracks') + ', ' + freqTxt(s) + ')' + (r.sync ? ', in sync with the phone it came from.' : '.'));
+          say((r.updated ? 'Brought ' + r.name + ' back in sync' : 'Added ' + r.name) + ' (' + nTr(r.n) + ', ' + freqTxt(s) + ')' + (r.sync ? ', in sync with the phone it came from.' : '.'));
           if (s.tracks.length) { const b = document.createElement('button'); b.type = 'button'; b.className = 'crw-b'; b.textContent = 'Tune to ' + s.name;
             b.addEventListener('click', () => { close(); setBand(bandOf(s)); sweepTo(s.freq); }); res.appendChild(b); }
         }
       } catch (e) { say('Couldn\'t open it: ' + ((e && e.message) || e), true); diag('Import failed: ' + ((e && e.message) || e)); }
       finally { busy(false); prog(null); }
     });
-  }
-  // v387 (Mike): Broadcast starts one (regular stations only, with who it's for); Shared lists the synced stations
-  const ordBox = shuf => `<div class="shw-grp" role="radiogroup" aria-label="Play order, both phones"><div class="shw-lg">Play order (both phones)</div>
-          <label class="crw-chk shw-chk"><input type="radio" name="shwOrd" value="order"${shuf ? '' : ' checked'}> In order, looping</label>
-          <label class="crw-chk shw-chk"><input type="radio" name="shwOrd" value="shuffle"${shuf ? ' checked' : ''}> Shuffled</label></div>`;
-  const myName = v => { try { if (v === undefined) return localStorage.getItem('dfm-shName') || ''; localStorage.setItem('dfm-shName', v); } catch (e) { return ''; } };
-  const withTxt = s => (s.sync && s.sync.with ? 'with ' + s.sync.with : 'not named');
-  // v388 (Mike): tapping off the list (its empty space, or around it) clears the pick
-  function unpick(side) { if (!sel) return; sel = null; main.querySelectorAll('.shw-row').forEach(r => r.classList.remove('sel')); side(); }
-  main.addEventListener('click', e => { if (e.target === main && !openShare.busy && main._side) unpick(main._side); });
-  function castTab() {
-    const ss = real().filter(s => s.tracks.length && !s.sync).sort(byDial);
-    if (!sel || sel.k !== 'bc' || !ss.includes(sel.x)) { const n = S.near && ss.includes(S.near) ? S.near : ss.length === 1 ? ss[0] : null; sel = n ? { k: 'bc', x: n } : null; }
-    const sd = listSide(ss.map((s, i) => row('bc', s, i, freqTxt(s))), real().some(s => s.sync) ? 'Every station with music is already shared. See the Shared tab.' : 'No stations with music yet. Add one first, then broadcast it here.', 'Stations to broadcast');
-    main.querySelector('.shw-list').addEventListener('click', e => { const b = e.target.closest('.shw-row'); if (openShare.busy) return; if (!b) { unpick(side); return; }
-      sel = { k: 'bc', x: ss[+b.dataset.i] }; main.querySelectorAll('.shw-row').forEach(r => r.classList.toggle('sel', r === b)); side(); });
-    main._side = side; side();
-    function side() {
-      say('');
-      if (!sel) { sd.innerHTML = '<div class="crw-sh">Broadcast</div><p>Pick a station to share with someone. Both phones then play the same track at the same moment, worked out from the clock, with no connection between them.</p>'; setGo('Make broadcast file', null, true); return; }
-      const s = sel.x, shuf = listsOf(s).some(l => l.shuffle);
-      sd.innerHTML = `<div class="crw-sh">${esc(s.name)}</div>
-        <dl class="shw-dl"><dt>Tracks</dt><dd>${allT(s).length}</dd><dt>Size</dt><dd class="shw-sz">…</dd></dl>
-        <label class="shw-fl">Sharing with<input type="text" class="shw-with" maxlength="40" placeholder="Their name"></label>
-        <label class="shw-fl">Your name (they'll see it)<input type="text" class="shw-me" maxlength="40" placeholder="Your name"></label>
-        ${ordBox(shuf)}
-        <p>Both phones play the same track at the same moment, worked out from the clock, in any time zone. Shuffled stations shuffle the same way on both. Your crossfade (${S.xfOn ? S.xfLen.toFixed(1) + ' s' : 'off'}) is locked in for this station. Once sent, it moves to the Shared tab.</p>`;
-      const sz = sd.querySelector('.shw-sz'); sizeOf(allT(s)).then(n => { sz.textContent = mb(n); }).catch(() => { sz.textContent = '?'; });
-      const me = sd.querySelector('.shw-me'); me.value = myName();
-      setGo('Make broadcast file', async () => {
-        const who = sd.querySelector('.shw-with').value.trim().slice(0, 40), nm = me.value.trim().slice(0, 40); myName(nm);
-        try { syncOn(s, (sd.querySelector('input[name=shwOrd]:checked') || {}).value); s.sync.with = who; s.sync.from = nm; persist(s);
-          const m = await makeFile(s, true, true); sel = { k: 'sh', x: s }; openShare.who = who; show('shr'); say(m); }
-        catch (e) { say('Couldn\'t make the broadcast file: ' + ((e && e.message) || e), true); }
-      });
-    }
-  }
-  function sharedTab() {
-    // v389 (Mike): a dropdown of the people you share with; picking one lists the stations shared with them
-    const all = real().filter(s => s.sync).sort(byDial), nk = s => s.sync.with || '';
-    const people = [...new Set(all.map(nk))].sort((a, b) => (a === '') - (b === '') || a.localeCompare(b));
-    let who = openShare.who;
-    if (who !== '*' && !people.includes(who)) who = people.length === 1 ? people[0] : null;
-    openShare.who = who;
-    const ss = who == null ? [] : all.filter(s => who === '*' || nk(s) === who);
-    if (sel && (sel.k !== 'sh' || !ss.includes(sel.x))) sel = null;
-    const sd = listSide(ss.map((s, i) => row('sh', s, i, who === '*' ? withTxt(s) : freqTxt(s))).map(h => h.replace('<small class="shw-sy">Synced</small>', '')),
-      !all.length ? 'No shared stations yet. Start one under Broadcast, or open one someone sent you under Receive.' : 'Pick someone above to see the stations you share with them.', 'Shared stations');
-    if (all.length) {
-      const col = document.createElement('div'), lst = main.querySelector('.shw-list'), pk = document.createElement('select');
-      col.className = 'shw-col'; pk.className = 'shw-who'; pk.setAttribute('aria-label', 'Who you share with');
-      const opt = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; pk.appendChild(o); return o; };
-      if (who == null) { const o = opt('', 'Choose who you share with…'); o.disabled = true; o.selected = true; o.dataset.ph = '1'; }
-      for (const p of people) { const n = all.filter(s => nk(s) === p).length; opt('n:' + p, (p || 'Not named') + ' (' + n + (n === 1 ? ' station' : ' stations') + ')'); }
-      if (people.length > 1) opt('*', 'Everyone (' + all.length + ' stations)');
-      if (who != null) pk.value = who === '*' ? '*' : 'n:' + who;
-      pk.addEventListener('change', () => { if (openShare.busy) return; openShare.who = pk.value === '*' ? '*' : pk.value.slice(2); sel = null; sharedTab(); });
-      lst.before(col); col.append(pk, lst);
-    }
-    main.querySelector('.shw-list').addEventListener('click', e => { const b = e.target.closest('.shw-row'); if (openShare.busy) return; if (!b) { unpick(side); return; }
-      sel = { k: 'sh', x: ss[+b.dataset.i] }; main.querySelectorAll('.shw-row').forEach(r => r.classList.toggle('sel', r === b)); side(); });
-    main._side = side; side();
-    function side() {
-      say('');
-      if (!sel) { sd.innerHTML = '<div class="crw-sh">Shared stations</div><p>Stations you share with someone play the same thing on both phones at the same time.</p>'; setGo('', null); return; }
-      const s = sel.x, y = s.sync, shuf = listsOf(s).some(l => l.shuffle);
-      let now = ''; try { if (s.tracks.length) { const L = liveAt(s), t = allT(s)[L.idx]; if (t) now = t.name + ' (' + fmtDur(L.pos) + ' in)'; } } catch (e) {}
-      sd.innerHTML = `<div class="crw-sh">${esc(s.name)} · ${esc(freqTxt(s))}</div>
-        <label class="shw-fl">Shared with<input type="text" class="shw-with" maxlength="40" placeholder="Their name"></label>
-        <dl class="shw-dl"><dt>Since</dt><dd>${esc(new Date(y.since).toLocaleDateString())}${y.got ? ' (they sent it)' : ' (you sent it)'}</dd>
-        <dt>Order</dt><dd>${shuf ? 'Shuffled, same on both' : 'In order, looping'}</dd><dt>Crossfade</dt><dd>${y.xf ? y.xf.toFixed(1) + ' s (locked)' : 'Off (locked)'}</dd>
-        ${s.alts && s.alts.length ? `<dt>Times</dt><dd>${esc(y.tz && y.tz !== LTZ ? 'On the sharer\'s clock (' + y.tz.replace(/_/g, ' ') + ')' : 'On this clock')}</dd>` : ''}
-        ${now ? `<dt>Playing now</dt><dd>${esc(now)}</dd>` : ''}</dl>
-        <p>Changing its tracks, stars or order on one phone puts it out of step. Make a new broadcast file and send it again to line them back up.</p>
-        <button type="button" class="crw-b shw-stop" style="align-self:flex-start">Stop syncing</button>
-        <p class="shw-note">Stop syncing turns it back into a regular station on this phone only. It keeps playing where it is, but uses your own crossfade and clock from then on, and can drift from the other phone. The other phone isn't told and keeps its copy.</p>`;
-      const wi = sd.querySelector('.shw-with'); wi.value = y.with || '';
-      wi.addEventListener('change', () => { y.with = wi.value.trim().slice(0, 40); persist(s); if (openShare.who !== '*') openShare.who = y.with; sharedTab(); });
-      const stop = sd.querySelector('.shw-stop'); let arm = false;
-      stop.addEventListener('click', () => { if (!arm) { arm = true; stop.textContent = 'Sure? Tap again'; return; }
-        syncOff(s); renderList(); sel = null; sharedTab(); say('Stopped syncing ' + s.name + '. It\'s a regular station on this phone now.'); });
-      setGo('Make broadcast file', async () => {
-        try { const nm = myName(); if (nm) y.from = nm; persist(s); const m = await makeFile(s, true, true); sharedTab(); say(m); }
-        catch (e) { say('Couldn\'t make the broadcast file: ' + ((e && e.message) || e), true); }
-      });
-    }
   }
   show(tab);
 }
