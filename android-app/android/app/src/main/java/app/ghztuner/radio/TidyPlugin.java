@@ -155,6 +155,15 @@ public class TidyPlugin extends Plugin {
             sub = fd == null ? null : kindOf(new File("/proc/self/fd/" + fd.getFd()), name);
         } catch (Exception e) { sub = null; }
         if (sub == null) return null;
+        // v685: a file picked from inside Documents/Ghz Tuner is already in place - use it as it is (no copy, nothing deleted)
+        try (ParcelFileDescriptor fd = getContext().getContentResolver().openFileDescriptor(doc, "r")) {
+            File real = fd == null ? null : new File("/proc/self/fd/" + fd.getFd()).getCanonicalFile();
+            if (real != null && real.getPath().startsWith(home.getCanonicalPath() + File.separator) && real.isFile()) {
+                String rel = real.getParentFile().getCanonicalPath().substring(home.getCanonicalPath().length() + 1);
+                JSObject m = new JSObject(); m.put("name", real.getName()); m.put("from", "Ghz Tuner"); m.put("to", rel); m.put("src", doc.toString()); m.put("dst", real.getPath()); m.put("left", false); m.put("was", name); m.put("size", real.length()); m.put("same", true);
+                return m;
+            }
+        } catch (Exception e) { /* copy it as before */ }
         File dir = new File(home, sub);
         if (!dir.isDirectory() && !dir.mkdirs()) return null;
         File to = freeName(dir, name);

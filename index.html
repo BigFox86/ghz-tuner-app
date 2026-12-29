@@ -168,6 +168,7 @@
 <!-- v635 (Mike): Options > Back End Tools (new button above Obligatory Stuff and Things, win-btools): Backups, Updates, Debugging and Crash reports moved there from Basic options. -->
 <!-- v634 (Mike): station titles fixed spots - Analog title centred in the dial; Digital + desktop players: title always top left, star rating always top right; the title/star position settings are gone. -->
 <!-- v633 (Mike): Station titles - each radio face's settings get a Station titles button: show the playing station's name on the face (Analog in the dial between Stereo and the signal bars, like the big analog widget; Digital as 14-segment letters; desktop players in their pixel font) and, on Digital and the desktop players, top centre or top right - the title and the star rating always take opposite spots. -->
+<!-- v685 (Mike): Find Files folded into Open a New File - pick several files; the Android app moves them into Documents/Ghz Tuner and adds every station and lineup (backups only moved). Picking a file already in the folder no longer copies it. -->
 <!-- v684 (Mike): Sharing reorganised - tabs Copy & Share (Ready to Go list of every packed file, made or received, synced ones marked, with sync details + Stop syncing; My Stations & Lineups packs a copy or Listen together), Open a New File (was Receive), Find Files (was Search). Broadcast + Shared tabs folded in. Tapping a synced station in Stations warns first (Go Back / Continue). -->
 <!-- v682 (Mike): Sharing lists - Stations and Lineups headings are shaded bands with a clear dividing line between the two parts. -->
 <!-- v677 (Mike): the preset pop-up names the frequency followed by the station title. -->
@@ -2490,6 +2491,7 @@ body.win-open { overflow: hidden; }
 .shw-have { display: flex; flex-direction: column; gap: 4px; } .shw-have:empty { display: none; }
 .shw-have .crw-b { text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 26px; }
 .shw-side .shw-grp p { font-size: 12px; }
+.shw-done { margin: 0; padding-left: 18px; font-size: 12px; line-height: 1.4; } .shw-done li + li { margin-top: 3px; }
 .sw-warn p { margin: 0 0 10px; line-height: 1.45; }
 .sw-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
 :root:is([data-xp], [data-fxp]) .shw-lg { color: #0046d5; }
@@ -7140,7 +7142,7 @@ async function rdyDelete(r) {
 // the Share window, opened from the desktop players' Share tab; same window look as the Sunset cruise car menus
 /* v684 (Mike): three tabs. Copy & Share = Ready to Go (every packed file, synced ones marked, sync details + Stop syncing
    under them) and My Stations & Lineups (pack one as a copy, or with Listen together). Open a New File = the old Receive.
-   Find Files = the old Search (Android app). Broadcast and Shared are folded into Copy & Share. */
+   Find Files = the old Search (Android app; v685 folded into Open a New File). Broadcast and Shared are folded into Copy & Share. */
 function openShare(startTab, fromFace) {
   let ov = openShare.ov;
   if (!ov) {
@@ -7153,7 +7155,7 @@ function openShare(startTab, fromFace) {
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const ico = '<svg viewBox="0 0 26 18" aria-hidden="true"><circle cx="7" cy="9" r="3" fill="#fff"/><circle cx="19" cy="4" r="3" fill="#fff"/><circle cx="19" cy="14" r="3" fill="#fff"/><path d="M7 9L19 4M7 9l12 5" stroke="#fff" stroke-width="1.6"/></svg>';
   ov.innerHTML = `<div class="crw" role="dialog" aria-label="Sharing"><div class="crw-t">${ico}<b>Sharing</b><button type="button" class="crw-b crw-x" aria-label="Close"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg></button></div>
-    <div class="crw-tabs" role="tablist"><button type="button" class="crw-tab" data-t="send">Copy &amp; Share</button><button type="button" class="crw-tab" data-t="recv">Open a New File</button>${window.__tidyTab ? '<button type="button" class="crw-tab" data-t="srch">Find Files</button>' : ''}</div>
+    <div class="crw-tabs" role="tablist"><button type="button" class="crw-tab" data-t="send">Copy &amp; Share</button><button type="button" class="crw-tab" data-t="recv">Open a New File</button></div>
     <div class="crw-main cr2"></div>
     <div class="shw-anim" style="display:none;justify-content:center;align-items:center;padding:8px 0 4px;min-height:64px"><img alt="" style="max-width:90%;height:auto;image-rendering:pixelated"></div><div class="crw-foot shw-foot"><span class="shw-st" aria-live="polite"></span><button type="button" class="crw-b shw-close">Close</button><button type="button" class="crw-b dflt shw-go"></button></div>
     <div class="shw-prog" hidden><i></i></div></div>`;
@@ -7166,7 +7168,7 @@ function openShare(startTab, fromFace) {
   const say = (t, err) => { stEl.textContent = t || ''; stEl.classList.toggle('err', !!err); };
   const prog = k => { if (k == null) { pg.hidden = true; return; } pg.hidden = false; pgi.style.width = Math.round(Math.max(0, Math.min(1, k)) * 100) + '%'; };
   const busy = b => { openShare.busy = b; if (!b) anim(null); W.querySelectorAll('button, input, select').forEach(x => { if (!x.classList.contains('shw-keep')) x.disabled = b; }); };
-  let tab = startTab === 'recv' || startTab === 'srch' ? startTab : 'send', sel = null, goFn = null;
+  let tab = startTab === 'recv' || startTab === 'srch' ? 'recv' : 'send', sel = null, goFn = null;
   const real = () => stations.concat(idle).filter(s => !s.demo);
   const setGo = (label, fn, dis) => { go.hidden = !label; go.textContent = label || ''; goFn = fn; go.disabled = !!dis; };
   go.addEventListener('click', () => goFn && goFn());
@@ -7176,7 +7178,7 @@ function openShare(startTab, fromFace) {
   function show(t) {
     tab = t; say(''); prog(null); main._side = null;
     W.querySelectorAll('.crw-tab').forEach(x => { x.classList.toggle('on', x.dataset.t === t); x.setAttribute('aria-selected', String(x.dataset.t === t)); });
-    if (t === 'recv') recvTab(); else if (t === 'srch') srchTab(); else sendTab();
+    if (t === 'recv') recvTab(); else sendTab();
   }
   W.querySelectorAll('.crw-tab').forEach(x => x.addEventListener('click', () => { if (!openShare.busy) show(x.dataset.t); }));
   const freqTxt = s => bandOf(s).toUpperCase() + ' ' + BANDS[bandOf(s)].fmt(s.freq);
@@ -7383,41 +7385,72 @@ function openShare(startTab, fromFace) {
     }
   }
 
-  /* ---- Find Files (was Search) ---- */
-  function srchTab() {   // v576 (Mike): find Ghz Tuner files anywhere on the phone (Android app only)
-    main.innerHTML = `<div class="shw-recv"><p>Quick Share always saves what it receives in Downloads. Find Files finds Ghz Tuner stations, lineups and backups there and moves them into Documents › Ghz Tuner (Sync &amp; Share or Backups).</p>
-      <p>Android's file picker opens at Download: pick the received files (press and hold one to pick several), then tap Select. The app only sees the files you pick, moves the Ghz Tuner ones in and leaves everything else alone. Open them afterwards under Open a New File.</p>
-      <button type="button" class="crw-b dflt shw-pick shw-td">Find and move Ghz Tuner files</button><p class="shw-tdm" role="status" aria-live="polite"></p></div>`;
-    setGo('', null);
-    const run = window.__tidyTab(main.querySelector('.shw-tdm'));
-    main.querySelector('.shw-td').addEventListener('click', () => { openShare.scanned = false; run(); });
-  }
-  /* ---- Open a New File (was Receive) ---- */
+  /* ---- Open a New File (was Receive; v685 (Mike): Find Files folded in) ---- */
+  /* Pick one or more files. In the Android app they open in Android's file picker at Download, are moved into
+     Documents › Ghz Tuner (like Find Files did), and every station and lineup in them is added. Backups are only moved. */
   function recvTab() {
-    main.innerHTML = `<div class="shw-recv"><p>Got a file from someone (by Quick Share, Bluetooth, email or a cloud drive)? Open it here. Its station or lineup and all its music are added to this phone. A new station goes on its band at a free spot, away from your other stations; you can change its frequency later.</p>
+    const T = NATIVE && Capacitor.Plugins.Tidy && Capacitor.Plugins.Tidy.pickFiles ? Capacitor.Plugins.Tidy : null;
+    main.innerHTML = `<div class="shw-recv"><p>Got files from someone (by Quick Share, Bluetooth, email or a cloud drive)? Open them here. Each station or lineup and all its music are added to this phone. A new station goes on its band at a free spot, away from your other stations; you can change its frequency later.</p>
+      ${T ? '<p>Android\'s file picker opens at Download, where Quick Share saves what it receives. Press and hold a file to pick several, then tap Select. Ghz Tuner files are moved into Documents › Ghz Tuner, so they\'re kept safe; backups go to Backups, ready to restore under Basic options › Backups. Anything else is left alone.</p>' : ''}
       <p>A synced (listen together) station plays the same track at the same moment as the phone it came from. Opening a newer file of the same station brings it back in step.</p>
-      <label class="crw-b dflt shw-pick">Open a file…<input type="file" class="shw-in" accept=".zip,application/zip,application/x-zip-compressed"></label><div class="shw-res"></div></div>`;
+      ${T ? '<button type="button" class="crw-b dflt shw-pick shw-np">Open files…</button>' : '<label class="crw-b dflt shw-pick">Open files…<input type="file" class="shw-in" multiple accept=".zip,application/zip,application/x-zip-compressed"></label>'}<div class="shw-res"></div></div>`;
     setGo('', null);
-    const inp = main.querySelector('.shw-in'), res = main.querySelector('.shw-res');
-    inp.addEventListener('change', async () => {
-      const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
-      busy(true); prog(0); say('Opening ' + f.name + '…'); anim('link'); res.innerHTML = '';
+    const res = main.querySelector('.shw-res');
+    const one = async (f, rel) => {   // adds one share file; returns a line for the summary
+      const r = await shareImport(f, t => say(t), k => prog(k));
+      try {   // v684: it goes on the Ready to Go list too
+        const u = f.__src && f.__src.u; rel = rel || (u && rdyRel(u)); const x = r.kind === 'lineup' ? r.lu : r.st;
+        RDY.add({ p: rel || (u ? 'uri:' + u : 'in:' + f.name + ':' + Date.now()), n: (rel && rel.split('/').pop()) || (f.__src && f.__src.n) || f.name, k: r.kind, sy: !!r.sync, t: r.name, id: x.id, d: 'in',
+          w: r.kind === 'station' && x.sync ? x.sync.with || '' : String(r.from || '').slice(0, 40), at: Date.now(), sz: f.size || 0, sig: shSig(r.kind, x), web: !rel && !u });
+      } catch (e) {}
+      if (r.kind === 'lineup') return { t: 'Added the lineup ' + r.name + ' (' + nTr(r.n) + ').' };
+      const s = r.st;
+      return { s, t: (r.updated ? 'Brought ' + r.name + ' back in sync' : 'Added ' + r.name) + ' (' + nTr(r.n) + ', ' + freqTxt(s) + ')' + (r.sync ? ', in sync with the phone it came from.' : '.') };
+    };
+    const run = async list => {   // list = [{ f: File-like, rel?, name }]
+      busy(true); prog(0); anim('link'); res.innerHTML = '';
+      const out = [], tune = [];
       try {
-        const r = await shareImport(f, t => say(t), k => prog(k));
-        try {   // v684: it goes on the Ready to Go list too
-          const u = f.__src && f.__src.u, rel = u && rdyRel(u), x = r.kind === 'lineup' ? r.lu : r.st;
-          RDY.add({ p: rel || (u ? 'uri:' + u : 'in:' + f.name + ':' + Date.now()), n: (f.__src && f.__src.n) || f.name, k: r.kind, sy: !!r.sync, t: r.name, id: x.id, d: 'in',
-            w: r.kind === 'station' && x.sync ? x.sync.with || '' : String(r.from || '').slice(0, 40), at: Date.now(), sz: f.size || 0, sig: shSig(r.kind, x), web: !rel && !u });
-        } catch (e) {}
-        if (r.kind === 'lineup') { say('Added the lineup ' + r.name + ' (' + nTr(r.n) + '). Find it under Settings, Lineups.'); }
-        else {
-          const s = r.st;
-          say((r.updated ? 'Brought ' + r.name + ' back in sync' : 'Added ' + r.name) + ' (' + nTr(r.n) + ', ' + freqTxt(s) + ')' + (r.sync ? ', in sync with the phone it came from.' : '.'));
-          if (s.tracks.length) { const b = document.createElement('button'); b.type = 'button'; b.className = 'crw-b'; b.textContent = 'Tune to ' + s.name;
-            b.addEventListener('click', () => { close(); setBand(bandOf(s)); sweepTo(s.freq); }); res.appendChild(b); }
+        for (let i = 0; i < list.length; i++) {
+          const it = list[i]; say((list.length > 1 ? '(' + (i + 1) + ' of ' + list.length + ') ' : '') + 'Opening ' + it.name + '…');
+          try { const o = await one(it.f, it.rel); out.push(o.t); if (o.s && o.s.tracks.length) tune.push(o.s); }
+          catch (e) { out.push('Couldn\'t open ' + it.name + ': ' + ((e && e.message) || e)); diag('Import failed: ' + ((e && e.message) || e)); }
         }
-      } catch (e) { say('Couldn\'t open it: ' + ((e && e.message) || e), true); diag('Import failed: ' + ((e && e.message) || e)); }
-      finally { busy(false); prog(null); }
+      } finally { busy(false); prog(null); }
+      return { out, tune };
+    };
+    const show = (lines, tune, err) => {
+      say(lines.length === 1 ? lines[0] : lines.length ? 'Done. See the list below.' : '', err);
+      if (lines.length > 1) { const ul = document.createElement('ul'); ul.className = 'shw-done'; for (const l of lines) { const li = document.createElement('li'); li.textContent = l; ul.appendChild(li); } res.appendChild(ul); }
+      for (const s of tune.slice(0, 3)) { const b = document.createElement('button'); b.type = 'button'; b.className = 'crw-b'; b.textContent = 'Tune to ' + s.name;
+        b.addEventListener('click', () => { close(); setBand(bandOf(s)); sweepTo(s.freq); }); res.appendChild(b); }
+    };
+    if (!T) {
+      const inp = main.querySelector('.shw-in');
+      inp.addEventListener('change', async () => {
+        const fs = [...(inp.files || [])]; inp.value = ''; if (!fs.length) return;
+        const r = await run(fs.map(f => ({ f, name: f.name }))); show(r.out, r.tune, r.out.length === 1 && /^Couldn't/.test(r.out[0]));
+      });
+      return;
+    }
+    main.querySelector('.shw-np').addEventListener('click', async () => {
+      if (openShare.busy) return;
+      say('Pick the files to open (press and hold one to pick several), then tap Select.'); res.innerHTML = '';
+      let r; try { r = await T.pickFiles(); } catch (e) { say((e && e.message) || String(e), true); return; }
+      const mv = (r && r.moved) || []; exMoved(mv); openShare.scanned = false;
+      if (!r || !r.picked) { say('No files were picked.'); return; }
+      if (mv.length) window.__dfmLog('moved ' + mv.length + ' picked Ghz Tuner file(s) into Documents/Ghz Tuner');
+      const FS = Capacitor.Plugins.Filesystem, list = [], lines = [];
+      for (const m of mv) {
+        const rel = m.to + '/' + m.name;
+        if (!String(m.to).startsWith('Sync & Share')) { lines.push('Moved the backup ' + m.name + ' into Documents › Ghz Tuner › Backups. Restore it under Basic options › Backups.'); continue; }
+        let size = +m.size; if (!(size > 0)) { try { size = +(await FS.stat({ path: BK_DIR + '/' + rel, directory: 'DOCUMENTS' })).size; } catch (e) {} }
+        list.push({ f: exFile({ u: m.dst, s: size }, m.name), rel, name: m.name });
+      }
+      const done = list.length ? await run(list) : { out: [], tune: [] };
+      const all = done.out.concat(lines);
+      if (r.skipped) all.push(r.skipped + (r.skipped === 1 ? ' picked file isn\'t a Ghz Tuner file' : ' picked files aren\'t Ghz Tuner files') + ', so ' + (r.skipped === 1 ? 'it was' : 'they were') + ' left alone.');
+      show(all, done.tune, !mv.length);
     });
   }
   show(tab);
