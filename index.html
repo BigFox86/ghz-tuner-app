@@ -1,4 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
+<!-- v687 (Mike): landscape startup - the company credit no longer touches the splash logo: it starts climbing as soon as the sky rolls off and leaves faster, its lettering is sized by screen height too, and the logo waits to fade in until the credit is clear of it. Portrait unchanged. -->
 <!-- v686 (Mike): Big Fox Interactive LLC - the startup sequence's last credit is the company (Composed by / Big Fox Interactive LLC, on two lines); the app is now sold, so the creator's note and the rolling credits no longer say it is free or ask for donations; the company is named in the Credits page, rolling credits and privacy policy; Mike himself is Foxy (not Fox) in the note and both credits. -->
 <!-- v680 (Mike): Analog Classic station dots are off by default on the first start (a saved choice is kept). -->
 <!-- v679 (Mike): Polygon sea contrails stay later in the evening - they fade out from just before sunset into the dusk (pl .75-.87). -->
@@ -276,6 +277,7 @@ input, textarea, [contenteditable], [contenteditable] * { -webkit-user-select: t
 #spl img.spl-lg { left: 10%; top: 10%; width: 80%; height: 80%; object-fit: contain; }
 #spl.in .spl-bg { opacity: 1; transition: opacity 1.4s ease; }
 #spl.in .spl-lg { opacity: 1; transition: opacity 1.4s ease; }
+#spl.fxh .spl-lg { opacity: 0 !important; transition: none !important; }   /* v687 (Mike): landscape - the logo waits until the company credit has climbed clear of it */
 /* finale: scene goes in ~2.2 s, the logo lingers and is gone at 3 s, then the black lifts off the radio */
 #spl.out .spl-bg { opacity: 0; transition: opacity 2.2s cubic-bezier(.4,0,.6,1); }
 #spl.out .spl-lg { opacity: 0; transition: opacity 1.6s cubic-bezier(.45,0,.7,1) 1.4s; }
@@ -448,7 +450,7 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
 #btFox.on { opacity: 1; }
 #btFox.lift { opacity: 0; transition: opacity .5s ease; }
 #btFox small { display: block; font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--bt-a2, #ffe58a); opacity: .9; margin-bottom: 10px; }
-#btFox b { display: block; font-weight: 400; font-size: clamp(20px, 5.6vw, 36px); line-height: 1.35; letter-spacing: .1em; color: var(--bt-a, #F5B638); }
+#btFox b { display: block; font-weight: 400; font-size: clamp(20px, min(5.6vw, 7vh), 36px); line-height: 1.35; letter-spacing: .1em; color: var(--bt-a, #F5B638); }
 </style>
 <div id="boot" aria-hidden="true"><canvas></canvas><div class="bt-k"><small></small><b></b></div><div class="bt-c"></div><div class="bt-u"></div></div>
 <script>
@@ -458,7 +460,7 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
   window.__dfmBootGo = new Promise(r => { go = r; });   /* v644: resolves when the sky really starts (after the black hold) - the intro music waits for it */
   const spE = () => document.getElementById('spl');   /* v552: the splash lies over this sky, see-through until the sky is gone */
   const end = () => { go(); if (!el.isConnected) return; window.__dfmBootDone = 1; el.classList.add('out'); { const p = spE(); p && p.classList.remove('np'); }
-    setTimeout(() => { el.remove(); fox.remove(); const p = spE(); p && p.classList.remove('ov'); }, 6400); done(); };
+    setTimeout(() => { el.remove(); fox.remove(); const p = spE(); p && p.classList.remove('ov', 'fxh'); }, 6400); done(); };
   const fox = document.createElement('div'); fox.id = 'btFox'; fox.setAttribute('aria-hidden', 'true'); fox.innerHTML = '<small>Composed by</small><b>Big Fox<br>Interactive LLC</b>';   /* v686 (Mike): the company */
   let D = null; try { D = JSON.parse(localStorage.getItem('dfm-boot')); } catch (e) {}
   /* v645 (Mike): first start - nothing saved yet, so draw what the app is about to make. v659: the three demo stations (Prosperity 93.0, Liberty 98.0, Family 103.0), three tracks each */
@@ -661,9 +663,18 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
       bk.classList.toggle('on', !!c && t < c[0] + 1.7 && riseT == null); }   /* v529 (Mike): ending or skipping takes the credits away with it */
     /* v566: Fox fades in like the others, stays put while the sky starts rolling (dragging behind), drifts up above the logo, holds, then slides out of the top */
     { const on = t >= FOX && (riseT == null ? true : riseT >= FOX + .6); fox.classList.toggle('on', on);
-      if (on && riseT != null) { const u = t - riseT, p = Math.min(1, Math.max(0, (u - .5) / 5.8)), f = .25 * p + .75 * p * p,   /* v567 (Mike): one climb that never stops - same start (.5 s) and exit (6.3 s), speeding up as it goes */
+      const land = W > H;   /* v687 (Mike): landscape has no room above the logo, so the credit leaves sooner and the logo waits for it */
+      if (on && riseT != null) { const u = t - riseT, p = land ? Math.min(1, Math.max(0, u / 2)) : Math.min(1, Math.max(0, (u - .5) / 5.8)), f = land ? .45 * p + .55 * p * p : .25 * p + .75 * p * p,   /* v567 (Mike): one climb that never stops - same start (.5 s) and exit (6.3 s), speeding up as it goes */
           y0 = .4 * H, y = y0 - f * (y0 + 150), k = 1;   /* v568 (Mike): Fox keeps its size */
-        fox.style.transform = 'translateY(' + (y - y0).toFixed(1) + 'px) scale(' + k.toFixed(3) + ')'; } }
+        fox.style.transform = 'translateY(' + (y - y0).toFixed(1) + 'px) scale(' + k.toFixed(3) + ')'; }
+      { const sp = spE(); if (sp) { let hold = false;
+          if (land && on && fox.isConnected && !fox.classList.contains('lift')) { const lg = sp.querySelector('img.spl-lg'), fr = fox.querySelector('b').getBoundingClientRect(), fs = fox.querySelector('small').getBoundingClientRect();
+            if (lg && fr.bottom > 0) { const r = lg.getBoundingClientRect(), nw = lg.naturalWidth || 596, nh = lg.naturalHeight || 613, sc = Math.min(r.width / nw, r.height / nh), dw = nw * sc, dh = nh * sc,
+                op = getComputedStyle(lg).objectPosition.split(' '), ox = /^0/.test(op[0]) ? 0 : /^100/.test(op[0]) ? r.width - dw : (r.width - dw) / 2, oy = /^0/.test(op[1] || '') ? 0 : /^100/.test(op[1] || '') ? r.height - dh : (r.height - dh) / 2,
+                L = r.left + ox - 8, Tp = r.top + oy - 8, Rt = L + dw + 16, B = Tp + dh + 16, top = Math.min(fr.top, fs.top), lt = Math.min(fr.left, fs.left), rt = Math.max(fr.right, fs.right);
+              hold = !(fr.bottom < Tp || top > B || rt < L || lt > Rt); } }   /* the credit's lettering still overlaps the logo's own picture (plus a small margin) */
+          if (riseT != null && t - riseT >= 4) hold = false;   /* never keep the logo away for long */
+          if (sp.classList.contains('fxh') !== hold) sp.classList.toggle('fxh', hold); } } }
     if (riseT != null && !document.getElementById('spl')) { el.remove(); fox.remove(); return; }
     { const p = spE(); if (p && p.classList.contains('lift')) { el.classList.add('lift'); fox.classList.add('lift'); } }   /* v552: the splash lifting off the radio takes the sky with it */   /* v529: splash already gone - don't roll stars over the radio */
     if (t >= T - .3 && riseT == null) riseT = t;
