@@ -1,4 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
+<!-- v686 (Mike): Big Fox Interactive LLC - the startup sequence's last credit is the company (Composed by / Big Fox Interactive LLC, on two lines); the app is now sold, so the creator's note and the rolling credits no longer say it is free or ask for donations; the company is named in the Credits page, rolling credits and privacy policy; Mike himself is Foxy (not Fox) in the note and both credits. -->
 <!-- v680 (Mike): Analog Classic station dots are off by default on the first start (a saved choice is kept). -->
 <!-- v679 (Mike): Polygon sea contrails stay later in the evening - they fade out from just before sunset into the dusk (pl .75-.87). -->
 <!-- v678 (Mike): Polygon sea - contrails start fading in sooner (first light) and slowly, and stay later into the evening, and at night a contrail near the moon's glow shows faintly; the boats' dark reflections reach boats beside the sun's/moon's path, stretch longer and lean away from the light the lower it is; the moon's light on clouds (and its rays) and boats eases in more slowly in the evening. -->
@@ -447,7 +448,7 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
 #btFox.on { opacity: 1; }
 #btFox.lift { opacity: 0; transition: opacity .5s ease; }
 #btFox small { display: block; font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--bt-a2, #ffe58a); opacity: .9; margin-bottom: 10px; }
-#btFox b { display: block; font-weight: 400; font-size: clamp(26px, 7vw, 40px); letter-spacing: .12em; color: var(--bt-a, #F5B638); }
+#btFox b { display: block; font-weight: 400; font-size: clamp(20px, 5.6vw, 36px); line-height: 1.35; letter-spacing: .1em; color: var(--bt-a, #F5B638); }
 </style>
 <div id="boot" aria-hidden="true"><canvas></canvas><div class="bt-k"><small></small><b></b></div><div class="bt-c"></div><div class="bt-u"></div></div>
 <script>
@@ -458,7 +459,7 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
   const spE = () => document.getElementById('spl');   /* v552: the splash lies over this sky, see-through until the sky is gone */
   const end = () => { go(); if (!el.isConnected) return; window.__dfmBootDone = 1; el.classList.add('out'); { const p = spE(); p && p.classList.remove('np'); }
     setTimeout(() => { el.remove(); fox.remove(); const p = spE(); p && p.classList.remove('ov'); }, 6400); done(); };
-  const fox = document.createElement('div'); fox.id = 'btFox'; fox.setAttribute('aria-hidden', 'true'); fox.innerHTML = '<small>Composed by</small><b>Fox</b>';
+  const fox = document.createElement('div'); fox.id = 'btFox'; fox.setAttribute('aria-hidden', 'true'); fox.innerHTML = '<small>Composed by</small><b>Big Fox<br>Interactive LLC</b>';   /* v686 (Mike): the company */
   let D = null; try { D = JSON.parse(localStorage.getItem('dfm-boot')); } catch (e) {}
   /* v645 (Mike): first start - nothing saved yet, so draw what the app is about to make. v659: the three demo stations (Prosperity 93.0, Liberty 98.0, Family 103.0), three tracks each */
   try { if (!D && localStorage.getItem('dfm-starter') == null) D = { s: [3, 3, 3], n: 3, l: 3, lu: [3, 3, 3], t: 9, d: [188, 186, 148, 188, 143, 146, 152, 122, 126], fq: [.25, .5, .75], sl: [[1], [0], [2]], lx: [[3, 4, 5], [0, 1, 2], [6, 7, 8]], at: [523, 478, 400], la: [478, 523, 400] }; } catch (e) {}
@@ -3401,11 +3402,11 @@ body.win-open { overflow: hidden; }
         <p>Somewhere along the way, I also found myself wanting to recreate another aspect of radio that I think we've largely taken for granted over the years. The shared experience of listening.</p>
         <p>There's something rather special about knowing that someone else, somewhere out there, is listening to the very same song at the very same moment you are. So I wanted to give people the ability to share their music, build and exchange their own radio stations, and even synchronize their simulated broadcasts with one another, regardless of the distance between them.</p>
         <p>It could have ended with getting the bare bones working for myself and calling it a day, but I wanted to share it with those who would get it. And if I was going to do that, then it needed more TLC. What started as a little personal project, fueled by nostalgia and an admittedly questionable amount of attention to detail, eventually grew into something considerably more ambitious, consuming a bunch of my free time along the way.</p>
-        <p>I've decided to make this application available free without ads. There's no obligation to contribute anything, and I'm genuinely happy just knowing that someone else out there might enjoy this thing I put together.</p>
-        <p>That being said, if you find yourself genuinely enjoying this app and would like to encourage my silly behavior by throwing a few bucks my way for the time, effort, and occasional loss of sanity that went into making it, that would be pretty damn cool of you.</p>
-        <p>Regardless of whether you donate, thank you for giving my little passion project a chance.</p>
+        <p>There are no ads in it, and I'm genuinely happy just knowing that someone else out there might enjoy this thing I put together.</p>
+        <p>By buying it, you've officially encouraged my silly behavior and thrown a few bucks my way for the time, effort, and occasional loss of sanity that went into making it, which is pretty damn cool of you.</p>
+        <p>Thank you for giving my little passion project a chance.</p>
         <p>Enjoy the airwaves.</p>
-        <p class="note-sig">— Fox</p>
+        <p class="note-sig">— Foxy</p>
       </div>
   </div>
 </div>
@@ -3417,12 +3418,14 @@ body.win-open { overflow: hidden; }
   </div>
   <div class="win-b">
       <div class="group note-txt pv-txt">
+        <h4 class="pv-h">Published by</h4>
+        <p>Big Fox Interactive LLC.</p>
         <h4 class="pv-h">Created by</h4>
-        <p>Fox: idea, design, art direction, music direction and testing.</p>
+        <p>Foxy: idea, design, art direction, music direction and testing.</p>
         <h4 class="pv-h">Programming</h4>
         <p>Claude, by Anthropic.</p>
         <h4 class="pv-h">Concept development</h4>
-        <p>Fox and ChatGPT, by OpenAI.</p>
+        <p>Foxy and ChatGPT, by OpenAI.</p>
         <h4 class="pv-h">Visualizer artwork and logo design</h4>
         <p>ChatGPT, by OpenAI.</p>
         <h4 class="pv-h">Original music</h4>
@@ -3443,6 +3446,7 @@ body.win-open { overflow: hidden; }
         <h4 class="pv-h">Special thanks</h4>
         <p>The DJs, writers and artists behind the GTA radio stations, and the programmers who made it happen. They’re the reason this exists.</p>
         <p>Ghz Tuner App is not affiliated with or endorsed by Rockstar Games.</p>
+        <p>© 2026 Big Fox Interactive LLC. All rights reserved.</p>
       </div>
   </div>
 </div>
@@ -3456,7 +3460,7 @@ body.win-open { overflow: hidden; }
       <div class="group note-txt pv-txt">
         <p class="pv-date">Last updated December 30, 2026</p>
         <h4 class="pv-h">The short version</h4>
-        <p>The Ghz Tuner App has no accounts, no ads, no analytics and no tracking, and it has no server of its own. Your music, stations, lineups, settings and crash reports stay on your phone. Nothing about you is sent to me or to anyone else unless you choose to share it yourself.</p>
+        <p>The Ghz Tuner App has no accounts, no ads, no analytics and no tracking, and it has no server of its own. Your music, stations, lineups, settings and crash reports stay on your phone. Nothing about you is sent to us (Big Fox Interactive LLC) or to anyone else unless you choose to share it yourself.</p>
         <h4 class="pv-h">What the app keeps on your phone</h4>
         <ul>
           <li><b>Your settings, stations and lineups</b>, including star ratings, schedules, colours, the menu theme and your intro choices. They live in the app's own storage on your phone (in the web version, the browser's storage for this app).</li>
@@ -3493,7 +3497,7 @@ body.win-open { overflow: hidden; }
         <p>Delete stations, lineups and tracks inside the app at any time. Uninstalling the Android app removes everything in its own storage. The Documents/Ghz Tuner folder stays until you delete it in the Files app. In the web version, clearing the site's data in your browser removes everything.</p>
         <h4 class="pv-h">Changes</h4>
         <p>If the app ever starts handling your information differently, this page will be updated to say so, with a new date at the top.</p>
-        <p class="note-sig">— Fox</p>
+        <p class="note-sig">— Big Fox Interactive LLC</p>
       </div>
   </div>
 </div>
@@ -8589,35 +8593,37 @@ const HD_P = '.win-h h3, .info h2, .thm-n, .panel > h2, .face-opt > b, .cf-opt >
 const CR = { on: false, el: null, au: null, raf: 0, t: 0 };
 const CR_L = [
   ['logo'], ['tag', 'A completely unnecessary production'], ['gap'],
-  ['r', 'Conceived, Produced & Directed by'], ['n', 'A Man Who Doesn’t Know How to Code'], ['s', '(Fox)'], ['gap'],
+  ['r', 'Presented by'], ['n', 'Big Fox Interactive LLC'], ['gap'],   /* v686 (Mike) */
+  ['r', 'Conceived, Produced & Directed by'], ['n', 'A Man Who Doesn’t Know How to Code'], ['s', '(Foxy)'], ['gap'],
   ['n', 'Based on an Idea He’s Had Since GTA III'], ['s', 'Which Was Considerably Longer Ago Than He’s Comfortable Admitting'], ['gap'],
-  ['r', 'Original Concept Development & Brainstorming'], ['n', 'Fox & ChatGPT'], ['gap'],
+  ['r', 'Original Concept Development & Brainstorming'], ['n', 'Foxy & ChatGPT'], ['gap'],
   ['r', 'Actual Programming'], ['n', 'Claude'], ['s', 'Anthropic'], ['gap'],
   ['r', 'Additional Programming'], ['n', 'Still Claude'], ['gap'],
-  ['r', 'Programming Contributions by Fox'], ['n', 'None Whatsoever'], ['gap'],
-  ['r', 'Creative Direction & Feature Creep'], ['n', 'Fox'], ['gap'],
+  ['r', 'Programming Contributions by Foxy'], ['n', 'None Whatsoever'], ['gap'],
+  ['r', 'Creative Direction & Feature Creep'], ['n', 'Foxy'], ['gap'],
   ['r', 'Technical Implementation of Said Feature Creep'], ['n', 'Claude'], ['gap'],
-  ['r', 'Art Direction & Excessive Attention to Detail'], ['n', 'Fox'], ['gap'],
+  ['r', 'Art Direction & Excessive Attention to Detail'], ['n', 'Foxy'], ['gap'],
   ['r', 'Visualizer Artwork & Logo Design'], ['n', 'ChatGPT'], ['s', 'OpenAI'], ['gap'],
-  ['r', 'Department of Moving Things Three Pixels to the Left'], ['n', 'Fox'], ['gap'],
-  ['r', 'Department of Moving Them Back'], ['n', 'Also Fox'], ['gap'],
+  ['r', 'Department of Moving Things Three Pixels to the Left'], ['n', 'Foxy'], ['gap'],
+  ['r', 'Department of Moving Them Back'], ['n', 'Also Foxy'], ['gap'],
   ['r', 'Original Music'], ['n', 'Suno'], ['q', '\u201CNeighborhood Stroll\u201D'], ['q', '\u201CProsperity in Neon\u201D'], ['q', '\u201COrange Grove\u201D'], ['gap'],
-  ['r', 'Musical Direction'], ['n', 'A Guy Who Kept Typing Different Adjectives'], ['s', '(Fox)'], ['gap'],
-  ['r', 'Quality Assurance'], ['n', 'Fox'], ['gap'],
-  ['r', 'Discovery of Problems Immediately After Declaring Them Fixed'], ['n', 'Also Fox'], ['gap'],
-  ['r', 'Financial Backing'], ['n', 'Fox’s Wallet'], ['gap'],
-  ['r', 'Executive Decision to Release the Entire Thing for Free'], ['n', 'Fox'], ['gap'],
+  ['r', 'Musical Direction'], ['n', 'A Guy Who Kept Typing Different Adjectives'], ['s', '(Foxy)'], ['gap'],
+  ['r', 'Quality Assurance'], ['n', 'Foxy'], ['gap'],
+  ['r', 'Discovery of Problems Immediately After Declaring Them Fixed'], ['n', 'Also Foxy'], ['gap'],
+  ['r', 'Financial Backing'], ['n', 'Foxy’s Wallet'], ['gap'],
+  ['r', 'Executive Decision to Finally Charge Money for It'], ['n', 'Foxy'], ['gap'],
   ['r', 'Financial Planning'], ['n', 'Apparently Nobody'], ['gap'], ['gap'],
-  ['r', 'In Memoriam'], ['n', 'Fox’s Free Time'], ['s', 'It had so much potential.'], ['gap'], ['gap'],
+  ['r', 'In Memoriam'], ['n', 'Foxy’s Free Time'], ['s', 'It had so much potential.'], ['gap'], ['gap'],
   ['r', 'Special Thanks'], ['p', 'To the people behind a certain series of video games who somehow managed to make driving around aimlessly listening to the radio more entertaining than half the missions.'],
   ['p', 'And to the approximately six other people who understand why a simulated radio needs adjustable levels of interference.'],
   ['end']
 ];
 const CR_E = [
   ['logo'], ['tag', 'Let your favorite music happen to you.'], ['gap'],
-  ['n2', 'Created by Fox.'], ['n2', 'Programmed by Claude.'], ['n2', 'Illustrated by ChatGPT.'], ['n2', 'Scored by Suno.'], ['n2', 'Overcomplicated by Fox.'], ['gap'],
+  ['n2', 'Created by Foxy.'], ['n2', 'Programmed by Claude.'], ['n2', 'Illustrated by ChatGPT.'], ['n2', 'Scored by Suno.'], ['n2', 'Overcomplicated by Foxy.'], ['gap'],
   ['p', 'Special thanks: the DJs, writers and artists behind the GTA radio stations. And the programmers who made it happen. They’re the reason this exists.'],
-  ['p', 'Not affiliated with or endorsed by Rockstar Games.', 'cr-fine']
+  ['p', 'Not affiliated with or endorsed by Rockstar Games.', 'cr-fine'],
+  ['p', '© 2026 Big Fox Interactive LLC. All rights reserved.', 'cr-fine']
 ];
 function crBuild(box, list, thm) {
   for (const [k, txt, cl] of list) {
