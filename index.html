@@ -168,6 +168,7 @@
 <!-- v635 (Mike): Options > Back End Tools (new button above Obligatory Stuff and Things, win-btools): Backups, Updates, Debugging and Crash reports moved there from Basic options. -->
 <!-- v634 (Mike): station titles fixed spots - Analog title centred in the dial; Digital + desktop players: title always top left, star rating always top right; the title/star position settings are gone. -->
 <!-- v633 (Mike): Station titles - each radio face's settings get a Station titles button: show the playing station's name on the face (Analog in the dial between Stereo and the signal bars, like the big analog widget; Digital as 14-segment letters; desktop players in their pixel font) and, on Digital and the desktop players, top centre or top right - the title and the star rating always take opposite spots. -->
+<!-- v686 (Mike): Windows app (windows-app/, Electron) - window.ghzDesktop; files it makes (stations, lineups, backups) go to Documents\Ghz Tuner\<folder> and show in File Explorer; sharing stays in the Windows app -->
 <!-- v685 (Mike): Find Files folded into Open a New File - pick several files; the Android app moves them into Documents/Ghz Tuner and adds every station and lineup (backups only moved). Picking a file already in the folder no longer copies it. -->
 <!-- v684 (Mike): Sharing reorganised - tabs Copy & Share (Ready to Go list of every packed file, made or received, synced ones marked, with sync details + Stop syncing; My Stations & Lineups packs a copy or Listen together), Open a New File (was Receive), Find Files (was Search). Broadcast + Shared tabs folded in. Tapping a synced station in Stations warns first (Go Back / Continue). -->
 <!-- v682 (Mike): Sharing lists - Stations and Lineups headings are shaded bands with a clear dividing line between the two parts. -->
@@ -330,7 +331,7 @@ input, textarea, [contenteditable], [contenteditable] * { -webkit-user-select: t
       const same = a.find(x => x.run === window.__crashRun && x.msg === msg && x.stack === stack);
       if (same) { same.n = (same.n || 1) + 1; same.last = Date.now(); }
       else a.push({ t: r.t || Date.now(), run: window.__crashRun, kind: r.kind || 'error', msg, src: r.src || '', stack, n: 1, isNew: 1,
-        v: ver(), b: +window.__ghzBuild || 0, app: native() ? 'Android app' : (matchMedia('(display-mode: standalone)').matches ? 'installed web app' : 'web page'),
+        v: ver(), b: +window.__ghzBuild || 0, app: native() ? 'Android app' : window.ghzDesktop ? 'Windows app' : (matchMedia('(display-mode: standalone)').matches ? 'installed web app' : 'web page'),
         os: r.os || '', where: r.where || page(), face: sv('face', 'classic'), theme: sv('mt', 'iii'), up: Math.round(performance.now() / 1000),
         ua: navigator.userAgent, scr: screen.width + 'x' + screen.height + ' (window ' + innerWidth + 'x' + innerHeight + ')' });
       while (a.length > MAX) a.shift();
@@ -6758,6 +6759,7 @@ async function shareSheet(path, name) {
 }
 async function shareSave(blob, filename, sub) {
   if (NATIVE) return 'folder:' + await folderSave(blob, filename, null, sub);   /* v570: native app - Documents/Ghz Tuner */
+  if (DESKTOP) return 'folder:' + await deskSave(blob, filename, sub);   /* v686: Windows app - Documents\\Ghz Tuner */
   const dl = await dlCap();
   if (dl) {
     try { await dl.save({ filename, data: blob }); return 'saved'; }
@@ -6772,6 +6774,15 @@ async function shareSave(blob, filename, sub) {
   catch (e) { if (e && e.name === 'AbortError') return 'declined'; }
   const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(u), 120000); return 'saved';
+}
+/* v686 (Mike): the Windows app (windows-app/ in the repo) adds window.ghzDesktop. Like the Android app it saves the files it
+   makes to Documents\\Ghz Tuner\\<folder>, then shows the file in File Explorer. Sharing stays in the Windows app. */
+const DESKTOP = (() => { try { return !!(window.ghzDesktop && window.ghzDesktop.expect); } catch (e) { return false; } })();
+async function deskSave(blob, name, sub) {
+  const D = window.ghzDesktop; await D.expect(name, sub == null ? null : sub);
+  const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  try { const r = await D.wait(name); if (!r || !r.ok) throw new Error(r && r.error === 'declined' ? 'Not saved' : (r && r.error) || 'The file couldn\'t be saved'); return r.at; }
+  finally { setTimeout(() => URL.revokeObjectURL(u), 1000); }
 }
 /* v570 (Mike): Backups. The native app writes them to Documents/Ghz Tuner (seen in the Files app, kept after an uninstall)
    and keeps a small automatic one there; the web version downloads them. Restoring a backup without audio asks for the
@@ -6825,6 +6836,7 @@ async function bkSave(blob, name, prog) {
     /* v612 (Mike): backups go out through the share sheet too, like stations and lineups */
     bkSave.last = { path: at.split(' › ').join('/'), name }; const b = document.getElementById('bkSend'); if (b) b.hidden = false;
     return 'Saved to Documents › Ghz Tuner › ' + at + '.' + (await shareSheet(bkSave.last.path, name) ? ' Pick an app to send it with.' : ' You can send it from the Files app.'); }
+  if (DESKTOP) return 'Saved to Documents › Ghz Tuner › ' + await deskSave(blob, name, 'Backups') + '.';
   const r = await shareSave(blob, name); return r === 'declined' ? 'Not saved.' : r === 'shared' ? 'Sent to the share sheet.' : 'Saved ' + name + ' to your Downloads.';
 }
 const bkAt = () => { try { return +localStorage.getItem('dfm-bk-at') || 0; } catch (e) { return 0; } };
@@ -6833,6 +6845,7 @@ function bkRow() {
   const v = document.getElementById('sv-bbak'); if (v) v.textContent = at ? 'Last backup ' + t : NATIVE ? 'Saved automatically' : 'No backup yet';
   const n = document.getElementById('bkNote'); if (n) n.textContent = NATIVE
     ? 'The app keeps a small backup of your stations, lineups and settings (no audio) in Documents › Ghz Tuner › Backups, updated by itself after changes. Stations, lineups and broadcasts you send from Sharing go in Sync & Share beside it. You can see it in the Files app and copy it to your computer or Drive.' + (at ? ' Last saved ' + t + '.' : '')
+    : DESKTOP ? 'Saves a small file with your stations, lineups and settings (no audio) to Documents › Ghz Tuner › Backups.' + (at ? ' Last backup ' + t + '.' : '')
     : 'Saves a small file with your stations, lineups and settings (no audio) to your Downloads.' + (at ? ' Last backup ' + t + '.' : '');
 }
 /* automatic backup (native app only): 20 s after the last change, when the app goes to the background, and once a minute after each start */
@@ -7203,6 +7216,7 @@ function openShare(startTab, fromFace) {
       const fol = String(r).startsWith('folder:'), at = fol ? r.slice(7) : '', path = fol ? at.split(' › ').join('/') : '';
       const rec = RDY.add({ p: fol ? path : 'web:' + name + ':' + Date.now(), n: fol ? path.split('/').pop() : name, k: isSt ? 'station' : 'lineup', sy: !!sync, t: x.name, id: x.id,
         d: 'out', w: String(who || '').slice(0, 40), at: Date.now(), sz: blob.size, sig: shSig(isSt ? 'station' : 'lineup', x), web: !fol });
+      if (fol && DESKTOP) return { rec, msg: 'Ready to go in Documents › Ghz Tuner › ' + at + '. Send the file any way you like (email, Drive, a USB stick); the other device opens it under Sharing › Open a New File.' };
       if (fol) {   /* v608 (Mike): open Android's share sheet - messages, email, Drive, Bluetooth, Quick Share... */
         if (await shareSheet(path, name)) return { rec, msg: 'Ready to go in Documents › Ghz Tuner › ' + at + '. Pick an app to send it with; the other phone opens it under Sharing › Open a New File.' };
         return { rec, msg: 'Ready to go in Documents › Ghz Tuner › ' + at + '. Send it from the Files app with any app (Quick Share, messages, email, Drive); the other phone opens it under Sharing › Open a New File.' };
