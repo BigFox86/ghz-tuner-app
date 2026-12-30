@@ -168,6 +168,7 @@
 <!-- v635 (Mike): Options > Back End Tools (new button above Obligatory Stuff and Things, win-btools): Backups, Updates, Debugging and Crash reports moved there from Basic options. -->
 <!-- v634 (Mike): station titles fixed spots - Analog title centred in the dial; Digital + desktop players: title always top left, star rating always top right; the title/star position settings are gone. -->
 <!-- v633 (Mike): Station titles - each radio face's settings get a Station titles button: show the playing station's name on the face (Analog in the dial between Stereo and the signal bars, like the big analog widget; Digital as 14-segment letters; desktop players in their pixel font) and, on Digital and the desktop players, top centre or top right - the title and the star rating always take opposite spots. -->
+<!-- v686 (Mike): the Android app no longer makes or shares station and lineup files (Sharing tab, face Sharing tabs and the Radio Tabs Sharing section are gone there); it still opens and plays files made by the Windows app, synced ones included. Stations page: Add stations from files became Add station file; Lineups page: Add lineup file beside New lineup. Both replace Sharing > Open a New File on every version. -->
 <!-- v685 (Mike): Find Files folded into Open a New File - pick several files; the Android app moves them into Documents/Ghz Tuner and adds every station and lineup (backups only moved). Picking a file already in the folder no longer copies it. -->
 <!-- v684 (Mike): Sharing reorganised - tabs Copy & Share (Ready to Go list of every packed file, made or received, synced ones marked, with sync details + Stop syncing; My Stations & Lineups packs a copy or Listen together), Open a New File (was Receive), Find Files (was Search). Broadcast + Shared tabs folded in. Tapping a synced station in Stations warns first (Go Back / Continue). -->
 <!-- v682 (Mike): Sharing lists - Stations and Lineups headings are shaded bands with a clear dividing line between the two parts. -->
@@ -1435,8 +1436,11 @@ button.armed { font-weight: 700; }   /* v636: waiting for the second tap */
 #stTop .st-bt { min-height: 44px; }
 #stTop .add > .btn, #stTop .add > .icon-btn, #luTop .add > .btn, #luTop .add > .icon-btn { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 44px; padding: 8px 10px; box-sizing: border-box; border-radius: 7px; border: 1px solid var(--line); font: 600 13px/1.2 var(--body); letter-spacing: .04em; margin: 0; }
 #stTop .add > .btn, #luTop .add > .btn { border-color: var(--accent); }
-#luTop .add { grid-template-columns: 1fr; }   /* v655 (Mike): New lineup alone, all the way across */
+#luTop .add { grid-template-columns: 1fr 1fr; }   /* v686 (Mike): New lineup left, Add lineup file right (v655 had New lineup alone) */
 #luTop .add > [hidden] { display: none !important; }
+/* v686: Android app - no making or sharing files */
+:root[data-noshare] #dtabShare, :root[data-noshare] .pv-share { display: none !important; }
+:root:not([data-noshare]) .pv-and { display: none !important; }
 .st-bands { display: flex; gap: 0; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
 .st-bt { flex: 1 1 0; border: 0; background: transparent; color: var(--sheet-fg); padding: 10px 8px; font: 800 15px/1 var(--display); letter-spacing: .1em; cursor: pointer; }
 .st-bt + .st-bt { border-left: 1px solid var(--line); }
@@ -3167,7 +3171,7 @@ body.win-open { overflow: hidden; }
   </div>
   <div class="win-b win-stations-b">
       <div id="stTop" class="st-top">
-        <div class="add"><button class="btn" id="stNew" type="button">Add station</button><label class="icon-btn" for="file">Add stations from files</label></div>
+        <div class="add"><button class="btn" id="stNew" type="button">Add station</button><button class="icon-btn" id="stAddFile" type="button">Add station file</button></div>
         <div class="st-bands" role="tablist" aria-label="Band"><button type="button" role="tab" class="st-bt" data-band="fm">FM</button><button type="button" role="tab" class="st-bt" data-band="am">AM</button></div>
         <input type="file" id="file" accept="audio/*,video/*,.mp3,.m4a,.ogg,.wav,.flac,.aac,.opus,.wma,.aif,.aiff,.alac,.ape,.wv,.ac3,.dts,.amr,.mka,.mp2,.tta,.caf,.mp4,.mov,.mkv,.webm,.avi,.wmv,.flv,.3gp,.ts,.mpg,.m4v" multiple class="sr">
       </div>
@@ -3295,7 +3299,7 @@ body.win-open { overflow: hidden; }
   </div>
   <div class="win-b win-stations-b">
       <div id="luTop">
-        <div class="add"><button class="btn" id="luNew" type="button">New lineup</button><label class="icon-btn" for="luFile" hidden>New lineup from files</label><button class="icon-btn" id="luDiv" type="button" hidden>Divide lineup</button><button class="icon-btn" id="luPick" type="button" hidden>New lineup from tracks</button>
+        <div class="add"><button class="btn" id="luNew" type="button">New lineup</button><button class="icon-btn" id="luAddFile" type="button">Add lineup file</button><label class="icon-btn" for="luFile" hidden>New lineup from files</label><button class="icon-btn" id="luDiv" type="button" hidden>Divide lineup</button><button class="icon-btn" id="luPick" type="button" hidden>New lineup from tracks</button>
           <input type="file" id="luFile" accept="audio/*,video/*,.mp3,.m4a,.ogg,.wav,.flac,.aac,.opus,.wma,.aif,.aiff,.alac,.ape,.wv,.ac3,.dts,.amr,.mka,.mp2,.tta,.caf,.mp4,.mov,.mkv,.webm,.avi,.wmv,.flv,.3gp,.ts,.mpg,.m4v" multiple class="sr"></div>
       </div>
       <span class="msg" id="luMsg"></span>
@@ -3449,17 +3453,17 @@ body.win-open { overflow: hidden; }
   </div>
   <div class="win-b">
       <div class="group note-txt pv-txt">
-        <p class="pv-date">Last updated December 21, 2026</p>
+        <p class="pv-date">Last updated December 30, 2026</p>
         <h4 class="pv-h">The short version</h4>
         <p>The Ghz Tuner App has no accounts, no ads, no analytics and no tracking, and it has no server of its own. Your music, stations, lineups, settings and crash reports stay on your phone. Nothing about you is sent to me or to anyone else unless you choose to share it yourself.</p>
         <h4 class="pv-h">What the app keeps on your phone</h4>
         <ul>
           <li><b>Your settings, stations and lineups</b>, including star ratings, schedules, colours, the menu theme and your intro choices. They live in the app's own storage on your phone (in the web version, the browser's storage for this app).</li>
           <li><b>Your music.</b> In the Android app your tracks are played from wherever they already are on your phone. The app only remembers where each file is, its name and its length. In the web version the browser can't reach your files later, so the app keeps its own copy of each track you add, inside the browser's storage for this app. Track names and tags are read on the phone and never sent anywhere.</li>
-          <li><b>The Ghz Tuner folder</b> (Android app). The app saves into Documents/Ghz Tuner on your phone: an automatic backup of your stations, lineups and settings (no music) a little while after you change something, backups you make yourself, share files you make, and files you move there with Find and move. This folder is in your phone's shared storage, so you can see it in the Files app, and so can other apps you have allowed to see your files. It stays when the app is uninstalled, so your backup is still there if you reinstall.</li>
+          <li><b>The Ghz Tuner folder</b> (Android app). The app saves into Documents/Ghz Tuner on your phone: an automatic backup of your stations, lineups and settings (no music) a little while after you change something, backups you make yourself, station and lineup files you make or add, and files you move there. This folder is in your phone's shared storage, so you can see it in the Files app, and so can other apps you have allowed to see your files. It stays when the app is uninstalled, so your backup is still there if you reinstall.</li>
           <li><b>Crash reports.</b> When something goes wrong, the app writes a short report: the date and time, the app version, the error message and where in the app's code it happened, which radio face and menu page were open, your phone and browser type, your screen size, and whether it was the web or Android app. An error message can sometimes include a file or track name, if the error was about that file. No stations, lineups, music, location or account details go into a report. Only the newest 20 are kept, on the phone. You can turn collecting off or delete them all in Back End Tools &gt; Crash reports.</li>
           <li><b>A storage log</b> in Debugging: one line each time the app starts or saves, deletes or fails to save something, so lost data can be traced. It stays on the phone; the newest 80 lines are kept.</li>
-          <li><b>The name you type</b> under Your name in Sharing, so you don't have to type it again.</li>
+          <li class="pv-share"><b>The name you type</b> under Your name in Sharing, so you don't have to type it again.</li>
         </ul>
         <h4 class="pv-h">What leaves your phone</h4>
         <p>None of your information leaves on its own. The app's lettering is built into the app, so it never contacts Google or any other outside service for it. The only connection the app makes without you sharing something is to GitHub, and it carries none of your information:</p>
@@ -3468,7 +3472,8 @@ body.win-open { overflow: hidden; }
         </ul>
         <p>Everything else leaves only when you tap something:</p>
         <ul>
-          <li><b>Sharing a station or lineup</b> (Copy &amp; Share in Sharing) makes a .zip file holding that station's or lineup's settings and its tracks with their file names. It also holds the name you typed under Your name, if you typed one. A synced (listen together) station also holds your time zone, so the other phone can stay in step with yours. You choose where the file goes (Quick Share, messages, email or any other app) and who gets it. After that it is in the hands of whoever receives it and the app you sent it with.</li>
+          <li class="pv-and"><b>Station and lineup files.</b> The phone app can't make or send them. When you add one (made by the Windows app) with Add station file or Add lineup file, it is moved into Documents/Ghz Tuner and played from there; it may hold the sender's typed name and, for a synced station, their time zone.</li>
+          <li class="pv-share"><b>Sharing a station or lineup</b> (Copy &amp; Share in Sharing) makes a .zip file holding that station's or lineup's settings and its tracks with their file names. It also holds the name you typed under Your name, if you typed one. A synced (listen together) station also holds your time zone, so the other phone can stay in step with yours. You choose where the file goes (Quick Share, messages, email or any other app) and who gets it. After that it is in the hands of whoever receives it and the app you sent it with.</li>
           <li><b>Backups</b> with or without music are saved where you choose and go no further unless you move or send them.</li>
           <li><b>Crash reports and the storage log</b> leave only when you tap Copy (they go to your clipboard) or Share (you pick the app and the person).</li>
         </ul>
@@ -4090,6 +4095,10 @@ const idb = (() => {
    Documents/Ghz Tuner/Sync & Share). The app only remembers where each one is (localStorage dfm-ex: fileId -> {u path or
    content uri, o offset, l length, s size, t type, n name}); the native side serves https://localhost/_ghz/f with byte ranges. */
 const GF = (() => { try { return (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.Plugins && Capacitor.Plugins.GhzFiles) || null; } catch (e) { return null; } })();
+/* v686 (Mike): the Android (phone) app can't make or share station/lineup files - only the Windows (and browser) version can.
+   It still opens, plays and stays in sync with files made there. window.__ghzShare (set before this script) overrides: true = on, false = off. */
+const SHARE_ON = (() => { try { if (window.__ghzShare != null) return !!window.__ghzShare; return !(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()); } catch (e) { return true; } })();
+if (!SHARE_ON) document.documentElement.dataset.noshare = '1';
 const exUrl = s => '/_ghz/f?u=' + encodeURIComponent(s.u) + (s.o ? '&o=' + s.o : '') + (s.l != null ? '&l=' + s.l : '') + (s.t ? '&t=' + encodeURIComponent(s.t) : '') + (s.c ? '&c=' + encodeURIComponent(s.c) : '');
 function exFile(s, name) {   // a File-like stand-in: no bytes in memory, reads go to the phone file
   const len = s.l != null ? s.l : Math.max(0, +s.s || 0), f = new File([], name || s.n || 'Track', { type: s.t || '' });
@@ -5342,7 +5351,7 @@ function syncWarnPage(st, list) {
   const h = document.createElement('h4'); h.className = 'box-h'; h.textContent = 'This is a synced station';
   const who = st.sync.with ? st.sync.with + '\'s' : 'the other person\'s';
   const p1 = document.createElement('p'); p1.textContent = st.name + ' is synced with ' + who + ' tuner app, so both phones play the same track at the same moment.';
-  const p2 = document.createElement('p'); p2.textContent = 'Changing it here (its tracks, stars, play order, lineups or times) will unsync it from ' + who + ' app. To line them back up, pack it again under Sharing and send them the new file.';
+  const p2 = document.createElement('p'); p2.textContent = 'Changing it here (its tracks, stars, play order, lineups or times) will unsync it from ' + who + ' app. To line them back up, ' + (SHARE_ON ? 'pack it again under Sharing and send them the new file.' : 'ask them for a new file and add it with Add station file.');
   const row = document.createElement('div'); row.className = 'sw-btns';
   const back = document.createElement('button'); back.type = 'button'; back.className = 'btn'; back.textContent = 'Go Back';
   back.addEventListener('click', () => { stView = null; renderList(); winTop(); });
@@ -5788,6 +5797,7 @@ const addBusy = (() => { let el = null, tot = 0, done = 0, t = 0;
     conv: (name, at, dur, i, n) => show('Getting the sound from ' + name + '… ' + (dur > 0 ? Math.min(99, Math.round(at / dur * 100)) + '%' : Math.round(at / 60) + ' min') + (n > 1 ? '\n(track ' + i + ' of ' + n + ')' : '')),   /* v612 */
     expect: n => { tot = n; done = 0; if (!n) hide(0); },
     save: () => { if (done >= tot) tot = done + 1; show('Saving tracks… ' + (done + 1) + ' of ' + tot + keep); },
+    say: t => show(t), off: ms => hide(ms == null ? 1500 : ms),   /* v686 */
     saved: () => { done++; if (done >= tot) { tot = done = 0; show('Tracks saved.'); hide(1200); } else show('Saving tracks… ' + (done + 1) + ' of ' + tot + keep); }
   }; })();
 /* v620 (Mike): play nearly any sound file, and the sound of video files (without being a video player).
@@ -7155,7 +7165,7 @@ function openShare(startTab, fromFace) {
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const ico = '<svg viewBox="0 0 26 18" aria-hidden="true"><circle cx="7" cy="9" r="3" fill="#fff"/><circle cx="19" cy="4" r="3" fill="#fff"/><circle cx="19" cy="14" r="3" fill="#fff"/><path d="M7 9L19 4M7 9l12 5" stroke="#fff" stroke-width="1.6"/></svg>';
   ov.innerHTML = `<div class="crw" role="dialog" aria-label="Sharing"><div class="crw-t">${ico}<b>Sharing</b><button type="button" class="crw-b crw-x" aria-label="Close"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg></button></div>
-    <div class="crw-tabs" role="tablist"><button type="button" class="crw-tab" data-t="send">Copy &amp; Share</button><button type="button" class="crw-tab" data-t="recv">Open a New File</button></div>
+    <div class="crw-tabs" role="tablist"><button type="button" class="crw-tab" data-t="send">Copy &amp; Share</button><button type="button" class="crw-tab" data-t="recv" hidden>Open a New File</button></div>
     <div class="crw-main cr2"></div>
     <div class="shw-anim" style="display:none;justify-content:center;align-items:center;padding:8px 0 4px;min-height:64px"><img alt="" style="max-width:90%;height:auto;image-rendering:pixelated"></div><div class="crw-foot shw-foot"><span class="shw-st" aria-live="polite"></span><button type="button" class="crw-b shw-close">Close</button><button type="button" class="crw-b dflt shw-go"></button></div>
     <div class="shw-prog" hidden><i></i></div></div>`;
@@ -7168,7 +7178,7 @@ function openShare(startTab, fromFace) {
   const say = (t, err) => { stEl.textContent = t || ''; stEl.classList.toggle('err', !!err); };
   const prog = k => { if (k == null) { pg.hidden = true; return; } pg.hidden = false; pgi.style.width = Math.round(Math.max(0, Math.min(1, k)) * 100) + '%'; };
   const busy = b => { openShare.busy = b; if (!b) anim(null); W.querySelectorAll('button, input, select').forEach(x => { if (!x.classList.contains('shw-keep')) x.disabled = b; }); };
-  let tab = startTab === 'recv' || startTab === 'srch' ? 'recv' : 'send', sel = null, goFn = null;
+  let tab = 'send', sel = null, goFn = null;
   const real = () => stations.concat(idle).filter(s => !s.demo);
   const setGo = (label, fn, dis) => { go.hidden = !label; go.textContent = label || ''; goFn = fn; go.disabled = !!dis; };
   go.addEventListener('click', () => goFn && goFn());
@@ -7204,10 +7214,10 @@ function openShare(startTab, fromFace) {
       const rec = RDY.add({ p: fol ? path : 'web:' + name + ':' + Date.now(), n: fol ? path.split('/').pop() : name, k: isSt ? 'station' : 'lineup', sy: !!sync, t: x.name, id: x.id,
         d: 'out', w: String(who || '').slice(0, 40), at: Date.now(), sz: blob.size, sig: shSig(isSt ? 'station' : 'lineup', x), web: !fol });
       if (fol) {   /* v608 (Mike): open Android's share sheet - messages, email, Drive, Bluetooth, Quick Share... */
-        if (await shareSheet(path, name)) return { rec, msg: 'Ready to go in Documents › Ghz Tuner › ' + at + '. Pick an app to send it with; the other phone opens it under Sharing › Open a New File.' };
-        return { rec, msg: 'Ready to go in Documents › Ghz Tuner › ' + at + '. Send it from the Files app with any app (Quick Share, messages, email, Drive); the other phone opens it under Sharing › Open a New File.' };
+        if (await shareSheet(path, name)) return { rec, msg: 'Ready to go in Documents › Ghz Tuner › ' + at + '. Pick an app to send it with; the other phone adds it with Add station file (Stations) or Add lineup file (Lineups).' };
+        return { rec, msg: 'Ready to go in Documents › Ghz Tuner › ' + at + '. Send it from the Files app with any app (Quick Share, messages, email, Drive); the other phone adds it with Add station file (Stations) or Add lineup file (Lineups).' };
       }
-      return { rec, msg: r === 'shared' ? 'Sent to the share sheet.' : 'Saved ' + name + '. Send it with Quick Share from your Files or Downloads; the other phone opens it under Sharing › Open a New File.' };
+      return { rec, msg: r === 'shared' ? 'Sent to the share sheet.' : 'Saved ' + name + '. Send it with Quick Share from your Files or Downloads; the other phone adds it with Add station file (Stations) or Add lineup file (Lineups).' };
     } catch (e) { diag('Share failed: ' + ((e && e.message) || e)); throw e; }
     finally { busy(false); prog(null); }
   }
@@ -7255,7 +7265,7 @@ function openShare(startTab, fromFace) {
     const st = ls.filter(o => o.r.k !== 'lineup'), lu = ls.filter(o => o.r.k === 'lineup');
     if (st.length) { items.push('<div class="shw-h">Stations</div>'); st.forEach(o => items.push(row(o, ls.indexOf(o)))); }
     if (lu.length) { items.push('<div class="shw-h">Lineups</div>'); lu.forEach(o => items.push(row(o, ls.indexOf(o)))); }
-    const list = listIn(col, items, 'No files ready to go yet. Pack one from My Stations & Lineups, or open one someone sent you under Open a New File.', 'Files ready to go');
+    const list = listIn(col, items, 'No files ready to go yet. Pack one from My Stations & Lineups, or add one someone sent you with Add station file (Stations) or Add lineup file (Lineups).', 'Files ready to go');
     list.addEventListener('click', e => { const b = e.target.closest('.shw-row'); if (openShare.busy) return; if (!b) { unpick(); return; }
       sel = { k: 'rd', p: ls[+b.dataset.i].r.p }; list.querySelectorAll('.shw-row').forEach(r => r.classList.toggle('sel', r === b)); side(); });
     main._side = side; side();
@@ -7455,7 +7465,60 @@ function openShare(startTab, fromFace) {
   }
   show(tab);
 }
-$('#dtabShare').addEventListener('click', () => { sfx('keyDown'); openShare(); });
+$('#dtabShare').addEventListener('click', () => { sfx('keyDown'); if (SHARE_ON) openShare(); });
+/* v686 (Mike): Add station file (Stations) / Add lineup file (Lineups) - the old Sharing › Open a New File, on every version.
+   Android: the file picker opens at Download; picked Ghz Tuner files move into Documents › Ghz Tuner and are added.
+   A file of the other kind is still added (and said so); backups are only moved. */
+async function fileAdd(want) {
+  if (fileAdd.busy) return;
+  const msg = (t, err) => { if (want === 'lineup') luMsg(t, err); else { const m = $('#msg'); m.className = err ? 'msg err' : 'msg'; m.textContent = t || ''; } };
+  const nTr = n => n + (n === 1 ? ' track' : ' tracks');
+  const fq = st => bandOf(st).toUpperCase() + ' ' + BANDS[bandOf(st)].fmt(st.freq);
+  const one = async (f, rel) => {
+    const r = await shareImport(f, t => { msg(t); addBusy.say(t); }, k => { if (k != null) addBusy.say('Adding ' + (f.name || 'the file') + '… ' + Math.round(k * 100) + '%'); });
+    try { const u = f.__src && f.__src.u; rel = rel || (u && rdyRel(u)); const x = r.kind === 'lineup' ? r.lu : r.st;
+      RDY.add({ p: rel || (u ? 'uri:' + u : 'in:' + f.name + ':' + Date.now()), n: (rel && rel.split('/').pop()) || (f.__src && f.__src.n) || f.name, k: r.kind, sy: !!r.sync, t: r.name, id: x.id, d: 'in',
+        w: r.kind === 'station' && x.sync ? x.sync.with || '' : String(r.from || '').slice(0, 40), at: Date.now(), sz: f.size || 0, sig: shSig(r.kind, x), web: !rel && !u });
+    } catch (e) {}
+    if (r.kind === 'lineup') return 'Added the lineup ' + r.name + ' (' + nTr(r.n) + ')' + (want === 'station' ? '. It was a lineup file, so it is under Lineups.' : '.');
+    return (r.updated ? 'Brought ' + r.name + ' back in sync' : 'Added the station ' + r.name) + ' (' + nTr(r.n) + ', ' + fq(r.st) + ')' + (r.sync ? ', in sync with the app it came from' : '') + (want === 'lineup' ? '. It was a station file, so it is under Stations.' : '.');
+  };
+  const run = async (list, extra) => {
+    fileAdd.busy = true; const out = [];
+    try {
+      for (let i = 0; i < list.length; i++) { const it = list[i];
+        const t = (list.length > 1 ? '(' + (i + 1) + ' of ' + list.length + ') ' : '') + 'Opening ' + it.name + '…'; msg(t); addBusy.say(t);
+        try { out.push(await one(it.f, it.rel)); }
+        catch (e) { out.push('Couldn\'t open ' + it.name + ': ' + ((e && e.message) || e)); diag('Import failed: ' + ((e && e.message) || e)); }
+      }
+    } finally { fileAdd.busy = false; addBusy.off(list.length ? 1200 : 0); }
+    const all = out.concat(extra || []);
+    if (want === 'lineup') renderLineups(); else renderList();
+    msg(all.join(' '), all.length === 1 && /^Couldn't/.test(all[0]));
+  };
+  const T = NATIVE && Capacitor.Plugins.Tidy && Capacitor.Plugins.Tidy.pickFiles ? Capacitor.Plugins.Tidy : null;
+  if (!T) {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true; inp.accept = '.zip,application/zip,application/x-zip-compressed'; inp.className = 'sr'; document.body.appendChild(inp);
+    inp.addEventListener('change', async () => { const fs = [...(inp.files || [])]; inp.remove(); if (fs.length) await run(fs.map(f => ({ f, name: f.name }))); });
+    inp.click(); return;
+  }
+  msg('Pick the ' + want + ' file (press and hold one to pick several), then tap Select.');
+  let r; try { r = await T.pickFiles(); } catch (e) { msg((e && e.message) || String(e), true); return; }
+  const mv = (r && r.moved) || []; exMoved(mv); if (typeof openShare === 'function') openShare.scanned = false;
+  if (!r || !r.picked) { msg('No files were picked.'); return; }
+  if (mv.length) window.__dfmLog('moved ' + mv.length + ' picked Ghz Tuner file(s) into Documents/Ghz Tuner');
+  const FS = Capacitor.Plugins.Filesystem, list = [], lines = [];
+  for (const m of mv) {
+    const rel = m.to + '/' + m.name;
+    if (!String(m.to).startsWith('Sync & Share')) { lines.push('Moved the backup ' + m.name + ' into Documents › Ghz Tuner › Backups. Restore it under Back End Tools › Backups.'); continue; }
+    let size = +m.size; if (!(size > 0)) { try { size = +(await FS.stat({ path: BK_DIR + '/' + rel, directory: 'DOCUMENTS' })).size; } catch (e) {} }
+    list.push({ f: exFile({ u: m.dst, s: size }, m.name), rel, name: m.name });
+  }
+  if (r.skipped) lines.push(r.skipped + (r.skipped === 1 ? ' picked file isn\'t a Ghz Tuner file' : ' picked files aren\'t Ghz Tuner files') + ', so ' + (r.skipped === 1 ? 'it was' : 'they were') + ' left alone.');
+  await run(list, lines);
+}
+$('#stAddFile').addEventListener('click', () => fileAdd('station'));
+$('#luAddFile').addEventListener('click', () => fileAdd('lineup'));
 setTimeout(() => dlCap(), 0);
 
 /* ---------- settings panel ---------- */
@@ -8557,8 +8620,8 @@ const GD_T = ['root', 'Settings', 'The main menu, opened with the settings butto
   ['face', 'Radio face', 'Pick how the radio looks: Analog Classic, Digital Classic, Desktop Vintage-1 or Desktop Vintage-A. Tap a face to switch to it, or the button under a face for its own settings.', [
     ['fset', 'Face settings', 'Settings for the face you are using: its lighting, the station dots on the Analog Classic dial, or where the star rating sits on the Digital Classic display.', [
       ['light', 'Lighting', 'The colours of the glow, buttons, settings buttons, stars and power LED (and the needle on Analog Classic, the app logo on Digital Classic). The radio stays in view while you pick, by day or by night.']]]]],
-  ['stations', 'Stations', 'Your stations, on FM and AM tabs. Add an empty station or one straight from music files. Tap a station to rename it, move it on the dial, rate it with stars, pick its main lineup and add extra lineups with their own times. On the map, each of your stations is a dot branching off this one.'],
-  ['lineups', 'Lineups', 'The track lists your stations play. Make a new one with New lineup. Inside a lineup, mark tracks to copy or move them to another lineup or station, or to remove them. Tap a lineup to edit its tracks or put it on a station. On the map, each of your lineups is a dot branching off this one.'],
+  ['stations', 'Stations', 'Your stations, on FM and AM tabs. Add an empty station, or add a station file with Add station file. Tap a station to rename it, move it on the dial, rate it with stars, pick its main lineup and add extra lineups with their own times. On the map, each of your stations is a dot branching off this one.'],
+  ['lineups', 'Lineups', 'The track lists your stations play. Make a new one with New lineup, or add a lineup file with Add lineup file. Inside a lineup, mark tracks to copy or move them to another lineup or station, or to remove them. Tap a lineup to edit its tracks or put it on a station. On the map, each of your lineups is a dot branching off this one.'],
   ['sound', 'Options', 'All of the app’s options, in three groups.', [
     ['basic', 'Basic options', 'The everyday settings: the rotate button, scanning times, how the menus look and the intro.', [
       ['brot', 'Rotate/What\'s Playing?', 'Show or hide the two buttons beside the settings button. Rotate: hold it and drag toward the edge you want at the bottom, whatever your phone’s auto-rotate says (works in the installed app). What\'s playing: the station, the track and what\'s next.'],
@@ -8592,7 +8655,7 @@ const GD_RADIO = [['Volume knob', 'Turn it for volume. Press it to switch the ra
   ['Presets 1 to 6', 'Tap one to jump to its saved frequency. Hold one to save the frequency you are on.'], ['FM / AM', 'Switches the band.'],
   ['Seek', 'Tap to jump to the next station. Hold to tune by hand.'], ['Scan', 'Plays each station in turn, for the time set in Scanning/stars.'],
   ['Stars', 'The station’s rating, which also sets its scan time.'], ['Corner buttons', 'The settings button opens Settings; the What’s playing button shows the station and track.'],
-  ['Desktop Vintage faces', 'Have music visualizers (double-tap the left or right side to change), an Effects menu, a Sharing tab for swapping stations with another phone, and a Radio Tabs tab that puts the Visualizer and Sharing tabs on the Analog and Digital faces.']];
+  ['Desktop Vintage faces', 'Have music visualizers (double-tap the left or right side to change), an Effects menu, ' + (SHARE_ON ? 'a Sharing tab for swapping stations with another phone, and a Radio Tabs tab that puts the Visualizer and Sharing tabs' : 'and a Radio Tabs tab that puts the Visualizer tab') + ' on the Analog and Digital faces.']];
 const GD_N = {};
 (function walk(a, p) { const n = { id: a[0], t: a[1], h: a[2], p, k: [] }; GD_N[n.id] = n; if (p) p.k.push(n); (a[3] || []).forEach(c => walk(c, n)); })(GD_T, null);
 function gdDyn() {   /* v513 (Mike): every station and lineup is its own dot off Stations / Lineups, so the map grows with the library */
@@ -10541,9 +10604,9 @@ function ftSave() { store.set('ftab', FT); ftPaint(); }
 function ftPaint() {
   let box = document.getElementById('ftabs');
   if (!box) { box = document.createElement('div'); box.id = 'ftabs'; box.hidden = true; document.body.appendChild(box); }
-  const face = root.dataset.skin ? null : S.face, sig = face ? [face, FT.vis[face].by && FT.vis[face].edge, FT.share[face].by && FT.share[face].edge].join() : '';
+  const face = root.dataset.skin ? null : S.face, sig = face ? [face, FT.vis[face].by && FT.vis[face].edge, SHARE_ON && FT.share[face].by && FT.share[face].edge].join() : '';
   if (box._sig !== sig) { box._sig = sig; box.textContent = '';
-    if (face) for (const k of ['vis', 'share']) { const v = FT[k][face]; if (!v.by) continue;
+    if (face) for (const k of ['vis', 'share']) { const v = FT[k][face]; if (!v.by || (k === 'share' && !SHARE_ON)) continue;
       let g = box.querySelector(`.ftg[data-e="${v.edge}"]`); if (!g) { g = document.createElement('div'); g.className = 'ftg'; g.dataset.e = v.edge; box.appendChild(g); }
       const b = document.createElement('button'); b.type = 'button'; b.className = (face === 'classic' ? 'pb' : 'key') + ' ftab'; b.dataset.k = k; b.innerHTML = `<span>${FT_KIND[k]}</span><span class="ft-sz" aria-hidden="true">${FT_KIND.vis}</span>`;
       b.setAttribute('aria-label', k === 'vis' ? 'Visualizer, full screen' : 'Sharing'); if (k === 'share') b.setAttribute('aria-haspopup', 'dialog');
@@ -10587,7 +10650,7 @@ function ftOpts(box, kind, faces, pl) {
 // the Visualizer page's Analog / Digital buttons: a small window in the player's own look
 // v602 (Mike): the Radio Tabs page inside the desktop window (like the Visualizer page), its two sections fold out one at a time
 function ftPage() {
-  const M = $('#dftIn'); M.innerHTML = '<div class="ft-sc"><p class="ft-note ft-top">Put this player\'s Visualizer and Sharing tabs on the Analog and Digital faces, on the screen edge you pick.</p><button type="button" class="crw-b ft-h" data-k="vis" aria-expanded="false">Visualizer tab</button><div class="ft-box" data-k="vis" hidden></div><button type="button" class="crw-b ft-h" data-k="share" aria-expanded="false">Sharing tab</button><div class="ft-box" data-k="share" hidden></div></div>';
+  const M = $('#dftIn'); M.innerHTML = '<div class="ft-sc"><p class="ft-note ft-top">Put this player\'s Visualizer' + (SHARE_ON ? ' and Sharing tabs' : ' tab') + ' on the Analog and Digital faces, on the screen edge you pick.</p><button type="button" class="crw-b ft-h" data-k="vis" aria-expanded="false">Visualizer tab</button><div class="ft-box" data-k="vis" hidden></div>' + (SHARE_ON ? '<button type="button" class="crw-b ft-h" data-k="share" aria-expanded="false">Sharing tab</button><div class="ft-box" data-k="share" hidden></div>' : '') + '</div>';
   M.querySelectorAll('.ft-box').forEach(x => ftOpts(x, x.dataset.k, ['classic', '90s'], ftPlayer()));
   /* v601 (Mike): the two sections fold out like drop-down menus, one open at a time */
   M.querySelectorAll('.ft-h').forEach(h => h.addEventListener('click', () => { sfx('keyDown'); const open = h.getAttribute('aria-expanded') !== 'true';
@@ -10612,7 +10675,7 @@ function ftVisClose() {
   visSync();
 }
 function ftShareOpen(face) {
-  const by = FT.share[face].by; if (!by) return;
+  const by = FT.share[face].by; if (!by || !SHARE_ON) return;
   if (by === 'xp') root.dataset.fxp = '1'; else delete root.dataset.fxp;
   openShare(null, face);
 }
