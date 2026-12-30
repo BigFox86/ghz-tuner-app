@@ -168,7 +168,7 @@
 <!-- v635 (Mike): Options > Back End Tools (new button above Obligatory Stuff and Things, win-btools): Backups, Updates, Debugging and Crash reports moved there from Basic options. -->
 <!-- v634 (Mike): station titles fixed spots - Analog title centred in the dial; Digital + desktop players: title always top left, star rating always top right; the title/star position settings are gone. -->
 <!-- v633 (Mike): Station titles - each radio face's settings get a Station titles button: show the playing station's name on the face (Analog in the dial between Stereo and the signal bars, like the big analog widget; Digital as 14-segment letters; desktop players in their pixel font) and, on Digital and the desktop players, top centre or top right - the title and the star rating always take opposite spots. -->
-<!-- v686 (Mike): the Android app no longer makes or shares station and lineup files (Sharing tab, face Sharing tabs and the Radio Tabs Sharing section are gone there); it still opens and plays files made by the Windows app, synced ones included. Stations page: Add stations from files became Add station file; Lineups page: Add lineup file beside New lineup. Both replace Sharing > Open a New File on every version. -->
+<!-- v687 (Mike): the Android app no longer makes or shares station and lineup files (Sharing tab, face Sharing tabs and the Radio Tabs Sharing section are gone there); it still opens and plays files made by the Windows app, synced ones included. Stations page: Add stations from files became Add station file; Lineups page: Add lineup file beside New lineup. Both replace Sharing > Open a New File on every version. -->
 <!-- v685 (Mike): Find Files folded into Open a New File - pick several files; the Android app moves them into Documents/Ghz Tuner and adds every station and lineup (backups only moved). Picking a file already in the folder no longer copies it. -->
 <!-- v684 (Mike): Sharing reorganised - tabs Copy & Share (Ready to Go list of every packed file, made or received, synced ones marked, with sync details + Stop syncing; My Stations & Lineups packs a copy or Listen together), Open a New File (was Receive), Find Files (was Search). Broadcast + Shared tabs folded in. Tapping a synced station in Stations warns first (Go Back / Continue). -->
 <!-- v682 (Mike): Sharing lists - Stations and Lineups headings are shaded bands with a clear dividing line between the two parts. -->
@@ -1436,9 +1436,9 @@ button.armed { font-weight: 700; }   /* v636: waiting for the second tap */
 #stTop .st-bt { min-height: 44px; }
 #stTop .add > .btn, #stTop .add > .icon-btn, #luTop .add > .btn, #luTop .add > .icon-btn { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 44px; padding: 8px 10px; box-sizing: border-box; border-radius: 7px; border: 1px solid var(--line); font: 600 13px/1.2 var(--body); letter-spacing: .04em; margin: 0; }
 #stTop .add > .btn, #luTop .add > .btn { border-color: var(--accent); }
-#luTop .add { grid-template-columns: 1fr 1fr; }   /* v686 (Mike): New lineup left, Add lineup file right (v655 had New lineup alone) */
+#luTop .add { grid-template-columns: 1fr 1fr; }   /* v687 (Mike): New lineup left, Add lineup file right (v655 had New lineup alone) */
 #luTop .add > [hidden] { display: none !important; }
-/* v686: Android app - no making or sharing files */
+/* v687: Android app - no making or sharing files */
 :root[data-noshare] #dtabShare, :root[data-noshare] .pv-share { display: none !important; }
 :root:not([data-noshare]) .pv-and { display: none !important; }
 .st-bands { display: flex; gap: 0; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
@@ -4095,7 +4095,7 @@ const idb = (() => {
    Documents/Ghz Tuner/Sync & Share). The app only remembers where each one is (localStorage dfm-ex: fileId -> {u path or
    content uri, o offset, l length, s size, t type, n name}); the native side serves https://localhost/_ghz/f with byte ranges. */
 const GF = (() => { try { return (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.Plugins && Capacitor.Plugins.GhzFiles) || null; } catch (e) { return null; } })();
-/* v686 (Mike): the Android (phone) app can't make or share station/lineup files - only the Windows (and browser) version can.
+/* v687 (Mike): the Android (phone) app can't make or share station/lineup files - only the Windows (and browser) version can.
    It still opens, plays and stays in sync with files made there. window.__ghzShare (set before this script) overrides: true = on, false = off. */
 const SHARE_ON = (() => { try { if (window.__ghzShare != null) return !!window.__ghzShare; return !(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()); } catch (e) { return true; } })();
 if (!SHARE_ON) document.documentElement.dataset.noshare = '1';
@@ -5797,7 +5797,7 @@ const addBusy = (() => { let el = null, tot = 0, done = 0, t = 0;
     conv: (name, at, dur, i, n) => show('Getting the sound from ' + name + '… ' + (dur > 0 ? Math.min(99, Math.round(at / dur * 100)) + '%' : Math.round(at / 60) + ' min') + (n > 1 ? '\n(track ' + i + ' of ' + n + ')' : '')),   /* v612 */
     expect: n => { tot = n; done = 0; if (!n) hide(0); },
     save: () => { if (done >= tot) tot = done + 1; show('Saving tracks… ' + (done + 1) + ' of ' + tot + keep); },
-    say: t => show(t), off: ms => hide(ms == null ? 1500 : ms),   /* v686 */
+    say: t => show(t), off: ms => hide(ms == null ? 1500 : ms),   /* v687 */
     saved: () => { done++; if (done >= tot) { tot = done = 0; show('Tracks saved.'); hide(1200); } else show('Saving tracks… ' + (done + 1) + ' of ' + tot + keep); }
   }; })();
 /* v620 (Mike): play nearly any sound file, and the sound of video files (without being a video player).
@@ -7466,7 +7466,7 @@ function openShare(startTab, fromFace) {
   show(tab);
 }
 $('#dtabShare').addEventListener('click', () => { sfx('keyDown'); if (SHARE_ON) openShare(); });
-/* v686 (Mike): Add station file (Stations) / Add lineup file (Lineups) - the old Sharing › Open a New File, on every version.
+/* v687 (Mike): Add station file (Stations) / Add lineup file (Lineups) - the old Sharing › Open a New File, on every version.
    Android: the file picker opens at Download; picked Ghz Tuner files move into Documents › Ghz Tuner and are added.
    A file of the other kind is still added (and said so); backups are only moved. */
 async function fileAdd(want) {
