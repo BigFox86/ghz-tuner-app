@@ -1,0 +1,41 @@
+# Ghz Tuner App for Windows
+
+The same app as the website and the Android app, installed on the PC in its own window (Electron, which uses the
+same Chrome engine as the Android app). GitHub Actions (`.github/workflows/windows.yml`) builds it on every push
+to `main` and puts the installer on the **windows-latest** release:
+
+https://github.com/BigFox86/ghz-tuner-app/releases/download/windows-latest/ghz-tuner-setup.exe
+
+The installed app checks that release by itself (at start and every 6 hours) and offers to restart into a new version.
+
+## What is different from the website
+
+- Its own window and taskbar icon. F11 = full screen, F12 = developer tools, Ctrl+R = reload.
+- The radio keeps playing and keeps time when the window is minimised or hidden.
+- Station, lineup and backup files it makes are saved to **Documents\Ghz Tuner** (Backups, Sync & Share\Stations,
+  Sync & Share\Lineups, Sync & Share\Broadcasts, the same folders as the Android app), and File Explorer opens on them.
+- Sharing (making station and lineup files) stays in this app. The page tells it apart by `window.ghzDesktop`
+  (the Android app has `window.Capacitor`, the website neither).
+- Saved stations, lineups and tracks live in the app's own storage (`%APPDATA%\Ghz Tuner App`), separate from the
+  browser version. To move them across: in the browser version make a backup **with audio** (Options > Basic options >
+  Backups), then in this app choose Restore from a backup and pick that .zip.
+
+## Files
+
+- `main.js` - the window, the `ghz://app/` address the app's files are served from (with byte ranges, so tracks can
+  start part way through), saving to Documents\Ghz Tuner, updates.
+- `preload.js` - `window.ghzDesktop` for the page.
+- `scripts/prepare-www.mjs` - copies the site files from the repository root into `www/` (leaving out the service worker)
+  and the icon into `build/`.
+
+## Try it on a computer
+
+    cd windows-app
+    npm install
+    npm start          # runs it from the source
+    npm run dist       # makes dist\ghz-tuner-setup.exe (on Windows)
+
+## Later
+
+The same code can make a Linux app (`electron-builder --linux`, an AppImage) and a Mac app. An iPhone app would be
+a separate wrapper like the Android one (Capacitor for iOS), built on a Mac.
