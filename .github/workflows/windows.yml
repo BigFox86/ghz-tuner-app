@@ -1,0 +1,67 @@
+name: Windows app
+
+# Every app change pushed to main builds a new Windows installer and puts it on the
+# "windows-latest" release, so the PC can always download the newest one from:
+# https://github.com/BigFox86/ghz-tuner-app/releases/download/windows-latest/ghz-tuner-setup.exe
+# The installed app checks the same release by itself and offers to restart into a new version.
+on:
+  push:
+    branches: [main, 'claude/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  exe:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: windows-app/package-lock.json
+
+      - name: Build the installer
+        working-directory: windows-app
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npm ci
+          npm version "1.0.${{ github.run_number }}" --no-git-tag-version --allow-same-version
+          npm run dist
+          ls -la dist
+          test -f dist/latest.yml || { echo "::error::latest.yml missing - the installed app could not find updates"; exit 1; }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ghz-tuner-windows
+          path: |
+            windows-app/dist/ghz-tuner-setup.exe
+            windows-app/dist/ghz-tuner-setup.exe.blockmap
+            windows-app/dist/latest.yml
+
+      # --latest=false keeps the Android APK link (releases/latest/download/ghz-tuner.apk) pointing at android-latest
+      - name: Put the installer on the windows-latest release
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        working-directory: windows-app/dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="Built from ${GITHUB_SHA::7} (build ${{ github.run_number }}). On the PC: download ghz-tuner-setup.exe and run it to install. The installed app updates itself from here."
+          files="ghz-tuner-setup.exe ghz-tuner-setup.exe.blockmap latest.yml"
+          if gh release view windows-latest > /dev/null 2>&1; then
+            gh release upload windows-latest $files --clobber
+            gh release edit windows-latest --notes "$notes" --latest=false
+          else
+            gh release create windows-latest $files --title "Ghz Tuner App for Windows" --notes "$notes" --latest=false
+          fi
