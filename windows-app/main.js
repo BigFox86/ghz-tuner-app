@@ -2,7 +2,7 @@
 // The app's files are served from the install folder at ghz://app/ (a fixed address, so saved stations,
 // lineups and tracks stay put between starts). Station, lineup and backup files the app makes are saved
 // to Documents\Ghz Tuner, like the Android app.
-const { app, BrowserWindow, BaseWindow, WebContentsView, protocol, session, ipcMain, shell, dialog, Menu } = require('electron');
+const { app, BrowserWindow, BaseWindow, WebContentsView, protocol, session, ipcMain, shell, dialog, Menu, desktopCapturer } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { Readable } = require('node:stream');
@@ -393,8 +393,19 @@ app.whenReady().then(() => {
   hookDownloads(ses);
   // The radio asks for nothing unusual; keep the defaults but allow fullscreen, sound and keeping storage
   ses.setPermissionRequestHandler((wc, perm, cb) => cb(['fullscreen', 'media', 'persistent-storage', 'notifications', 'clipboard-sanitized-write', 'sensors', 'idle-detection', 'screen-wake-lock'].includes(perm)));
+  // v697 (Mike): Visualizer sound = 'Other sound on this computer'. The page asks for the screen only to get Windows'
+  // sound mix (loopback); it drops the picture straight away. Granted only right after the page armed it (ghz:visArm),
+  // so nothing else in the app can ask for it.
+  ses.setDisplayMediaRequestHandler(async (req, cb) => {
+    if (Date.now() > visArmed) { cb({}); return; }
+    visArmed = 0;
+    try { const s = await desktopCapturer.getSources({ types: ['screen'] }); if (!s.length) { cb({}); return; } cb({ video: s[0], audio: 'loopback' }); }
+    catch (e) { cb({}); }
+  });
   createWindow();
 });
+let visArmed = 0;
+ipcMain.handle('ghz:visArm', () => { visArmed = Date.now() + 8000; return true; });
 
 // v694 (Mike): updates are manual only. Nothing asks GitHub at start or on a timer; the page's Check for updates button
 // (Back End Tools > Updates) calls ghz:updCheck, and Download and install calls ghz:updGet.

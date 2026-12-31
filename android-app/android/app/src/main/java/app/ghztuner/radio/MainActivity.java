@@ -38,6 +38,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(OrientationPlugin.class);
         registerPlugin(RadioPlugin.class);
         registerPlugin(CrashPlugin.class);
+        registerPlugin(VisAudioPlugin.class);   // v697: Visualizer sound
         CrashPlugin.install(this);   // v609: native crashes kept for Basic options > Crash reports
         // v582 (Mike): a widget started the app - it starts behind the home screen and skips its intros.
         // v604: only for a fresh tap - not when Android rebuilds the app from Recents (that intent is the old one).
