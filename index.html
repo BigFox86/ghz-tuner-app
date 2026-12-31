@@ -1,4 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
+<!-- v697 (Mike): Windows widget mode - Settings opens in its own window (popOut of the panel + every settings page; page listeners copied into pop-out windows via window.__docL, querySelectorAll finds popped parts); Settings closes What's playing and the What's playing button toggles it; move/resize frame and glyphs only near the face edge (fade in 5 s, out 4 s); the visualizer window is the whole Visualizer page (controls, name bar), its full screen button fills the window, double-click in the middle = full screen / windowed. All versions: Analog station titles keep their descenders; error messages show an X -->
 <!-- v696 (Mike): Windows - widget starts at its own size after a restart (was squeezed like portrait); switching widget mode leaves the visualizer/Sharing/Radio Tabs windows open; face Visualizer/Sharing tabs sit inside the face's edge (FT_IN); clicking off a visualizer menu closes it in the visualizer window; What's playing in widget mode = strip under the face (not modal). All versions: What's playing has a 'Show station titles on this face' tick box (same TTL setting) -->
 <!-- v695 (Mike, Windows PC test): widget mode switches without reloading (the radio keeps playing; windows-app moves the page between windows); face edges + corners resize with resize pointers, a move glyph at the top middle and desktop players' empty title bar move it, an X at the top right closes the app (asks first, 'Ask every time' tick + Basic > Widget mode switch, store wgAsk); Sharing and Radio Tabs pop out into their own windows in widget mode (popOut); a closed Sharing window no longer keeps the widget stuck full size; face Visualizer/Sharing tabs show in widget mode; no Rotate button/settings on Windows, widget button in its place, page 'What's Playing?/Widget'; Pixel sea whitecaps no longer leave ghosts under the water (black layer + color-burn floor); Sensitivity button at the top of the Pixel sea and Star map menus -->
 <!-- v694 (Mike): update checks are manual only - opening Basic options > Updates no longer asks GitHub; only the Check for updates button does. The Windows app no longer checks by itself at start or every few hours; its Check for updates button asks the Windows updater (ghzDesktop.update). Privacy page says so. -->
@@ -190,6 +191,11 @@
 <!-- v674 (Mike): preset touches are written to the storage log (Back End Tools > Debugging) to find why holds don't store on Android. -->
 <!-- v673 (Mike): presets store on Android even when the phone cancels a long touch part-way (the hold keeps counting instead of stopping). -->
 <!-- v672 (Mike): no text selection anywhere in the app (a hold on a button used to start selecting text instead of pressing it; long-press menu off too) - only text boxes can still be selected; preset buttons keep the finger while held. -->
+<script>/* v697 (Mike): listeners the app puts on its page are remembered, so a part of the page moved into a window of its own
+   (Windows widget mode: Settings, the visualizer, Sharing, Radio Tabs) gets them too (sliders, double-tap deletes, Escape...) */
+(() => { const L = window.__docL = [], add = Document.prototype.addEventListener, rm = Document.prototype.removeEventListener, skip = /^(visibilitychange|readystatechange|DOMContentLoaded|fullscreenchange|webkitfullscreenchange|selectionchange)$/;
+  document.addEventListener = function (t, f, o) { if (this === document && !skip.test(t)) L.push([t, f, o]); return add.call(this, t, f, o); };
+  document.removeEventListener = function (t, f, o) { const i = L.findIndex(x => x[0] === t && x[1] === f); if (i >= 0) L.splice(i, 1); return rm.call(this, t, f, o); }; })();</script>
 <style>/* v672 */ html, body, body * { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
 input, textarea, [contenteditable], [contenteditable] * { -webkit-user-select: text !important; user-select: text !important; -webkit-touch-callout: default !important; }
 #presets .pb, #dPresets .key { touch-action: none; }</style>
@@ -1328,7 +1334,7 @@ label.btn, label.icon-btn { display: inline-block; position: relative; }
 .diag-log { margin: 0; padding: 8px 8px 8px 30px; max-height: 220px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--field);
   font: 500 12px/1.5 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; color: var(--sheet-fg); overflow-wrap: anywhere; }
 .diag-log:empty::before { content: "Nothing logged yet."; color: var(--sheet-soft); margin-left: -22px; }
-.errors { background: var(--sheet); color: var(--danger); border: 1px solid var(--danger); border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.45; display: flex; flex-direction: column; gap: 6px; cursor: pointer; overflow-wrap: anywhere; }
+.errors { position: relative; background: var(--sheet); color: var(--danger); border: 1px solid var(--danger); border-radius: 8px; padding: 10px 34px 10px 12px; font-size: 13px; line-height: 1.45; display: flex; flex-direction: column; gap: 6px; cursor: pointer; overflow-wrap: anywhere; }
 .shuf { display: flex; align-items: center; gap: 10px; font: 600 13px/1 var(--body); }
 .tw { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-left: 4px; }
 .trk-h { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px;
@@ -1603,7 +1609,8 @@ button.armed { font-weight: 700; }   /* v636: waiting for the second tap */
 .vfd.off .vfd-stars { filter: none; }
 /* v633 (Mike): station titles on the faces (Settings > face > Station titles) */
 .ctitle { position: absolute; top: 9px; left: calc(5% + 88px); right: calc(5% + 88px); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  font: 700 11px/1 var(--display); letter-spacing: .12em; color: currentColor; text-shadow: var(--ink-glow); opacity: 0; transition: opacity .5s ease; pointer-events: none; }
+  font: 700 11px/1 var(--display); letter-spacing: .12em; color: currentColor; text-shadow: var(--ink-glow); opacity: 0; transition: opacity .5s ease; pointer-events: none;
+  padding: 0 0 .35em; margin-bottom: -.35em; }   /* v697 (Mike): room for the tails of g, j, p, q, y (cut off on Windows) */
 .ctitle.on { opacity: .95; }
 :root:not([data-ttl]) .ctitle { display: none; }
 .vfd-title { position: absolute; z-index: 2; top: 5px; display: none; gap: 1.6px; transform: skewX(-7deg); filter: var(--vfd-drop); transition: filter max(.6s, var(--tod-dur)); }
@@ -2589,6 +2596,7 @@ body.win-open { overflow: hidden; }
 /* destructive + errors */
 .icon-btn.del { background: var(--m-danger); color: #fff; border-color: var(--m-danger); }
 .errors { background: var(--m-danger); color: #fff; border-color: var(--m-danger); }
+.errors::after { content: ""; position: absolute; top: 8px; right: 8px; width: 18px; height: 18px; border-radius: 50%; background: rgba(0,0,0,.28) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M5.5 5.5l7 7M12.5 5.5l-7 7' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }   /* v697 (Mike): an X shows how to close it (a tap anywhere on it still does) */
 .msg.err { color: #fff; background: var(--m-danger); padding: 4px 8px; border-radius: 5px; }
 /* toggle switches */
 .switch { background: var(--m-tgoff); }
@@ -3036,18 +3044,18 @@ body.win-open { overflow: hidden; }
 #wgUI, #wgTop { display: none; }
 :root[data-widget]:not([data-wexp]) #wgUI { display: block; position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; }
 :root[data-widget]:not([data-wexp]) #wgTop { display: block; position: fixed; inset: 0; z-index: 2147483002; pointer-events: none; }
-#wgUI .wg-fr { position: absolute; inset: 0; border: 1px dashed rgba(255, 255, 255, .0); border-radius: 10px; pointer-events: none; transition: border-color .2s; }
+#wgUI .wg-fr { position: absolute; inset: 0; border: 1px dashed rgba(255, 255, 255, .0); border-radius: 10px; pointer-events: none; transition: border-color 4s; }
 #wgUI .wg-z, #wgUI .wg-tb { position: absolute; pointer-events: auto; touch-action: none; }   /* v695 (Mike): the face's edges resize it, the pointer shows how */
 #wgUI .wg-z[data-d=n], #wgUI .wg-z[data-d=s] { cursor: ns-resize; } #wgUI .wg-z[data-d=e], #wgUI .wg-z[data-d=w] { cursor: ew-resize; }
 #wgUI .wg-z[data-d=nw], #wgUI .wg-z[data-d=se] { cursor: nwse-resize; } #wgUI .wg-z[data-d=ne], #wgUI .wg-z[data-d=sw] { cursor: nesw-resize; }
 #wgUI .wg-tb { cursor: move; } #wgUI .wg-tb[hidden] { display: none; }
-#wgTop .wg-g { position: absolute; pointer-events: auto; opacity: 0; transition: opacity .2s; display: grid; place-items: center; padding: 0; border: 0; color: #fff; touch-action: none;
+#wgTop .wg-g { position: absolute; pointer-events: auto; opacity: 0; transition: opacity 4s; display: grid; place-items: center; padding: 0; border: 0; color: #fff; touch-action: none;
   background: rgba(20, 22, 28, .86); box-shadow: 0 0 0 1px rgba(255, 255, 255, .6), 0 1px 4px rgba(0, 0, 0, .6); }
 #wgTop .wg-mvg { width: 30px; height: 18px; margin: -9px 0 0 -15px; border-radius: 9px; cursor: move; } #wgTop .wg-mvg svg { width: 14px; height: 14px; }
 #wgTop .wg-x { width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; cursor: pointer; } #wgTop .wg-x svg { width: 12px; height: 12px; }
 #wgTop .wg-x:hover { background: #c42b1c; }
-:root[data-widget]:not([data-wexp]):hover #wgTop .wg-g, #wgUI.rs ~ #wgTop .wg-g { opacity: 1; }
-:root[data-widget]:not([data-wexp]):hover #wgUI .wg-fr, #wgUI.rs .wg-fr { border-color: rgba(255, 255, 255, .45); }
+#wgTop.near .wg-g, #wgUI.rs ~ #wgTop .wg-g { opacity: 1; transition-duration: 5s; } #wgUI.rs ~ #wgTop .wg-g { transition-duration: .3s; }   /* v697 (Mike): near the edge only, slow fades */
+#wgUI.near .wg-fr, #wgUI.rs .wg-fr { border-color: rgba(255, 255, 255, .45); transition-duration: 5s; }
 #wgTop .wg-ask { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; min-width: 230px; padding: 14px 16px 12px; border-radius: 10px; background: #1d1f26; color: #fff;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, .25), 0 10px 30px rgba(0, 0, 0, .7); font: 14px/1.35 "Segoe UI", system-ui, sans-serif; text-align: left; }
 #wgTop .wg-ask[hidden] { display: none; } #wgTop .wg-ask p { margin: 0 0 10px; font-weight: 600; } #wgTop .wg-ask label { display: flex; align-items: center; gap: 7px; font-size: 13px; color: #d6d8e0; cursor: pointer; }
@@ -8276,7 +8284,7 @@ window.__wgOn = false;
   const mem = document.getElementById('wgMem'); if (mem) { mem.checked = W.remember !== false; mem.addEventListener('change', () => W.setRemember(mem.checked)); }   /* v693 */
   const ask = document.getElementById('wgAskOn'); if (ask) { ask.checked = store.get('wgAsk', true) !== false; ask.addEventListener('change', () => store.set('wgAsk', ask.checked)); }   /* v695 */
   label();
-  const u = document.getElementById('unit'), M = 18, qs0 = document.querySelector.bind(document);
+  const u = document.getElementById('unit'), M = 18, qs0 = document.querySelector.bind(document), qs0all = document.querySelectorAll.bind(document);
   let ui = null, tp = null, ro = null, mo = null, fo = null, exp = false, t = 0, pads = { t: 0, r: 0, b: 0, l: 0 };
   const ar = { n: 'M8 3l-3.5 4h7zM8 13l-3.5-4h7z', e: 'M13 8l-4-3.5v7zM3 8l4-3.5v7z' };
   // a thing to drag: the window follows the pointer (move) or grows/shrinks from that side (resize)
@@ -8313,10 +8321,27 @@ window.__wgOn = false;
     const ih = infoOn() ? Math.ceil(info.getBoundingClientRect().height) + 8 : 0;
     W.fit(Math.ceil(r.width + 2 * M + pads.l + pads.r), Math.ceil(r.height + 2 * M + pads.t + pads.b + ih)); };
   // any settings page, list or pop-up open -> full size in the middle of the screen; all closed -> the widget again
-  const isOpen = () => !!qs0('#pSettings:not([hidden]), .win:not([hidden]), dialog[open]:not(#infoDlg), .crw-ov:not([hidden])') || !!(info && info.open && info.matches(':modal'));   /* v695: a closed Sharing window stays in the page, hidden - it no longer counts as open */
-  const check = () => { clearTimeout(t); t = setTimeout(async () => { if (!ui) return; const o = isOpen(); if (infoOn() !== !!check.inf) { check.inf = infoOn(); if (!o) setTimeout(fit, 30); } if (o === exp) return; exp = o;
+  const isOpen = () => !!qs0('dialog[open]:not(#infoDlg), .crw-ov:not([hidden])') || !!(info && info.open && info.matches(':modal'));   /* v697: Settings has its own window now */
+  /* v697 (Mike): Settings (the panel and every settings page) opens in a window of its own, like the visualizer and Sharing */
+  let SETN = null, setPop = null;
+  const setNodes = () => SETN || (SETN = [document.getElementById('pSettings'), document.getElementById('winBackdrop'), ...qs0all('.win')].filter(Boolean));
+  const setOpen = () => setNodes().some(n => n.id !== 'winBackdrop' && !n.hidden);
+  const setSync = () => { const so = setOpen(); window.__setPopped = !!(so && (setPop || true)) && !!ui;
+    if (so && !setPop) { try { if (info && info.open) closeInfo(); } catch (e) {} popHook();
+      let P0 = null; P0 = setPop = popOut('ghzset', 'Ghz Tuner Settings', setNodes(), 'html,body{overflow:auto!important;height:auto!important;min-height:100%} body{background:var(--m-bg,#15161b)!important;padding:12px!important;box-sizing:border-box} #pSettings.popped{margin:0!important}',
+        () => { if (setPop !== P0) return; setPop = null; try { closeWin(false); } catch (e) {} try { closePanels(); } catch (e) {} },
+        de => { delete de.dataset.widget; delete de.dataset.wexp; });
+      if (P0) P0.d.title = 'Ghz Tuner Settings'; }
+    else if (!so && setPop) { const P = setPop; setPop = null; P.close(); } };   /* v695: a closed Sharing window stays in the page, hidden - it no longer counts as open */
+  const check = () => { clearTimeout(t); t = setTimeout(async () => { if (!ui) return; setSync(); const o = isOpen(); if (infoOn() !== !!check.inf) { check.inf = infoOn(); if (!o) setTimeout(fit, 30); } if (o === exp) return; exp = o;
     if (o) { root.dataset.wexp = '1'; await W.expand(true); } else { await W.expand(false); delete root.dataset.wexp; setTimeout(fit, 60); } }, 40); };
   const askClose = () => { if (store.get('wgAsk', true) === false) { W.quit(); return; } const q = tp.querySelector('.wg-ask'); q.querySelector('input').checked = true; q.hidden = false; place(); q.querySelector('.wg-no').focus(); };
+  /* v697 (Mike): the frame and the move/close glyphs show only with the mouse near the face's edge: in over 5 s, out over 4 s */
+  const NEAR = 44;
+  const near = e => { if (!ui) return; const r = u.getBoundingClientRect(), x = e.clientX, y = e.clientY;
+    const n = x > r.left - M && x < r.right + M && y > r.top - M && y < r.bottom + M && !(x > r.left + NEAR && x < r.right - NEAR && y > r.top + NEAR && y < r.bottom - NEAR);
+    ui.classList.toggle('near', n); tp.classList.toggle('near', n); };
+  const far = () => { if (ui) { ui.classList.remove('near'); tp.classList.remove('near'); } };
   function enter() { if (ui) return;
     root.dataset.widget = '1';
     ui = document.createElement('div'); ui.id = 'wgUI'; ui.setAttribute('aria-hidden', 'true');
@@ -8334,14 +8359,15 @@ window.__wgOn = false;
     q.querySelector('.wg-no').addEventListener('click', () => { q.hidden = true; });
     q.querySelector('.wg-ok').addEventListener('click', () => { if (!q.querySelector('input').checked) { store.set('wgAsk', false); if (ask) ask.checked = false; } W.quit(); });
     q.addEventListener('keydown', e => { if (e.key === 'Escape') q.hidden = true; });
-    ro = new ResizeObserver(fit); ro.observe(u); if (info) ro.observe(info); addEventListener('resize', place);
+    ro = new ResizeObserver(fit); ro.observe(u); if (info) ro.observe(info); addEventListener('resize', place); addEventListener('mousemove', near); document.documentElement.addEventListener('mouseleave', far);
     mo = new MutationObserver(check); mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'open'] });
     const ft = document.getElementById('ftabs'); if (ft) { fo = new MutationObserver(() => setTimeout(fit, 30)); fo.observe(ft, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] }); }
     setTimeout(fit, 50); setTimeout(fit, 1500); check(); }
   function leave() { if (!ui) return;
-    ro.disconnect(); mo.disconnect(); if (fo) fo.disconnect(); removeEventListener('resize', place); clearTimeout(t);
+    ro.disconnect(); mo.disconnect(); if (fo) fo.disconnect(); removeEventListener('resize', place); removeEventListener('mousemove', near); document.documentElement.removeEventListener('mouseleave', far); clearTimeout(t);
+    if (setPop) { const P = setPop; setPop = null; P.close(); }
     ui.remove(); tp.remove(); ui = tp = null; exp = false; pads = { t: 0, r: 0, b: 0, l: 0 };
-    delete root.dataset.widget; delete root.dataset.wexp; check.inf = false; for (const k of ['t', 'r', 'b', 'l']) root.style.removeProperty('--wg-p' + k);
+    delete root.dataset.widget; delete root.dataset.wexp; check.inf = false; window.__setPopped = false; for (const k of ['t', 'r', 'b', 'l']) root.style.removeProperty('--wg-p' + k);
     document.querySelectorAll('#ftabs .ftg').forEach(g => { g.style.removeProperty('--wgx'); g.style.removeProperty('--wgy'); });
     try { ftPlace(); } catch (e) {} }
   if (W.onMode) W.onMode(v => { on = v; window.__wgOn = v; label(); if (v) enter(); else leave(); try { visSize(); } catch (e) {} });
@@ -9207,7 +9233,8 @@ function closePanels(except) { for (const [t, p] of PANELS()) if (p !== except &
 // note where a tap starts, because editing a station rebuilds the list mid-tap
 let tapInside = false;
 document.addEventListener('pointerdown', e => { tapInside = !!e.target.closest('.panel, .menu-wrap, dialog, .errors, .win, .win-backdrop'); }, true);
-document.addEventListener('click', e => { if (!tapInside && !e.target.closest('.panel, .menu-wrap, dialog, .errors, .win, .win-backdrop')) closePanels(); });
+document.addEventListener('click', e => { if (window.__setPopped && e.target.ownerDocument === document) return;   /* v697: Settings in its own window stays open while the radio is used */
+  if (!tapInside && !e.target.closest('.panel, .menu-wrap, dialog, .errors, .win, .win-backdrop')) closePanels(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !openWinId) closePanels(); });
 const openPanel = (tab, panel) => {
   closePanels(panel);
@@ -9215,7 +9242,7 @@ const openPanel = (tab, panel) => {
   if (panel.id === 'pSettings' && !panel.hidden && typeof refreshRows === 'function') refreshRows();
   if (!panel.hidden) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
-$('#menuBtn').addEventListener('click', e => { e.stopPropagation(); openPanel($('#menuBtn'), $('#pSettings')); });
+$('#menuBtn').addEventListener('click', e => { e.stopPropagation(); try { if ($('#infoDlg').open) closeInfo(); } catch (e2) {} openPanel($('#menuBtn'), $('#pSettings')); });   /* v697 (Mike): Settings closes What's playing */
 
 /* rotate button: locks the screen to the other orientation, ignoring the phone's auto-rotate.
    In the native app this goes through the screen-orientation plugin; as a web page it needs full screen,
@@ -9447,6 +9474,7 @@ function renderInfo() {
   body.append(prog, dl);
 }
 $('#infoBtn').addEventListener('click', () => {
+  if ($('#infoDlg').open) { closeInfo(); return; }   /* v697 (Mike): the button opens and closes it */
   renderInfo(); const d = $('#infoDlg'); try { infoTtlSync(); } catch (e) {}
   /* v696 (Mike): in the Windows widget it opens as a strip under the face (not modal, the radio stays usable) */
   try { if (window.__wgOn) d.show(); else d.showModal(); } catch (e) { d.setAttribute('open', ''); }
@@ -10171,7 +10199,7 @@ $('#winBackdrop').addEventListener('click', () => closeWin(false));   // v382: t
 // v382: docked light-settings windows have no backdrop; a tap outside them leaves Settings too
 let winTapIn = true;
 document.addEventListener('pointerdown', e => { winTapIn = !!e.target.closest('.win, dialog, .errors, .menu-wrap, .panel, .crd'); }, true);
-document.addEventListener('click', e => { if (openWinId && !winTapIn && !e.target.closest('.win, dialog, .errors, .menu-wrap, .panel, .crd')) { e.stopPropagation(); e.preventDefault(); closeWin(false); } }, true);   // the tap only closes, it doesn't also press the radio
+document.addEventListener('click', e => { if (window.__setPopped && e.target.ownerDocument === document) return; if (openWinId && !winTapIn && !e.target.closest('.win, dialog, .errors, .menu-wrap, .panel, .crd')) { e.stopPropagation(); e.preventDefault(); closeWin(false); } }, true);   // the tap only closes, it doesn't also press the radio
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || !openWinId || CR.on) return;
   e.preventDefault(); const lit = document.getElementById('win-' + openWinId).classList.contains('dock');
@@ -10775,7 +10803,7 @@ function vfxFull() {
     const set = on => { scr.classList.toggle('vfs-on', on); paint(); vfxFull.k = null; if (!on && !root.dataset.vpop) ftVisClose(); };   /* v556: leaving full screen from a face goes back to the face */
     B.addEventListener('click', e => { e.stopPropagation(); vfxFull.used = performance.now();
       const on = !scr.classList.contains('vfs-on');
-      if (root.dataset.vpop) { scr.classList.toggle('vfs-on', on); paint(); vfxFull.k = null; try { window.ghzDesktop.widget.visFull(on); } catch (e2) {} return; }   /* v693: the pop-out window goes full screen on its own screen */
+      if (root.dataset.vpop) { scr.classList.toggle('vfs-on', on); paint(); vfxFull.k = null; return; }   /* v697 (Mike): in the visualizer window it fills the window (a double-click in the middle = full screen on that screen) */
       if (on) { set(true); try { const p = scr.requestFullscreen ? scr.requestFullscreen({ navigationUI: 'hide' }) : scr.webkitRequestFullscreen && scr.webkitRequestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e2) {} }
       else { set(false); try { const fe = document.fullscreenElement || document.webkitFullscreenElement; if (fe) (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e2) {} } });
     for (const ev of ['pointerdown', 'pointerup', 'dblclick']) B.addEventListener(ev, e => { e.stopPropagation(); vfxFull.used = performance.now(); });
@@ -10962,43 +10990,29 @@ function ftVisClose() {
 const VP = { w: null, d: null };
 function visPopOk() { const W = window.ghzDesktop && window.ghzDesktop.widget; return !!(W && window.__wgOn && !W.child); }   /* v695: widget mode can now turn on and off without a reload */
 function visPop(face) {
-  const W = window.ghzDesktop.widget;
   if (VP.w && !VP.w.closed) { if (face !== undefined) VP.face = face; VP.w.focus(); return; }
-  const w = window.open('', 'ghzvis', 'popup'); if (!w) return;
-  const d = w.document, scr = $('#dvisScr'), by = face ? FT.vis[face] && FT.vis[face].by : null;
-  VP.w = w; VP.d = d; VP.face = face || null;
-  if (!visPop.hook) {   // lookups by id/selector also find the screen's parts while they sit in the other window
-    visPop.hook = 1; const gi = document.getElementById.bind(document), qs = document.querySelector.bind(document);
-    document.getElementById = id => gi(id) || (VP.d && VP.w && !VP.w.closed ? VP.d.getElementById(id) : null) || popFind(d => d.getElementById(id));
-    document.querySelector = q => qs(q) || (VP.d && VP.w && !VP.w.closed ? VP.d.querySelector(q) : null) || popFind(d => d.querySelector(q));
-  }
-  d.title = 'Ghz Tuner Visualizer';
-  /* v696 (Mike): clicking off a visualizer menu closes it here too - the menus listen on the app's own page, so a click
-     anywhere else in this window is passed on to it */
-  d.addEventListener('pointerdown', e => { const t = e.target; if (t && t.closest && t.closest('.cr-menu, .vfx-pan, .vk-pan, .vfx-dome')) return;
-    try { document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); } catch (er) {} }, true);
-  const sync = () => { for (const a of [...d.documentElement.attributes]) if (!root.hasAttribute(a.name)) d.documentElement.removeAttribute(a.name);
-    for (const a of [...root.attributes]) d.documentElement.setAttribute(a.name, a.value); };
-  const copyStyles = () => { d.head.querySelectorAll('style[data-vp]').forEach(x => x.remove());
-    document.querySelectorAll('style').forEach(x => { const c = d.createElement('style'); c.dataset.vp = '1'; c.textContent = x.textContent; d.head.appendChild(c); });
-    const c = d.createElement('style'); c.dataset.vp = '1';
-    c.textContent = 'html,body{margin:0;height:100%;background:#000;overflow:hidden} #dvisScr.vpop{position:fixed!important;inset:0!important;width:auto!important;height:auto!important;margin:0!important;padding:0!important;border-radius:0!important;box-shadow:none!important;border:0!important}';
-    d.head.appendChild(c); };
-  copyStyles(); sync();
-  const mo = new MutationObserver(sync); mo.observe(root, { attributes: true });
-  const mh = new MutationObserver(() => { clearTimeout(mh.t); mh.t = setTimeout(copyStyles, 200); }); mh.observe(document.head, { childList: true });
+  popHook();
+  const dv = document.getElementById('dvis'), scr = document.getElementById('dvisScr'), by = face ? FT.vis[face] && FT.vis[face].by : null;
+  /* v697 (Mike): the whole Visualizer page (picture, radio controls, name bar with its options), not just the picture, in the
+     player's own look; its full screen button fills this window, a double-click in the middle of the picture makes the
+     window full screen on its screen and back */
+  const xp = by ? by === 'xp' : !!root.dataset.xp;
+  const over = de => { de.dataset.face = '90s'; de.dataset.skin = 'w98'; de.dataset.dview = 'vis'; if (xp) de.dataset.xp = '1'; else delete de.dataset.xp;
+    delete de.dataset.widget; delete de.dataset.wexp; delete de.dataset.fvis; delete de.dataset.fxp; };
   if (by) { root.dataset.fvis = by; if (by === 'xp') root.dataset.fxp = '1'; else delete root.dataset.fxp; }
-  root.dataset.vpop = '1'; scr.classList.add('vpop'); scr.classList.remove('vfs-on');
-  d.body.appendChild(scr); try { vfxFull(); } catch (e) {} vfxFull.k = null; if (vfxFull.paint) vfxFull.paint();
+  root.dataset.vpop = '1'; scr.classList.remove('vfs-on');
+  const P = popOut('ghzvis', 'Ghz Tuner Visualizer', dv,
+    '#dvis.popped{display:flex!important;position:fixed!important;inset:0!important;left:0!important;right:0!important;top:0!important;bottom:0!important;padding:7px 7px 0!important;box-sizing:border-box}'
+    + ' #dvis.popped .dvis-bar{padding-right:0!important} :root[data-xp] #dvis.popped{padding-top:8px!important}',
+    () => { VP.w = null; VP.d = null; VP.pre = undefined; VP.full = false; scr.classList.remove('vfs-on'); delete root.dataset.vpop; delete root.dataset.fvis; delete root.dataset.fxp;
+      const B = vfxFull.b; if (B) { B.classList.remove('fvb'); B.textContent = ''; B._fk = null; } if (vfxFull.paint) vfxFull.paint(); vfxFull.k = null; visSync(); }, over);
+  if (!P) { delete root.dataset.vpop; delete root.dataset.fvis; delete root.dataset.fxp; return; }
+  VP.w = P.w; VP.d = P.d; VP.face = face || null; P.d.title = 'Ghz Tuner Visualizer';
+  try { vfxFull(); } catch (e) {} vfxFull.k = null; if (vfxFull.paint) vfxFull.paint();
   if (root.dataset.dview === 'vis') setDView(null);
-  w.addEventListener('resize', () => { try { visSize(); vfxFull.k = null; vfxFull(); } catch (e) {} });
-  const back = () => { if (VP.w !== w) return; VP.w = null; VP.d = null; mo.disconnect(); mh.disconnect(); clearInterval(tk);
-    scr.classList.remove('vpop', 'vfs-on'); delete root.dataset.vpop; delete root.dataset.fvis; delete root.dataset.fxp;
-    const dv = document.getElementById('dvis'); if (dv && scr.parentNode !== dv) dv.insertBefore(scr, dv.firstChild);
-    const B = vfxFull.b; if (B) { B.classList.remove('fvb'); B.textContent = ''; B._fk = null; } if (vfxFull.paint) vfxFull.paint(); vfxFull.k = null; visSync(); };
-  w.addEventListener('pagehide', back); const tk = setInterval(() => { if (w.closed) back(); }, 700);
-  try { W.visFrom(face || null); } catch (e) {}
-  visSync(); setTimeout(() => { try { visSize(); } catch (e) {} }, 100);
+  P.w.addEventListener('resize', () => { try { visSize(); vfxFull.k = null; vfxFull(); } catch (e) {} });
+  try { window.ghzDesktop.widget.visFrom(face || null); } catch (e) {}
+  visSync(); setTimeout(() => { try { visName(); visSize(); } catch (e) {} }, 100);
 }
 /* v695 (Mike): in widget mode Sharing and Radio Tabs open in windows of their own too, like the visualizer (no more
    squeezing them into the widget). popOut moves a part of the page into a window opened by name (same page process,
@@ -11008,31 +11022,36 @@ function popOk() { return visPopOk(); }
 function popFind(f) { for (const k in POP) { const P = POP[k]; if (P.w && !P.w.closed) { const r = f(P.d); if (r) return r; } } return null; }
 function popHook() { if (visPop.hook) return; visPop.hook = 1; const gi = document.getElementById.bind(document), qs = document.querySelector.bind(document);
   document.getElementById = id => gi(id) || (VP.d && VP.w && !VP.w.closed ? VP.d.getElementById(id) : null) || popFind(d => d.getElementById(id));
-  document.querySelector = q => qs(q) || (VP.d && VP.w && !VP.w.closed ? VP.d.querySelector(q) : null) || popFind(d => d.querySelector(q)); }
-function popOut(name, title, node, css, onBack) {
+  document.querySelector = q => qs(q) || (VP.d && VP.w && !VP.w.closed ? VP.d.querySelector(q) : null) || popFind(d => d.querySelector(q));
+  const qa = document.querySelectorAll.bind(document);   /* v697: lists too (an array then, when a window is open) */
+  document.querySelectorAll = q => { const r = qa(q); let more = null; for (const k in POP) { const P = POP[k]; if (P.w && !P.w.closed) { const x = P.d.querySelectorAll(q); if (x.length) (more = more || [...r]).push(...x); } } return more || r; }; }
+function popOut(name, title, node, css, onBack, over) {
   const cur = POP[name]; if (cur && cur.w && !cur.w.closed) { cur.w.focus(); return cur; }
   const w = window.open('', name, 'popup'); if (!w) return null;
-  const d = w.document, P = { w, d, node };
+  const d = w.document, P = { w, d, node, name };
   d.title = title;
   const sync = () => { for (const a of [...d.documentElement.attributes]) if (!root.hasAttribute(a.name)) d.documentElement.removeAttribute(a.name);
-    for (const a of [...root.attributes]) d.documentElement.setAttribute(a.name, a.value); };
+    for (const a of [...root.attributes]) d.documentElement.setAttribute(a.name, a.value); d.documentElement.dataset.popwin = name; if (over) over(d.documentElement); };
   const copyStyles = () => { d.head.querySelectorAll('style[data-vp]').forEach(x => x.remove());
     document.querySelectorAll('style').forEach(x => { const c = d.createElement('style'); c.dataset.vp = '1'; c.textContent = x.textContent; d.head.appendChild(c); });
     const c = d.createElement('style'); c.dataset.vp = '1'; c.textContent = 'html,body{margin:0;height:100%;overflow:hidden;background:#000} ' + css; d.head.appendChild(c); };
+  for (const [t, f, o] of (window.__docL || [])) try { d.addEventListener(t, f, o); } catch (e) {}   /* v697: the page's own listeners work in this window too */
   copyStyles(); sync();
   const mo = new MutationObserver(sync); mo.observe(root, { attributes: true });
   const mh = new MutationObserver(() => { clearTimeout(mh.t); mh.t = setTimeout(copyStyles, 200); }); mh.observe(document.head, { childList: true });
   POP[name] = P;
-  const home = node.parentNode, next = node.nextSibling;
-  node.classList.add('popped'); d.body.appendChild(node);
+  const nodes = (Array.isArray(node) ? node : [node]).filter(Boolean), homes = nodes.map(n => [n.parentNode, n.nextSibling]);
+  nodes.forEach(n => { n.classList.add('popped'); d.body.appendChild(n); });
   d.addEventListener('keydown', e => { if (e.key === 'Escape') P.close(); });
   const back = () => { if (POP[name] !== P) return; delete POP[name]; mo.disconnect(); mh.disconnect(); clearInterval(tk);
-    node.classList.remove('popped'); if (home) home.insertBefore(node, next && next.parentNode === home ? next : null); try { onBack && onBack(); } catch (e) {} };
+    nodes.forEach((n, i) => { const [home, next] = homes[i]; n.classList.remove('popped'); if (home) home.insertBefore(n, next && next.parentNode === home ? next : null); }); try { onBack && onBack(); } catch (e) {} };
   P.back = back; P.close = () => { back(); try { w.close(); } catch (e) {} };
   w.addEventListener('pagehide', back); const tk = setInterval(() => { if (w.closed) back(); }, 700);
   return P;
 }
-try { const W = window.ghzDesktop && window.ghzDesktop.widget; if (W && W.onVisFull) W.onVisFull(on => { const scr = $('#dvisScr'); if (!scr || !root.dataset.vpop) return; scr.classList.toggle('vfs-on', on); if (vfxFull.paint) vfxFull.paint(); vfxFull.k = null; }); } catch (e) {}
+try { const W = window.ghzDesktop && window.ghzDesktop.widget; if (W && W.onVisFull) W.onVisFull(on => { const scr = $('#dvisScr'); if (!scr || !root.dataset.vpop) return;
+  VP.full = on; if (on) { if (VP.pre === undefined) VP.pre = scr.classList.contains('vfs-on'); scr.classList.add('vfs-on'); } else { scr.classList.toggle('vfs-on', !!VP.pre); VP.pre = undefined; }   /* v697: the picture fills the screen while full screen, then goes back to how it was */
+  if (vfxFull.paint) vfxFull.paint(); vfxFull.k = null; }); } catch (e) {}
 function ftShareOpen(face) {
   const by = FT.share[face].by; if (!by || !SHARE_ON) return;
   if (by === 'xp') root.dataset.fxp = '1'; else delete root.dataset.fxp;
@@ -11092,8 +11111,9 @@ ${pr}${fn}${sl}${lit(pk + ar(110, 10, -1) + ar(119.5, 10, 1) + ar(110, 23, -1) +
 ftPaint();
 
 dvisCv.addEventListener('click', e => {   // v254 (Mike): double-tap the left half for the previous visualizer, the right half for the next
-  const r = dvisCv.getBoundingClientRect(), side = e.clientX - r.left < r.width / 2 ? -1 : 1, t = performance.now(), L = dvisCv.lastTap;
-  if (L && t - L.t < 420 && L.side === side) { dvisCv.lastTap = null; visStep(side); } else dvisCv.lastTap = { t, side }; });
+  const r = dvisCv.getBoundingClientRect(), u = (e.clientX - r.left) / Math.max(1, r.width), t = performance.now(), L = dvisCv.lastTap;
+  const side = root.dataset.vpop && u > .33 && u < .67 ? 0 : u < .5 ? -1 : 1;   /* v697 (Mike): in the visualizer window the middle third is full screen / windowed */
+  if (L && t - L.t < 420 && L.side === side) { dvisCv.lastTap = null; if (side) visStep(side); else try { window.ghzDesktop.widget.visFull(!VP.full); } catch (e2) {} } else dvisCv.lastTap = { t, side }; });
 
 /* the radio's sound, read once a frame */
 function visRead() {
