@@ -20,7 +20,7 @@ import androidx.core.content.ContextCompat;
 import com.getcapacitor.JSObject;
 
 /**
- * v697 (Mike): Visualizer sound - very optional, off unless the person picks it. Reads either the phone's microphone
+ * v698 (Mike): Visualizer sound - very optional, off unless the person picks it. Reads either the phone's microphone
  * or the sound other apps play (Android 10+, through the screen-sharing permission Android asks for each time) and
  * passes it to the page in small pieces, only so the visualizer can move with it. Nothing is saved or sent anywhere.
  * The app's own radio is left out of the "other sound" capture (the page adds it itself).

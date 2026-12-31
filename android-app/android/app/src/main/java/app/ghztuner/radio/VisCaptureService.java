@@ -16,7 +16,7 @@ import androidx.core.content.ContextCompat;
 import com.getcapacitor.PluginCall;
 
 /**
- * v697: Android only lets an app hear other apps' sound from a screen-sharing foreground service with its own
+ * v698: Android only lets an app hear other apps' sound from a screen-sharing foreground service with its own
  * notification. This is that service; it runs only while the visualizer listens to other apps.
  */
 public class VisCaptureService extends Service {

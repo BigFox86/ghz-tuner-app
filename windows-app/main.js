@@ -218,7 +218,8 @@ if (startFresh) { wd.on = false; wd.vis = null; }
    v695 (Mike): Sharing and Radio Tabs pop out the same way (ghzshare, ghzft). */
 const POPS = { ghzvis: { title: 'Ghz Tuner Visualizer', w: 960, h: 540, mw: 240, mh: 150 },
   ghzshare: { title: 'Ghz Tuner Sharing', w: 640, h: 720, mw: 360, mh: 420 },
-  ghzft: { title: 'Ghz Tuner Radio Tabs', w: 560, h: 640, mw: 340, mh: 380 } };
+  ghzft: { title: 'Ghz Tuner Radio Tabs', w: 560, h: 640, mw: 340, mh: 380 },
+  ghzset: { title: 'Ghz Tuner Settings', w: 700, h: 860, mw: 380, mh: 480 } };   // v697 (Mike): Settings in widget mode
 const popWins = {};   // frame name -> its open window
 let visWin = null, visFrom = null;
 const visState = () => { if (!visWin || visWin.isDestroyed()) return null;
@@ -393,7 +394,7 @@ app.whenReady().then(() => {
   hookDownloads(ses);
   // The radio asks for nothing unusual; keep the defaults but allow fullscreen, sound and keeping storage
   ses.setPermissionRequestHandler((wc, perm, cb) => cb(['fullscreen', 'media', 'persistent-storage', 'notifications', 'clipboard-sanitized-write', 'sensors', 'idle-detection', 'screen-wake-lock'].includes(perm)));
-  // v697 (Mike): Visualizer sound = 'Other sound on this computer'. The page asks for the screen only to get Windows'
+  // v698 (Mike): Visualizer sound = 'Other sound on this computer'. The page asks for the screen only to get Windows'
   // sound mix (loopback); it drops the picture straight away. Granted only right after the page armed it (ghz:visArm),
   // so nothing else in the app can ask for it.
   ses.setDisplayMediaRequestHandler(async (req, cb) => {

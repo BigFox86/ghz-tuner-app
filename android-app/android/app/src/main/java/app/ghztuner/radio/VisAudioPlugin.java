@@ -17,7 +17,7 @@ import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 
 /**
- * v697 (Mike): Visualizer sound. start({mode: 'mic' | 'other'}) asks for the microphone permission (and, for other
+ * v698 (Mike): Visualizer sound. start({mode: 'mic' | 'other'}) asks for the microphone permission (and, for other
  * apps' sound, Android's screen-sharing consent), then sends 'pcm' events {d: base64 16-bit samples, ch, r} until
  * stop(). 'ended' fires if Android or the person stops it from outside the app.
  */
