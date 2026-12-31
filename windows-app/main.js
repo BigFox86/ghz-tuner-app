@@ -208,7 +208,7 @@ const WFILE = () => path.join(app.getPath('userData'), 'widget.json');
 const WZ = [0.5, 2.5];
 const WD0 = { on: false, top: false, zoom: 1, remember: true, vis: null };
 let wd = (() => { try { return Object.assign({}, WD0, JSON.parse(fs.readFileSync(WFILE(), 'utf8'))); } catch (e) { return Object.assign({}, WD0); } })();
-const wSave = () => { try { fs.writeFileSync(WFILE(), JSON.stringify({ on: wd.on, top: wd.top, zoom: wd.zoom, x: wd.x, y: wd.y, remember: wd.remember, vis: wd.vis, pops: wd.pops || {} })); } catch (e) {} };
+const wSave = () => { try { fs.writeFileSync(WFILE(), JSON.stringify({ on: wd.on, top: wd.top, zoom: wd.zoom, x: wd.x, y: wd.y, bw: wd.bw, bh: wd.bh, remember: wd.remember, vis: wd.vis, pops: wd.pops || {} })); } catch (e) {} };
 /* v693 (Mike): "Remember where the windows were" (on by default). Off: every start is the plain app window at its
    standard size, no widget, no visualizer window. */
 const startFresh = !wd.remember;
@@ -246,7 +246,7 @@ function makePage() {
   // links to other sites open in the normal browser; the pop-out windows (widget mode only) open here
   wc.setWindowOpenHandler(({ url, frameName }) => {
     const P = POPS[frameName];
-    if (P && win && win.ghzWidget && (!url || url === 'about:blank')) {
+    if (P && win && (!url || url === 'about:blank')) {   // v696: they stay open (and can come back at a start) in the normal window too
       const v = frameName === 'ghzvis' ? wd.vis && wd.vis.b : wd.pops && wd.pops[frameName];
       const ok = v && require('electron').screen.getAllDisplays().some(d => { const a = d.workArea; return v.x < a.x + a.width - 60 && v.x + v.width > a.x + 60 && v.y < a.y + a.height - 40 && v.y + v.height > a.y; });
       return { action: 'allow', overrideBrowserWindowOptions: Object.assign({ width: P.w, height: P.h, minWidth: P.mw, minHeight: P.mh, title: P.title, backgroundColor: '#000000',
@@ -268,7 +268,7 @@ function makePage() {
     const tell = () => { if (page) page.webContents.send('ghz:visfs', cw.isFullScreen()); visKeep(); };
     cw.on('enter-full-screen', tell); cw.on('leave-full-screen', tell);
     cw.webContents.on('before-input-event', (ev, i) => { if (i.type === 'keyDown' && (i.key === 'F11' || (i.key === 'Escape' && cw.isFullScreen()))) { cw.setFullScreen(i.key === 'F11' ? !cw.isFullScreen() : false); ev.preventDefault(); } });
-    cw.on('closed', () => { if (visWin === cw) { visWin = null; if (!quitting && !switching) { wd.vis = null; wSave(); } } });
+    cw.on('closed', () => { if (visWin === cw) { visWin = null; if (!quitting && !switching && !mainClosing) { wd.vis = null; wSave(); } } });
     if (wd.vis && wd.vis.full && wd.vis.open) setTimeout(() => !cw.isDestroyed() && cw.setFullScreen(true), 300);
     setTimeout(tell, 400);
   });
@@ -285,11 +285,11 @@ function makePage() {
   wc.on('render-process-gone', (ev, d) => { if (d.reason !== 'clean-exit') setTimeout(() => !wc.isDestroyed() && wc.reload(), 1000); });
   wc.loadURL(ORIGIN + '/index.html');
 }
-let switching = false;
+let switching = false, mainClosing = false;
 function createWindow() {
   const s = startFresh && !createWindow.n ? {} : loadState(), widget = wd.on, first = !createWindow.n; createWindow.n = 1;
   const opt = widget
-    ? { width: 820, height: 340, x: wd.x, y: wd.y, frame: false, transparent: true, backgroundColor: '#00000000', hasShadow: false,
+    ? { width: Math.round((wd.bw || 820) * clampZ(wd.zoom || 1)), height: Math.round((wd.bh || 340) * clampZ(wd.zoom || 1)), x: wd.x, y: wd.y, frame: false, transparent: true, backgroundColor: '#00000000', hasShadow: false,
         resizable: false, maximizable: false, fullscreenable: false, alwaysOnTop: !!wd.top }
     : { width: s.width || 1280, height: s.height || 820, x: s.x, y: s.y, minWidth: 360, minHeight: 480, backgroundColor: '#000000', autoHideMenuBar: true };
   const w = new BaseWindow(Object.assign(opt, { title: 'Ghz Tuner App', show: false, icon: appIcon() }));
@@ -303,7 +303,7 @@ function createWindow() {
   else if (wd.top) w.setAlwaysOnTop(true, 'floating');
   page.webContents.setZoomFactor(widget ? clampZ(wd.zoom || 1) : 1);
   w.on('focus', () => { if (win === w && page) page.webContents.focus(); });
-  w.on('close', () => { if (win !== w || switching) return; if (!w.ghzWidget) saveState(w); if (w.ghzWidget) visKeep(); w.ghzGone = true; popsClose(); });
+  w.on('close', () => { if (win !== w || switching) return; if (!w.ghzWidget) saveState(w); visKeep(); mainClosing = true; w.ghzGone = true; popsClose(); });
   w.on('moved', () => { if (win === w && w.ghzWidget && !wExp && !wMv) { const b = w.getBounds(); wd.x = b.x; wd.y = b.y; wSave(); } });
   w.on('closed', () => { if (win === w && !switching) { win = null; app.quit(); } });
   if (!first) { w.show(); w.focus(); }   // the page is already there (a mode switch); the first window shows once the page has loaded
@@ -311,7 +311,7 @@ function createWindow() {
 }
 const wOf = e => page && e.sender === page.webContents && win && !win.isDestroyed() ? win : null;
 ipcMain.on('ghz:winfo', e => { if (!page || e.sender !== page.webContents) { e.returnValue = { on: false, top: false, quick: null, child: true }; return; }
-  e.returnValue = { on: !!wd.on, top: !!wd.top, quick: null, remember: !!wd.remember, vis: wd.on && wd.vis && wd.vis.open ? { face: wd.vis.face || null } : null }; });
+  e.returnValue = { on: !!wd.on, top: !!wd.top, quick: null, remember: !!wd.remember, vis: wd.vis && wd.vis.open ? { face: wd.vis.face || null } : null }; });
 ipcMain.handle('ghz:wremember', (e, on) => { wd.remember = !!on; wSave(); return wd.remember; });
 ipcMain.handle('ghz:visfrom', (e, face) => { visFrom = face || null; visKeep(); return true; });
 ipcMain.handle('ghz:visfull', (e, on) => { if (visWin && !visWin.isDestroyed()) visWin.setFullScreen(!!on); return true; });
@@ -320,7 +320,7 @@ ipcMain.handle('ghz:wset', (e, on) => {   // into / out of widget mode: a new wi
   if (!old.ghzWidget) saveState(old); else if (wExp) { const b = wExp; wd.x = b.x; wd.y = b.y; }
   switching = true;
   try {
-    popsClose(); wd.vis = null;   // the visualizer, Sharing and Radio Tabs go back into the app
+    // v696 (Mike): only the radio face changes - a visualizer, Sharing or Radio Tabs window stays open and working
     wd.on = !!on; wSave();
     if (on && wd.x == null) { const b = old.getBounds(); wd.x = b.x + 40; wd.y = b.y + 40; }
     old.contentView.removeChildView(page);
@@ -333,6 +333,7 @@ ipcMain.handle('ghz:wtop', (e, top) => { wd.top = !!top; wSave(); if (win && win
 ipcMain.handle('ghz:wfit', (e, cw, ch) => {   // the page's size for the bare face (CSS px at zoom 1)
   const w = wOf(e); if (!w || !w.ghzWidget || wExp || wRs || wMv) return;
   wBase = { w: Math.max(100, +cw || 0), h: Math.max(60, +ch || 0) };
+  if (wd.bw !== wBase.w || wd.bh !== wBase.h) { wd.bw = wBase.w; wd.bh = wBase.h; wSave(); }   /* v696 (Mike: after a restart the widget came up squeezed, like portrait): the next start opens at this size */
   const z = clampZ(wd.zoom || 1), b = w.getBounds();
   w.setBounds(onScreen({ x: b.x, y: b.y, width: Math.round(wBase.w * z), height: Math.round(wBase.h * z) }));
   page.webContents.setZoomFactor(z);
