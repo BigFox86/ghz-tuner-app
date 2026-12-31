@@ -1,4 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
+<!-- v703 (Mike): Windows widget - the visualizer window always stays behind the radio (main.js moveTop). All versions - the X on a Settings sub page goes back a page (Back), a page opened straight from the Settings list still closes Settings; each station can have its own crossfade (station page > Crossfade: App setting / Own length / Off, st.xf, xfOf finds the station via XFS map); the face stars show a linked group's rating for its tracks; tracks get a Link mark beside Copy / Move / Remove (Link N in the bar); Copy / move to "A new lineup" makes one and opens its page; Star map - clusters fold back inside the top and bottom edges instead of wrapping, and the sky is laid out again when the window's shape changes (Startup view used to crop the top and bottom in wider windows). -->
 <!-- v700 (Mike): Windows widget - closing What's playing as Settings opened left the page scrolled inside the smaller window (top of the face hidden, frame too low); the bare widget now never scrolls. Updates page says "Ghz-Tuner-App:" instead of "This app:". Windows installer wizard shows the Vintage-A Ghz logo (windows-app/build/installerSidebar.bmp). -->
 <!-- v698 (Mike): Visualizer sound (Immersive options, off unless picked) - the visualizer can move with other sound on the device (Windows: whole sound mix via screen-share loopback; Android 10+: other apps via MediaProjection playback capture, VisAudio plugin, radio mixed in here; browser: share picker) or the microphone; only while a visualizer shows, never played/saved/sent; privacy page updated (microphone + screen sharing permissions, Visualizer sound section). -->
 <!-- v697 (Mike): Windows widget mode - Settings opens in its own window (popOut of the panel + every settings page; page listeners copied into pop-out windows via window.__docL, querySelectorAll finds popped parts); Settings closes What's playing and the What's playing button toggles it; move/resize frame and glyphs only near the face edge (fade in 5 s, out 4 s); the visualizer window is the whole Visualizer page (controls, name bar), its full screen button fills the window, double-click in the middle = full screen / windowed. All versions: Analog station titles keep their descenders; error messages show an X -->
@@ -4320,11 +4321,12 @@ const newId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()
 const meta = st => ({ id: st.id, name: st.name, lu: st.lu || null, band: bandOf(st), freq: st.freq, offset: st.offset, shuffle: !!st.shuffle, stars: st.stars == null ? 1 : st.stars,
   grpStars: st.grpStars || {},
   tracks: st.tracks.map(trackMeta),
-  schedSince: st.schedSince == null ? null : st.schedSince, schedCk: st.schedCk || null, segAdj: st.segAdj || null, sync: st.sync || null,
+  schedSince: st.schedSince == null ? null : st.schedSince, schedCk: st.schedCk || null, segAdj: st.segAdj || null, sync: st.sync || null, xf: st.xf == null ? null : +st.xf,   /* v703: the station's own crossfade (null = the app setting) */
   alts: (st.alts || []).map(a => ({ id: a.id, lu: a.lu || null, name: a.name, shuffle: !!a.shuffle, grpStars: a.grpStars || {}, rules: a.rules || [], offset: a.offset || 0,
     segAdj: a.segAdj || null, tracks: a.tracks.map(trackMeta) })) });
 const trackMeta = t => ({ name: t.name, duration: t.duration, fileId: t.fileId, measured: !!t.measured, stars: tStars(t), grp: t.grp || null });
 function persist(st) {
+  try { XFS.at = 0; } catch (e) {}   /* v703: tracks may have changed - the station-crossfade map looks again */
   if (window.__bkLock) return Promise.resolve();   /* v570: restoring a backup */
   schedVer++;
   if (st.sync) syncStamp(st);
@@ -4591,7 +4593,14 @@ function orderFor(st, k) {
   if (P.cache.size > 24) P.cache.clear();
   P.cache.set(ck, ord); return ord;
 }
-const xfOf = t => (t.sx != null ? Math.min(t.sx, t.duration * 0.25) : S.xfOn ? Math.min(S.xfLen, t.duration * 0.25) : 0);   // v385: a synced station keeps the crossfade it was shared with
+/* v703 (Mike): a station can have its own crossfade (st.xf: null = the app setting, 0 = off, else seconds); found per track through a cached map */
+const XFS = { m: new WeakMap(), at: 0 };
+const stOfT = t => { const s0 = XFS.m.get(t); if (s0) return s0; const now = Date.now();
+  if (now - XFS.at < 2000) return null; XFS.at = now;
+  try { for (const st of stations.concat(idle)) for (const x of allT(st)) XFS.m.set(x, st); } catch (e) {} return XFS.m.get(t) || null; };
+const xfOf = t => { if (t.sx != null) return Math.min(t.sx, t.duration * 0.25); const st = stOfT(t);
+  if (st && st.xf != null && !st.sync) return st.xf > 0 ? Math.min(st.xf, t.duration * 0.25) : 0;
+  return S.xfOn ? Math.min(S.xfLen, t.duration * 0.25) : 0; };   // v385: a synced station keeps the crossfade it was shared with
 const span = t => t.duration - xfOf(t);
 const cycle = st => { const P = planFor(st); let a = 0; P.units.forEach((u, i) => { for (const j of u.idx) a += P.c[i] * span(st.tracks[j]); }); return a; };
 const beforeSlot = (st, ord, j) => { let a = 0; for (let q = 0; q < j; q++) a += span(st.tracks[ord[q]]); return a; };
@@ -5547,6 +5556,23 @@ function stationPage(st, list) {
     sr.append(w, sv); show(starsOf(st));
     fld(g1, 'Star rating (scan time)', sr);
   }
+  if (!st.demo) {   /* v703 (Mike): crossfade for this station only; the app setting (Basic options > Crossfade) is used unless it's changed here */
+    const xr = document.createElement('div'); xr.className = 'det-bf'; xr.style.alignItems = 'center'; xr.style.flexWrap = 'wrap';
+    const xs = document.createElement('select'); xs.className = 'det-in'; xs.id = 'xf-' + st.id; xs.setAttribute('aria-label', 'Crossfade for ' + st.name);
+    const gl = S.xfOn ? S.xfLen.toFixed(1) + ' s' : 'off';
+    for (const [v, t] of [['app', 'App setting (' + gl + ')'], ['own', 'Own length'], ['off', 'Off']]) { const o = document.createElement('option'); o.value = v; o.textContent = t; xs.appendChild(o); }
+    const xl = document.createElement('input'); xl.type = 'range'; xl.min = '1'; xl.max = '10'; xl.step = '0.5'; xl.id = 'xfl-' + st.id; xl.setAttribute('aria-label', 'Crossfade length for ' + st.name); xl.style.flex = '1 1 120px';
+    const xv = document.createElement('span'); xv.className = 'det-l';
+    const show = () => { const m = st.xf == null ? 'app' : st.xf > 0 ? 'own' : 'off'; xs.value = m; xl.hidden = xv.hidden = m !== 'own'; xl.value = String(st.xf > 0 ? st.xf : S.xfLen); xv.textContent = parseFloat(xl.value).toFixed(1) + ' s'; };
+    const put = v => { keepPlace(() => { st.xf = v; }, [st]); XFS.at = 0; show(); };
+    xs.addEventListener('change', () => put(xs.value === 'app' ? null : xs.value === 'off' ? 0 : parseFloat(xl.value) || S.xfLen || 4));
+    xl.addEventListener('input', () => { xv.textContent = parseFloat(xl.value).toFixed(1) + ' s'; });
+    xl.addEventListener('change', () => put(parseFloat(xl.value)));
+    xr.append(xs, xl, xv); show();
+    if (st.sync) { xs.disabled = xl.disabled = true; }
+    const f = fld(g1, 'Crossfade', xr);
+    if (st.sync) { const n = document.createElement('small'); n.className = 'gnote'; n.textContent = 'This station is synced, so it keeps the crossfade it was shared with.'; f.appendChild(n); }
+  }
   // what it is doing
   const g2 = grp('Info');
   const dl = document.createElement('dl'); dl.className = 'det-dl';
@@ -5642,7 +5668,7 @@ function fillTracks(st, L, tb) {
     /* v648 (Mike): Copy / Move / Remove marks - tap several tracks, then act on them from the bar above or below the list */
     if (!picking && !st.demo) {
       const mk = marks.get(t), box = document.createElement('span'); box.className = 'tmks';
-      for (const [k, lab, cls] of [['c', 'Copy', ''], ['m', 'Move', ''], ['r', 'Remove', ' tmk-r']]) {
+      for (const [k, lab, cls] of [['l', 'Link', ''], ['c', 'Copy', ''], ['m', 'Move', ''], ['r', 'Remove', ' tmk-r']]) {   /* v703 (Mike): Link marks too */
         const b = document.createElement('button'); b.type = 'button'; b.className = 'icon-btn sm tmk' + cls; b.textContent = lab;
         b.setAttribute('aria-pressed', String(mk === k)); b.setAttribute('aria-label', lab + ' ' + t.name + (mk === k ? ' (marked)' : ''));
         b.addEventListener('click', () => { if (marks.get(t) === k) marks.delete(t); else marks.set(t, k); if (!marks.size) trMarks.delete(key); else trMarks.set(key, marks); renderList(); });
@@ -5744,10 +5770,10 @@ const trMarks = new Map();   // track list id -> Map(track -> 'c' copy | 'm' mov
 const trDest = new Map();    // track list id -> where copies / moves go ('s:<station id>' or 'l:<lineup id>')
 function trBar(st, L, marks) {
   const key = L.id, bar = document.createElement('div'); bar.className = 'trbar';
-  const n = { c: 0, m: 0, r: 0 }; for (const k of marks.values()) n[k]++;
+  const n = { l: 0, c: 0, m: 0, r: 0 }; for (const k of marks.values()) n[k]++;
   const pl = (x, w) => x + ' ' + w + (x === 1 ? '' : 's');
   const sum = document.createElement('span'); sum.className = 'trb-n';
-  sum.textContent = [n.c && pl(n.c, 'track') + ' to copy', n.m && pl(n.m, 'track') + ' to move', n.r && pl(n.r, 'track') + ' to remove'].filter(Boolean).join(' · ');
+  sum.textContent = [n.l && pl(n.l, 'track') + ' to link', n.c && pl(n.c, 'track') + ' to copy', n.m && pl(n.m, 'track') + ' to move', n.r && pl(n.r, 'track') + ' to remove'].filter(Boolean).join(' · ');
   bar.appendChild(sum);
   const ownLu = st.libW ? st.lu.id : L.lu;
   if (n.c || n.m) {
@@ -5755,6 +5781,7 @@ function trBar(st, L, marks) {
     const o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Copy / move to…'; sel.appendChild(o0);
     const og = (label, items) => { if (!items.length) return; const g = document.createElement('optgroup'); g.label = label;
       for (const [v, t] of items) { const o = document.createElement('option'); o.value = v; o.textContent = t; g.appendChild(o); } sel.appendChild(g); };
+    og('New', [['n:', 'A new lineup']]);   /* v703 (Mike): copy / move into a new lineup, then open its page */
     og('Stations (their Main lineup)', stations.concat(idle).filter(s => !s.demo && s !== st && !(ownLu && s.lu === ownLu)).sort(byDial).map(s => ['s:' + s.id, s.name + ' · ' + bandOf(s).toUpperCase() + ' ' + BANDS[bandOf(s)].fmt(s.freq)]));
     og('Lineups', lineups.filter(l => l.id !== ownLu).map(l => ['l:' + l.id, l.name]));
     const want = trDest.get(key) || ''; sel.value = [...sel.options].some(o => o.value === want) ? want : '';
@@ -5763,6 +5790,7 @@ function trBar(st, L, marks) {
   }
   const btn = (txt, cls, go, off) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'icon-btn' + cls; b.textContent = txt; b.disabled = !!off; b.addEventListener('click', go); bar.appendChild(b); };
   const dest = trDest.get(key) || '';
+  if (n.l) btn(n.l < 2 ? 'Link (mark 2 or more)' : 'Link ' + n.l, '', () => trDo(st, L, 'l'), n.l < 2);
   if (n.c) btn('Copy ' + n.c, '', () => trDo(st, L, 'c'), !dest);
   if (n.m) btn('Move ' + n.m, '', () => trDo(st, L, 'm'), !dest);
   if (n.r) btn('Remove ' + n.r, ' del', () => trDo(st, L, 'r'));
@@ -5773,10 +5801,12 @@ function trDo(st, L, k) {
   const key = L.id, marks = trMarks.get(key); if (!marks) return;
   const picked = L.tracks.filter(t => marks.get(t) === k); if (!picked.length) return;
   const done = () => { for (const t of picked) marks.delete(t); if (!marks.size) trMarks.delete(key); };
-  let say = '';
+  let say = '', fresh = null;
+  if (k === 'l') { const idx = new Set(picked.map(t => L.tracks.indexOf(t)).filter(i => i >= 0)); done(); linkTracks(st, idx, L); return; }
   if (k === 'c' || k === 'm') {
     const d = trDest.get(key) || '', id = d.slice(2); let to = null;
-    if (d[0] === 'l') to = luById(id);
+    if (d[0] === 'n') { let i = 1; while (lineups.some(l => l.name === 'New lineup' + (i > 1 ? ' ' + i : ''))) i++; to = fresh = luMake('New lineup' + (i > 1 ? ' ' + i : '')); trDest.delete(key); }
+    else if (d[0] === 'l') to = luById(id);
     else if (d[0] === 's') { const s = stations.concat(idle).find(x => x.id === id); if (s) { to = s.lu && luById(s.lu);
       if (!to) { to = luMake(s.name.slice(0, 60)); luAssign(to, s, true); } } }
     if (!to) return;
@@ -5795,6 +5825,7 @@ function trDo(st, L, k) {
   }
   done(); changed(st);
   if (say) toast(say);
+  if (fresh) { try { if (openWinId !== 'lineups') openWin('lineups'); luBuild = null; luView = fresh.id; luFrom = null; luMsg(''); renderLineups(); winTop(); } catch (e) {} }
 }
 const pl1 = x => x + (x === 1 ? ' track' : ' tracks');
 
@@ -6772,7 +6803,7 @@ function syncOn(st, order) {
   const flip = order && listsOf(st).some(l => !!l.shuffle !== (order === 'shuffle'));
   if (!st.sync || flip) keepPlace(() => {
     if (order) for (const l of listsOf(st)) { l.shuffle = order === 'shuffle'; l._plan = null; }
-    if (!st.sync) st.sync = { xf: S.xfOn ? S.xfLen : 0, tz: LTZ, since: Date.now() };
+    if (!st.sync) st.sync = { xf: st.xf != null ? +st.xf : S.xfOn ? S.xfLen : 0, tz: LTZ, since: Date.now() };
     syncStamp(st);
   }, [st]);
   persist(st);
@@ -9641,7 +9672,7 @@ function playingStars(st) {
   if (!st) return 0;
   try {
     const L = liveAt(st), l = listsOf(st)[L.li]; if (!l || !l.tracks[L.loc]) return 0;
-    return tStars(l.tracks[L.loc]);
+    const t = l.tracks[L.loc]; return t.grp ? gStars(l, t.grp) : tStars(t);   /* v703: a linked group's tracks show the group's rating */
   } catch (e) { return 0; }
 }
 function update90() {
@@ -10228,7 +10259,10 @@ document.querySelectorAll('.srow, .lt-btn').forEach(r => r.addEventListener('cli
 $('#dClose').addEventListener('click', e => { e.stopPropagation(); openWin('face'); });   // v451 (Mike)
 document.querySelectorAll('.win').forEach(w => {
   w.querySelector('.win-x.back').addEventListener('click', () => { const lit = w.classList.contains('dock'), fs = w.id === 'win-fset', th = w.id === 'win-themes'; const par = w.dataset.parent; closeWin(true); if (par) openWin(par); else if (lit) openWin('fset'); else if (fs) openWin('face'); else if (w.id === 'win-basic' || w.id === 'win-immersive') openWin('sound'); else if (th) openWin('bmenu'); });   // v454: group windows step back to Basic / Immersive
-  w.querySelector('.win-x.close').addEventListener('click', () => closeWin(false));
+  /* v703 (Mike): the X on a sub page goes back to the page before it (like Back); only a page opened straight from the Settings list still closes Settings */
+  w.querySelector('.win-x.close').addEventListener('click', () => { const sub = !!w.dataset.parent || w.classList.contains('dock') || ['win-fset', 'win-themes', 'win-basic', 'win-immersive'].includes(w.id)
+      || (w.id === 'win-stations' && !!stView) || (w.id === 'win-lineups' && (!!luView || !!luBuild)) || (w.id === 'win-thmintro' && !!introShow);
+    if (sub) w.querySelector('.win-x.back').click(); else closeWin(false); });
 });
 $('#winBackdrop').addEventListener('click', () => closeWin(false));   // v382: tapping off a settings window leaves Settings
 // v382: docked light-settings windows have no backdrop; a tap outside them leaves Settings too
@@ -12628,6 +12662,9 @@ function smSprite(c, k) { const s = document.createElement('canvas'); s.width = 
   gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.08, `rgba(${cc},.95)`); gr.addColorStop(.3, `rgba(${cc},${.35 * k})`); gr.addColorStop(1, `rgba(${cc},0)`); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return s; }
 // the world: stations, their track stars, the loose lineups, the baked nebula layer. Remade only when the library, the theme or the
 // shape of the screen changes
+/* v703 (Mike: with a big library, stars and whole systems sat past the top and bottom of the picture): a cluster no longer wraps over
+   the top or bottom edge - a star that would is folded back inside, so the Startup view shows the whole sky */
+const smIn = (y, WY) => { const lo = WY * .02, hi = WY * .98; for (let k = 0; k < 4 && (y < lo || y > hi); k++) y = y < lo ? 2 * lo - y : 2 * hi - y; return Math.max(lo, Math.min(hi, y)); };
 function smBuild(W, H) {
   const thm = ['vc', 'sa'].includes(S.mt) ? S.mt : 'iii', C = SM_C[thm], m = Math.min(W, H), WX = W / m, WY = H / m;
   const list = stations.filter(st => allT(st).length).sort(byDial).slice(0, 160), N = list.length;
@@ -12646,7 +12683,7 @@ function smBuild(W, H) {
   const ST = [], BC = [], SH = [];
   const cluster = (bx, by, n, r, sid) => { const cl = (16 + 7 * Math.sqrt(Math.min(n, 400))) * fz * (1 + .8 * Math.max(0, 1 - (N + loose.length) / 10)) / 400, out = [];
     for (let j = 0; j < Math.min(n, cap); j++) { const k = Math.max(0, Math.min(1, (r.d(j) - 60) / 540));
-      const s = { x: ((bx + gs(r.r) * cl) % WX + WX) % WX, y: ((by + gs(r.r) * cl) % WY + WY) % WY, r: .8 + r.r() * 1.3, A: .08 + .8 * k, w: 1.2 + 4.5 * k + r.r() * .8, ph: r.r() * 7, sc: colOf(r.r), big: k > .55 && r.r() < .35, sid };
+      const s = { x: ((bx + gs(r.r) * cl) % WX + WX) % WX, y: smIn(by + gs(r.r) * cl, WY), r: .8 + r.r() * 1.3, A: .08 + .8 * k, w: 1.2 + 4.5 * k + r.r() * .8, ph: r.r() * 7, sc: colOf(r.r), big: k > .55 && r.r() < .35, sid };
       ST.push(s); out.push(s); } return out; };
   list.forEach((st, i) => { const r = smRnd(smHash(st.id || st.name || i)), B = BANDS[bandOf(st)] || BANDS.fm, am = bandOf(st) === 'am', q = Math.max(0, Math.min(1, (+st.freq - B.lo) / (B.hi - B.lo) || .5));
     const p = pick(r, r => { const e = Math.abs(q - .5) * 2, cu = e * e * e * .3; return [.05 + .9 * Math.max(0, Math.min(1, q + (r() - .5) * .05)), am ? .55 + r() * .29 - cu : .05 + r() * .28 + cu]; });
@@ -12752,6 +12789,9 @@ function vSmap(g, W, H, dt, s) {
   if (W < 48 || H < 48) { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); return; }   /* v665 (Mike): mid-change sizes (leaving full screen) are skipped, never built into a world */
   if (SM.w && SM.w.NL && SM.w.NL.getContext('2d').isContextLost && SM.w.NL.getContext('2d').isContextLost()) { SM.sig = ''; SM.chk = -9; }   /* v665: the phone dropped the baked sky - bake it again */
   if (SM.wh !== W + 'x' + H) { SM.wh = W + 'x' + H; SM.whT = now; } const steady = now - SM.whT > .35;
+  /* v703 (Mike): the sky was laid out once in the shape of the first window it ran in, so in a wider window the Startup view (which fills the
+     picture) cut off its top and bottom. Once the window has a clearly different shape for a moment, the sky is laid out again in that shape */
+  if (steady && SM.shape && SM.w && Math.abs(Math.log((W / H) / (SM.shape[0] / SM.shape[1]))) > .05) { SM.shape = [W / m, H / m]; SM.sig = ''; SM.chk = -9; }
   if ((steady && now - SM.chk > 2) || !SM.w) { SM.chk = now; const sig = S.mt + '|' + stations.map(st => st.id + ':' + allT(st).length + ':' + st.freq + ':' + (st.band || '')).join(',') + '|' + lineups.map(l => l.id + ':' + (l.tracks || []).length).join(',');
     if (sig !== SM.sig) { const old = SM.w; SM.sig = sig; if (!SM.shape) SM.shape = [W / m, H / m]; SM.w = smBuild(SM.shape[0] * m, SM.shape[1] * m);   /* v666 (Mike): the sky keeps the shape it was first laid out in, so full screen on/off never moves the stars */ if (old) { SM.fa = Math.min(SM.fa, .25); } } }
   const w = SM.w, C = w.C, P = Math.max(.75, Math.min(2.2, m / 230));
@@ -12785,7 +12825,7 @@ function vSmap(g, W, H, dt, s) {
   if (!isFinite(cm.x + cm.y + cm.vx + cm.vy + cm.z)) Object.assign(cm, { x: w.WX / 2, y: w.WY / 2, vx: 0, vy: 0, z: 2.4 });   /* v664: never let a bad number black out the view */
   const mode = SM_OPT.cam; let fol = null;
   if (mode === 'shp') { const ok = x => x && x.tR >= 0 && isFinite(x.x + x.y); fol = SH.find(x => x.st.id === SM_OPT.ship && ok(x)) || (ok(tuned) ? tuned : null) || SH.find(ok) || null; }
-  const zT = mode === 'sky' ? Math.max(1, W / m / w.WX, H / m / w.WY) : mode === 'shp' && fol ? (!(fol.fl >= 0) ? 3.1 : 3.8 - 1.6 * Math.pow(Math.sin(Math.PI * fol.fl), 1.3)) : 2.4;   /* v663 (Mike): following, the camera pulls furthest out mid-journey, comes in closest leaving and arriving, between while circling */ cm.z = Math.exp(Math.log(cm.z) + (Math.log(zT) - Math.log(cm.z)) * Math.min(1, dt / (mode === 'shp' ? 3.5 : 2.6)));
+  const zT = mode === 'sky' ? Math.max(W / m / w.WX, H / m / w.WY) : mode === 'shp' && fol ? (!(fol.fl >= 0) ? 3.1 : 3.8 - 1.6 * Math.pow(Math.sin(Math.PI * fol.fl), 1.3)) : 2.4;   /* v663 (Mike): following, the camera pulls furthest out mid-journey, comes in closest leaving and arriving, between while circling */ cm.z = Math.exp(Math.log(cm.z) + (Math.log(zT) - Math.log(cm.z)) * Math.min(1, dt / (mode === 'shp' ? 3.5 : 2.6)));
   let dvx = 0, dvy = 0;
   if (mode === 'sky') { dvx = 1.6 / m * 2; dvy = smWrap(w.WY / 2 - cm.y, w.WY) * .25; }
   else if (fol) { const ex = smWrap(fol.x - cm.x, w.WX), ey = smWrap(fol.y - cm.y, w.WY); const fv = isFinite(fol.v) ? fol.v : 0; dvx = ex / 3.5 + fol.hx * fv; dvy = ey / 3.5 + fol.hy * fv;
