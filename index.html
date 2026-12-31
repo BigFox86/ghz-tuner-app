@@ -1,4 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
+<!-- v702 (Mike): on Android another player (YouTube) and the radio took turns pausing each other - when the phone pauses the playing track for another app, the radio now turns off instead of pressing play again. -->
 <!-- v700 (Mike): Windows widget - closing What's playing as Settings opened left the page scrolled inside the smaller window (top of the face hidden, frame too low); the bare widget now never scrolls. Updates page says "Ghz-Tuner-App:" instead of "This app:". Windows installer wizard shows the Vintage-A Ghz logo (windows-app/build/installerSidebar.bmp). -->
 <!-- v698 (Mike): Visualizer sound (Immersive options, off unless picked) - the visualizer can move with other sound on the device (Windows: whole sound mix via screen-share loopback; Android 10+: other apps via MediaProjection playback capture, VisAudio plugin, radio mixed in here; browser: share picker) or the microphone; only while a visualizer shows, never played/saved/sent; privacy page updated (microphone + screen sharing permissions, Visualizer sound section). -->
 <!-- v697 (Mike): Windows widget mode - Settings opens in its own window (popOut of the panel + every settings page; page listeners copied into pop-out windows via window.__docL, querySelectorAll finds popped parts); Settings closes What's playing and the What's playing button toggles it; move/resize frame and glyphs only near the face edge (fade in 5 s, out 4 s); the visualizer window is the whole Visualizer page (controls, name bar), its full screen button fills the window, double-click in the middle = full screen / windowed. All versions: Analog station titles keep their descenders; error messages show an X -->
@@ -4635,6 +4636,18 @@ function makeDeck(r) {
     if (d === r.deck && r.waitStart) { const s = (performance.now() - r.waitStart) / 1000; if (s > 0.4) diag(`${r.st.name}: stalled ${s.toFixed(1)}s while buffering`); r.waitStart = 0; }
   });
   el.addEventListener('ended', () => { if (d === r.deck && r.playing && !r.xf) nextTrack(r, 'track ended'); });
+  /* v702 (Mike: on Android, YouTube and the radio took turns pausing each other): another app took over the sound and the
+     phone paused our track. checkDrift used to press play again 5 s later, which took the sound back. Now the radio turns
+     off instead, like other music apps do; the power button brings it back. Our own pauses are ruled out by the checks
+     (current deck, still meant to play, not ended) and by waiting a moment, since a track change plays again at once. */
+  el.addEventListener('pause', () => {
+    if (d !== r.deck || !r.playing || !S.power || el.ended || r.xf || !d.url) return;
+    setTimeout(() => {
+      if (d !== r.deck || !r.playing || !S.power || !el.paused || el.ended || el.seeking || r.xf || !d.url) return;
+      try { window.__dfmLog && window.__dfmLog('radio turned off: another app took the sound (' + r.st.name + ')'); } catch (e) {}
+      setPower(false);
+    }, 600);
+  });
   el.addEventListener('error', async () => {
     if (!d.url) return;
     const t = allT(r.st)[d.idx], url = d.url;
