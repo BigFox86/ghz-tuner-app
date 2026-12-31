@@ -1,4 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
+<!-- v696 (Mike): Windows - widget starts at its own size after a restart (was squeezed like portrait); switching widget mode leaves the visualizer/Sharing/Radio Tabs windows open; face Visualizer/Sharing tabs sit inside the face's edge (FT_IN); clicking off a visualizer menu closes it in the visualizer window; What's playing in widget mode = strip under the face (not modal). All versions: What's playing has a 'Show station titles on this face' tick box (same TTL setting) -->
 <!-- v695 (Mike, Windows PC test): widget mode switches without reloading (the radio keeps playing; windows-app moves the page between windows); face edges + corners resize with resize pointers, a move glyph at the top middle and desktop players' empty title bar move it, an X at the top right closes the app (asks first, 'Ask every time' tick + Basic > Widget mode switch, store wgAsk); Sharing and Radio Tabs pop out into their own windows in widget mode (popOut); a closed Sharing window no longer keeps the widget stuck full size; face Visualizer/Sharing tabs show in widget mode; no Rotate button/settings on Windows, widget button in its place, page 'What's Playing?/Widget'; Pixel sea whitecaps no longer leave ghosts under the water (black layer + color-burn floor); Sensitivity button at the top of the Pixel sea and Star map menus -->
 <!-- v694 (Mike): update checks are manual only - opening Basic options > Updates no longer asks GitHub; only the Check for updates button does. The Windows app no longer checks by itself at start or every few hours; its Check for updates button asks the Windows updater (ghzDesktop.update). Privacy page says so. -->
 <!-- v693 (Mike): Windows widget mode - opening a Visualizer tab (desktop player tab or Analog/Digital face tab) pops the visualizer into its own window (any screen, its full screen button fills that screen, radio stays usable); closing it puts it back. Basic options > Widget mode > Remember where the windows were (on by default): restores app window / widget / visualizer window (and its full screen) at start -->
@@ -1268,6 +1269,7 @@ body {
 /* v646 (Mike): What's playing shortcut buttons, side by side under the station title */
 .info-go { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 4px; }
 .info-go[hidden] { display: none; }
+.info-ttl { display: flex; align-items: center; gap: 9px; margin: 8px 0 2px; font: 600 13px/1.25 var(--body); cursor: pointer; } .info-ttl input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--m-focus, #f5b638); cursor: pointer; }   /* v696 (Mike) */
 .info-go > .icon-btn { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 44px; padding: 8px 10px; box-sizing: border-box; border-radius: 7px; border: 1px solid var(--line); font: 600 13px/1.2 var(--body); letter-spacing: .04em; margin: 0; }
 .info-go > .icon-btn:disabled { opacity: .45; }
 .st-item.jhl, .tracks li.jhl { border-color: var(--m-focus, var(--accent)); outline: 2px solid var(--m-focus, var(--accent)); outline-offset: 1px; background: color-mix(in srgb, var(--m-sel, var(--accent)) 35%, var(--m-card, transparent)); }
@@ -3051,8 +3053,10 @@ body.win-open { overflow: hidden; }
 #wgTop .wg-ask[hidden] { display: none; } #wgTop .wg-ask p { margin: 0 0 10px; font-weight: 600; } #wgTop .wg-ask label { display: flex; align-items: center; gap: 7px; font-size: 13px; color: #d6d8e0; cursor: pointer; }
 #wgTop .wg-ask div { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 #wgTop .wg-ask button { min-width: 72px; padding: 5px 12px; border-radius: 6px; border: 1px solid #555a66; background: #2c2f38; color: #fff; font: inherit; cursor: pointer; } #wgTop .wg-ask .wg-ok { background: #c42b1c; border-color: #c42b1c; }
-:root[data-widget]:not([data-wexp]) #ftabs { z-index: 2147483001; }   /* v695 (Mike): the face tabs stay on in widget mode, against the face */
-:root[data-widget]:not([data-wexp]) #ftabs .ftg { left: var(--wgx, 50%) !important; top: var(--wgy, 0) !important; right: auto !important; bottom: auto !important; }
+:root[data-widget]:not([data-wexp]) #ftabs { z-index: 2147483001; }
+:root[data-widget]:not([data-wexp]) #infoDlg[open] { position: fixed; inset: auto; left: var(--wi-l, 18px); top: var(--wi-t, 18px); width: var(--wi-w, 400px); max-width: none; max-height: 250px; margin: 0; overflow: auto; z-index: 2147482000; box-shadow: 0 6px 18px rgba(0,0,0,.55); }   /* v696 (Mike): What's playing as a strip under the widget */
+:root[data-widget]:not([data-wexp]) #infoDlg[open] { visibility: visible !important; } :root[data-widget]:not([data-wexp]) #infoDlg[open] .info-in { padding-top: 10px; padding-bottom: 10px; }   /* v695 (Mike): the face tabs stay on in widget mode, against the face */
+:root[data-ftin] #ftabs .ftg, :root[data-widget]:not([data-wexp]) #ftabs .ftg { left: var(--wgx, 50%) !important; top: var(--wgy, 0) !important; right: auto !important; bottom: auto !important; }
 </style>
 
 <div class="app">
@@ -3210,6 +3214,7 @@ body.win-open { overflow: hidden; }
           </button>
         </div>
         <div class="info-go" id="infoGo"><button type="button" class="icon-btn" id="infoSt">Go to station</button><button type="button" class="icon-btn" id="infoLu">Go to lineup</button></div>
+        <label class="info-ttl"><input type="checkbox" id="infoTtl"> <span id="infoTtlL">Show station titles on this face</span></label>   <!-- v696 (Mike) -->
         <div id="infoBody"></div>
       </div>
     </dialog>
@@ -8281,18 +8286,19 @@ window.__wgOn = false;
     const fin = () => { if (!held) return; held = false; ui.classList.remove('rs'); end(); };
     el.addEventListener('pointerup', fin); el.addEventListener('lostpointercapture', fin); };
   const tabGroups = () => [...document.querySelectorAll('#ftabs:not([hidden]) .ftg')].filter(g => g.children.length);
-  const padsNow = () => { const p = { t: 0, r: 0, b: 0, l: 0 }; for (const g of tabGroups()) { const e = g.dataset.e, k = { top: 't', bottom: 'b', left: 'l', right: 'r' }[e]; if (k) p[k] = Math.max(p[k], Math.ceil(k === 't' || k === 'b' ? g.offsetHeight : g.offsetWidth)); } return p; };
+  const padsNow = () => { const p = { t: 0, r: 0, b: 0, l: 0 }; if (FT_IN) return p;   /* v696: the tabs sit inside the face now */ for (const g of tabGroups()) { const e = g.dataset.e, k = { top: 't', bottom: 'b', left: 'l', right: 'r' }[e]; if (k) p[k] = Math.max(p[k], Math.ceil(k === 't' || k === 'b' ? g.offsetHeight : g.offsetWidth)); } return p; };
   const setPads = () => { const p = padsNow(); if (['t', 'r', 'b', 'l'].every(k => p[k] === pads[k])) return false; pads = p;
     root.style.setProperty('--wg-pt', p.t + 'px'); root.style.setProperty('--wg-pr', p.r + 'px'); root.style.setProperty('--wg-pb', p.b + 'px'); root.style.setProperty('--wg-pl', p.l + 'px'); return true; };
   const place = () => { if (!ui) return; const r = u.getBoundingClientRect(), L = r.left, T = r.top, R = r.right, B = r.bottom, X = (L + R) / 2, Y = (T + B) / 2, vw = innerWidth, vh = innerHeight, I = 6, C = 14;
     const box = (el, x0, y0, x1, y1) => { el.style.left = x0 + 'px'; el.style.top = y0 + 'px'; el.style.width = Math.max(0, x1 - x0) + 'px'; el.style.height = Math.max(0, y1 - y0) + 'px'; };
     const z = d => ui.querySelector(`.wg-z[data-d="${d}"]`);
-    box(z('n'), L, 0, R, T + I); box(z('s'), L, B - I, R, vh); box(z('w'), 0, T, L + I, B); box(z('e'), R - I, T, vw, B);
-    box(z('nw'), 0, 0, L + C, T + C); box(z('ne'), R - C, 0, vw, T + C); box(z('sw'), 0, B - C, L + C, vh); box(z('se'), R - C, B - C, vw, vh);
+    const yb = infoOn() ? B + 8 : vh;   /* v696: not over the What's playing strip */
+    box(z('n'), L, 0, R, T + I); box(z('s'), L, B - I, R, yb); box(z('w'), 0, T, L + I, B); box(z('e'), R - I, T, vw, B);
+    box(z('nw'), 0, 0, L + C, T + C); box(z('ne'), R - C, 0, vw, T + C); box(z('sw'), 0, B - C, L + C, yb); box(z('se'), R - C, B - C, vw, yb);
     const mv = tp.querySelector('.wg-mvg'), x = tp.querySelector('.wg-x'), q = tp.querySelector('.wg-ask');
     mv.style.left = X + 'px'; mv.style.top = T + 'px'; x.style.left = (R - 4) + 'px'; x.style.top = (T + 4) + 'px'; q.style.left = X + 'px'; q.style.top = Y + 'px';
     // the face's Visualizer / Sharing tabs: against the face, on their edge
-    for (const g of tabGroups()) { const e = g.dataset.e, gw = g.offsetWidth, gh = g.offsetHeight;
+    if (FT_IN) { try { ftPlace(); } catch (e) {} } else for (const g of tabGroups()) { const e = g.dataset.e, gw = g.offsetWidth, gh = g.offsetHeight;
       const at = e === 'top' ? [X, T - gh] : e === 'bottom' ? [X, B] : e === 'left' ? [L - gw, Y] : [R, Y];
       g.style.setProperty('--wgx', Math.round(at[0]) + 'px'); g.style.setProperty('--wgy', Math.round(at[1]) + 'px'); }
     // a desktop player's title bar: the empty stretch between its tabs and its window buttons moves the widget
@@ -8300,11 +8306,15 @@ window.__wgOn = false;
     if (tabs && dc) { const all = [...tabs.querySelectorAll('.dtab')].filter(b => b.offsetWidth), last = all[all.length - 1], tr = tabs.getBoundingClientRect(), cr = dc.getBoundingClientRect();
       const x0 = (last ? last.getBoundingClientRect().right : tr.left) + 4, x1 = cr.left - cr.width * 2 - 8, y0 = Math.min(tr.top, cr.top), y1 = Math.max(tr.bottom, cr.bottom);
       tb.hidden = !(x1 - x0 > 12 && cr.width > 0); if (!tb.hidden) box(tb, x0, y0, x1, y1); } else tb.hidden = true; };
-  const fit = () => { if (exp || !ui) return; setPads(); const r = u.getBoundingClientRect(); place();
-    W.fit(Math.ceil(r.width + 2 * M + pads.l + pads.r), Math.ceil(r.height + 2 * M + pads.t + pads.b)); };
+  /* v696 (Mike): What's playing = a strip as wide as the face, under it; the window grows to hold it */
+  const info = document.getElementById('infoDlg'), infoOn = () => !!(info && info.open);
+  const infoPlace = () => { if (!infoOn()) return; const r = u.getBoundingClientRect(); info.style.setProperty('--wi-l', Math.round(r.left) + 'px'); info.style.setProperty('--wi-t', Math.round(r.bottom + 8 + pads.b) + 'px'); info.style.setProperty('--wi-w', Math.round(r.width) + 'px'); };
+  const fit = () => { if (exp || !ui) return; setPads(); const r = u.getBoundingClientRect(); place(); infoPlace();
+    const ih = infoOn() ? Math.ceil(info.getBoundingClientRect().height) + 8 : 0;
+    W.fit(Math.ceil(r.width + 2 * M + pads.l + pads.r), Math.ceil(r.height + 2 * M + pads.t + pads.b + ih)); };
   // any settings page, list or pop-up open -> full size in the middle of the screen; all closed -> the widget again
-  const isOpen = () => !!qs0('#pSettings:not([hidden]), .win:not([hidden]), dialog[open], .crw-ov:not([hidden])');   /* v695: a closed Sharing window stays in the page, hidden - it no longer counts as open */
-  const check = () => { clearTimeout(t); t = setTimeout(async () => { if (!ui) return; const o = isOpen(); if (o === exp) return; exp = o;
+  const isOpen = () => !!qs0('#pSettings:not([hidden]), .win:not([hidden]), dialog[open]:not(#infoDlg), .crw-ov:not([hidden])') || !!(info && info.open && info.matches(':modal'));   /* v695: a closed Sharing window stays in the page, hidden - it no longer counts as open */
+  const check = () => { clearTimeout(t); t = setTimeout(async () => { if (!ui) return; const o = isOpen(); if (infoOn() !== !!check.inf) { check.inf = infoOn(); if (!o) setTimeout(fit, 30); } if (o === exp) return; exp = o;
     if (o) { root.dataset.wexp = '1'; await W.expand(true); } else { await W.expand(false); delete root.dataset.wexp; setTimeout(fit, 60); } }, 40); };
   const askClose = () => { if (store.get('wgAsk', true) === false) { W.quit(); return; } const q = tp.querySelector('.wg-ask'); q.querySelector('input').checked = true; q.hidden = false; place(); q.querySelector('.wg-no').focus(); };
   function enter() { if (ui) return;
@@ -8324,19 +8334,18 @@ window.__wgOn = false;
     q.querySelector('.wg-no').addEventListener('click', () => { q.hidden = true; });
     q.querySelector('.wg-ok').addEventListener('click', () => { if (!q.querySelector('input').checked) { store.set('wgAsk', false); if (ask) ask.checked = false; } W.quit(); });
     q.addEventListener('keydown', e => { if (e.key === 'Escape') q.hidden = true; });
-    ro = new ResizeObserver(fit); ro.observe(u); addEventListener('resize', place);
+    ro = new ResizeObserver(fit); ro.observe(u); if (info) ro.observe(info); addEventListener('resize', place);
     mo = new MutationObserver(check); mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'open'] });
     const ft = document.getElementById('ftabs'); if (ft) { fo = new MutationObserver(() => setTimeout(fit, 30)); fo.observe(ft, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] }); }
     setTimeout(fit, 50); setTimeout(fit, 1500); check(); }
   function leave() { if (!ui) return;
     ro.disconnect(); mo.disconnect(); if (fo) fo.disconnect(); removeEventListener('resize', place); clearTimeout(t);
     ui.remove(); tp.remove(); ui = tp = null; exp = false; pads = { t: 0, r: 0, b: 0, l: 0 };
-    delete root.dataset.widget; delete root.dataset.wexp; for (const k of ['t', 'r', 'b', 'l']) root.style.removeProperty('--wg-p' + k);
+    delete root.dataset.widget; delete root.dataset.wexp; check.inf = false; for (const k of ['t', 'r', 'b', 'l']) root.style.removeProperty('--wg-p' + k);
     document.querySelectorAll('#ftabs .ftg').forEach(g => { g.style.removeProperty('--wgx'); g.style.removeProperty('--wgy'); });
     try { ftPlace(); } catch (e) {} }
   if (W.onMode) W.onMode(v => { on = v; window.__wgOn = v; label(); if (v) enter(); else leave(); try { visSize(); } catch (e) {} });
-  if (!on) return;
-  enter();
+  if (on) enter();
   if (W.vis) { const f = W.vis.face; const reopen = () => setTimeout(() => { try { if (!f || (FT.vis[f] && FT.vis[f].by)) visPop(f || null); } catch (e) {} }, 600);   /* v693: the visualizer window as it was */
     if (window.__dfmReady) reopen(); else addEventListener('dfm-ready', reopen, { once: true }); }
 })();
@@ -9438,8 +9447,9 @@ function renderInfo() {
   body.append(prog, dl);
 }
 $('#infoBtn').addEventListener('click', () => {
-  renderInfo(); const d = $('#infoDlg');
-  try { d.showModal(); } catch (e) { d.setAttribute('open', ''); }
+  renderInfo(); const d = $('#infoDlg'); try { infoTtlSync(); } catch (e) {}
+  /* v696 (Mike): in the Windows widget it opens as a strip under the face (not modal, the radio stays usable) */
+  try { if (window.__wgOn) d.show(); else d.showModal(); } catch (e) { d.setAttribute('open', ''); }
   clearInterval(infoTimer); infoTimer = setInterval(renderInfo, 1000);
 });
 const closeInfo = () => { const d = $('#infoDlg'); clearInterval(infoTimer); try { d.close(); } catch (e) { d.removeAttribute('open'); } };
@@ -9679,6 +9689,9 @@ function ttlUi() {
   for (const id of ['sv-ftitleC', 'sv-ftitleD']) { const e = document.getElementById(id); if (e) e.textContent = sv; }
 }
 $('#ttlOn').addEventListener('change', () => { TTL[ttlFace()] = $('#ttlOn').checked; store.set('ttlOn', TTL); ttlUi(); ttlTick(); });
+/* v696 (Mike): the same setting as a tick box on the What's playing page, for the face showing now */
+function infoTtlSync() { const c = document.getElementById('infoTtl'); if (!c) return; c.checked = !!TTL[ttlFace()]; }
+document.getElementById('infoTtl').addEventListener('change', e => { TTL[ttlFace()] = e.target.checked; store.set('ttlOn', TTL); ttlUi(); ttlTick(); });
 document.querySelectorAll('.face-set').forEach(b => b.addEventListener('click', () => setTimeout(ttlUi, 0)));
 document.querySelectorAll('.lt-btn[data-win="ftitle"]').forEach(b => b.addEventListener('click', ttlUi));
 ttlUi();
@@ -10840,7 +10853,7 @@ function visSize() {
 if (window.ResizeObserver) new ResizeObserver(() => { if (visOn()) visSize(); }).observe($('#dvisScr'));
 document.addEventListener('visibilitychange', visSync);
 $('#dtabRadio').addEventListener('click', () => { sfx('keyDown'); setDView('radio'); });
-$('#dtabVis').addEventListener('click', () => { sfx('keyDown'); if (visPopOk()) { visPop(null); return; } setDView('vis'); });   /* v693: widget mode -> own window */
+$('#dtabVis').addEventListener('click', () => { sfx('keyDown'); if (visPopOk() || (VP.w && !VP.w.closed)) { visPop(null); return; } setDView('vis'); });   /* v696: an open visualizer window stays the visualizer, widget or not */   /* v693: widget mode -> own window */
 $('#dvisPrev').addEventListener('click', () => visStep(-1));
 $('#dvisNext').addEventListener('click', () => visStep(1));
 /* v556 (Mike): the Visualizer and Sync/Share tabs can also sit on the Analog and Digital faces, as a tab on the screen edge the
@@ -10874,7 +10887,15 @@ function ftPaint() {
 /* v587 (Mike): a bottom tab hangs FT_GAP px under the radio face's bottom edge (the gap the Digital face's tabs had in
    landscape, which Mike liked), so both faces match; it never goes past the bottom of the screen. */
 const FT_GAP = 0;   /* v588 (Mike): tabs right against the face's bottom edge, as on his Digital landscape screen */
+/* v696 (Mike): in the Windows app the face tabs sit just inside the face's edge (normal window and widget alike) */
+var FT_IN = DESKTOP; if (FT_IN) root.dataset.ftin = '1';
 function ftPlace() {
+  if (FT_IN) { const box = document.getElementById('ftabs'), u = document.getElementById('unit'); if (!box || box.hidden || !u) return;
+    const ur = u.getBoundingClientRect(), br = box.getBoundingClientRect(), L = ur.left - br.left, T = ur.top - br.top, R = ur.right - br.left, B = ur.bottom - br.top, X = (L + R) / 2, Y = (T + B) / 2;
+    box.querySelectorAll('.ftg').forEach(g => { const e = g.dataset.e, gw = g.offsetWidth, gh = g.offsetHeight;
+      const at = e === 'top' ? [X, T] : e === 'bottom' ? [X, B - gh] : e === 'left' ? [L, Y] : [R - gw, Y];
+      g.style.setProperty('--wgx', Math.round(at[0]) + 'px'); g.style.setProperty('--wgy', Math.round(at[1]) + 'px'); });
+    return; }
   const box = document.getElementById('ftabs'), g = box && box.querySelector('.ftg[data-e="bottom"]'), u = document.getElementById('unit');
   if (!g) return; if (box.hidden || !u) { g.style.removeProperty('--ft-y'); return; }
   const br = box.getBoundingClientRect(), ur = u.getBoundingClientRect(), h = g.offsetHeight || 28;
@@ -10912,14 +10933,14 @@ function ftPage() {
   M.querySelectorAll('.ft-h').forEach(h => h.addEventListener('click', () => { sfx('keyDown'); const open = h.getAttribute('aria-expanded') !== 'true';
     M.querySelectorAll('.ft-h').forEach(o => { const on = open && o === h; o.setAttribute('aria-expanded', String(on)); M.querySelector(`.ft-box[data-k="${o.dataset.k}"]`).hidden = !on; }); }));
 }
-$('#dtabFt').addEventListener('click', () => { sfx('keyDown'); if (popOk()) { ftPop(); return; } setDView('ft'); });
+$('#dtabFt').addEventListener('click', () => { sfx('keyDown'); if (popOk() || (POP.ghzft && !POP.ghzft.w.closed)) { ftPop(); return; } setDView('ft'); });
 function ftPop() {   /* v695 (Mike): widget mode -> Radio Tabs in a window of its own */
   popHook(); const P = popOut('ghzft', 'Ghz Tuner Radio Tabs', document.getElementById('dft'), '#dft.popped{display:flex!important;position:fixed!important;inset:0!important;padding:7px!important}', () => { try { ftPaint(); } catch (e) {} });
   if (P) ftPage(); if (root.dataset.dview === 'ft') setDView(null); }   /* v599 (Mike): Radio Tabs title-bar tab */
 // from a face: the visualizer screen leaves the desktop window and fills the screen
 function ftVisOpen(face) {
   const by = FT.vis[face].by; if (!by) return; const scr = $('#dvisScr');
-  if (visPopOk()) { visPop(face); return; }   /* v693: widget mode -> own window */
+  if (visPopOk() || (VP.w && !VP.w.closed)) { visPop(face); return; }   /* v693: widget mode -> own window */
   ftV.face = face; root.dataset.fvis = by; if (by === 'xp') root.dataset.fxp = '1'; else delete root.dataset.fxp;
   document.body.appendChild(scr); vfxFull();   // its corner button and full screen listeners exist before going full screen
   scr.classList.add('vfs-on'); vfxFull.k = null; vfxFull.used = performance.now();
@@ -10952,6 +10973,10 @@ function visPop(face) {
     document.querySelector = q => qs(q) || (VP.d && VP.w && !VP.w.closed ? VP.d.querySelector(q) : null) || popFind(d => d.querySelector(q));
   }
   d.title = 'Ghz Tuner Visualizer';
+  /* v696 (Mike): clicking off a visualizer menu closes it here too - the menus listen on the app's own page, so a click
+     anywhere else in this window is passed on to it */
+  d.addEventListener('pointerdown', e => { const t = e.target; if (t && t.closest && t.closest('.cr-menu, .vfx-pan, .vk-pan, .vfx-dome')) return;
+    try { document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); } catch (er) {} }, true);
   const sync = () => { for (const a of [...d.documentElement.attributes]) if (!root.hasAttribute(a.name)) d.documentElement.removeAttribute(a.name);
     for (const a of [...root.attributes]) d.documentElement.setAttribute(a.name, a.value); };
   const copyStyles = () => { d.head.querySelectorAll('style[data-vp]').forEach(x => x.remove());
