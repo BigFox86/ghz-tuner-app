@@ -1,4 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
+<!-- v690 (Mike): Windows app icon follows App icon (Liberty / Prosperity / Family / follow the theme): window + taskbar icon at once, desktop / Start menu / taskbar-pin shortcuts re-pointed to icons/<theme>.ico -->
 <!-- v689 (Mike): Windows app plays tracks from where they are on the computer (like the Android app): picked files are remembered by path (dfm-ex) and served at ghz://app/_ghz/f; received/backup zips are moved into Documents\Ghz Tuner and played from inside; converted tracks saved to Documents\Ghz Tuner\Converted tracks; missing-track notice. Tracks added before stay in the app's own storage and keep playing. -->
 <!-- v688 (Mike): landscape startup - the company credit stays on screen longer: it drifts up slowly and shrinks to 55% while staying 14 px ahead of the rising logo, then slips out of the top as the logo settles (about 6 s). -->
 <!-- v687 (Mike): landscape startup - the company credit no longer touches the splash logo: it starts climbing as soon as the sky rolls off and leaves faster, its lettering is sized by screen height too, and the logo waits to fade in until the credit is clear of it. Portrait unchanged. -->
@@ -8149,12 +8150,15 @@ function renderThemes() {
 /* v596-v597 (Mike): the Android app's launcher icon - a fixed logo (default Liberty, so it never changes by itself) or
    following the menu theme; Basic options > Menu Theme Options > App icon (Android app only) */
 function appIconSync() {
+  try { if (window.ghzDesktop && window.ghzDesktop.icon) { const pick = store.get('appIcon', 'iii'); window.ghzDesktop.icon(pick === 'auto' ? root.dataset.mt : pick); return; } } catch (e) {}   /* v690: Windows app */
   try { const R = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Radio; if (!(R && R.icon && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
     const pick = store.get('appIcon', 'iii'); R.icon({ theme: pick === 'auto' ? root.dataset.mt : pick }); } catch (e) {}
 }
 (() => { const sel = document.getElementById('appIcon'), g = document.getElementById('aiGrp'); if (!sel || !g) return;
   let nat = false; try { nat = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.Plugins && Capacitor.Plugins.Radio); } catch (e) {}
-  if (!nat) return; g.hidden = false; sel.value = store.get('appIcon', 'iii');
+  const desk = !!(window.ghzDesktop && window.ghzDesktop.icon);   /* v690 (Mike): the Windows app too */
+  if (!nat && !desk) return; g.hidden = false; sel.value = store.get('appIcon', 'iii');
+  if (desk) { const n = g.querySelector('.gnote'); if (n) n.textContent = 'The icon of the app window, the taskbar and the desktop and Start menu shortcuts. The window changes at once; Windows may take a while (or a restart) to show the new icon on the shortcuts, and a taskbar pin may keep the old one.'; }
   sel.addEventListener('change', () => { store.set('appIcon', sel.value); appIconSync(); }); })();
 /* v627 (Mike): Skip intro switch (off by default; read by the startup sequence and splash at the next start) */
 (() => { const sw = document.getElementById('skipIntro'); if (!sw) return; sw.checked = store.get('skipIntro', false) === true;

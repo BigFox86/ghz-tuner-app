@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('ghzDesktop', {
   wait: name => ipcRenderer.invoke('ghz:wait', String(name)),
   openFolder: sub => ipcRenderer.invoke('ghz:openFolder', sub == null ? '' : String(sub)),
   reveal: at => ipcRenderer.invoke('ghz:reveal', String(at)),
+  icon: theme => ipcRenderer.invoke('ghz:icon', String(theme)),   // v690: 'iii' | 'vc' | 'sa' - the window, taskbar and shortcut icon
   // v689: tracks play from where they are on the disk, like the Android app. Same calls as its GhzFiles plugin,
   // so the page uses this as its GF: pick({mimes, multiple}) -> {files:[{u, size, type, name}]},
   // exists({list}) -> {missing}, adopt({u, name}) -> {u, name, to} (keeps a received .zip in Documents\Ghz Tuner)
