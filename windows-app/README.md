@@ -28,6 +28,7 @@ The installed app checks that release by itself (at start and every 6 hours) and
 - `main.js` - the window, the `ghz://app/` address the app's files are served from (with byte ranges, so tracks can
   start part way through), saving to Documents\Ghz Tuner, updates.
 - `preload.js` - `window.ghzDesktop` for the page.
+- `icons/` - one .ico/.png per menu theme (iii, vc, sa), made by `scripts/icons.py` from `splash/logo/`; installed beside the app (extraResources) so shortcuts can use them. The App icon setting switches the window icon and re-points the desktop, Start menu and taskbar-pin shortcuts.
 - `scripts/prepare-www.mjs` - copies the site files from the repository root into `www/` (leaving out the service worker)
   and the icon into `build/`.
 

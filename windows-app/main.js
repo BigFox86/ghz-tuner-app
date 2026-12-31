@@ -162,6 +162,35 @@ ipcMain.handle('ghz:openFolder', async (e, sub) => { const d = path.join(HOME(),
 ipcMain.handle('ghz:reveal', (e, rel) => { const p = path.join(HOME(), safeSub(String(rel).split(' › ').join('/'))); if (fs.existsSync(p)) shell.showItemInFolder(p); return fs.existsSync(p); });
 ipcMain.on('ghz:info', e => { e.returnValue = { platform: process.platform, version: app.getVersion(), home: HOME() }; });
 
+/* ---- v690 (Mike): the app icon follows the App icon setting (a fixed logo or the menu theme), like the Android app.
+   The window / taskbar icon changes at once; the desktop and Start menu shortcuts (and a taskbar pin, where Windows
+   lets it) are pointed at the theme's .ico, which Windows may show only after a while or a restart. ---- */
+const ICONS = () => app.isPackaged ? path.join(process.resourcesPath, 'icons') : path.join(__dirname, 'icons');
+const ICON_FILE = () => path.join(app.getPath('userData'), 'icon.json');
+const iconTheme = () => { try { const t = JSON.parse(fs.readFileSync(ICON_FILE(), 'utf8')).theme; return ['iii', 'vc', 'sa'].includes(t) ? t : 'iii'; } catch (e) { return 'iii'; } };
+const iconPath = (t, ext) => path.join(ICONS(), t + '.' + (ext || (process.platform === 'win32' ? 'ico' : 'png')));
+function shortcutsTo(t) {
+  if (process.platform !== 'win32' || !app.isPackaged) return;
+  const ico = iconPath(t, 'ico'), name = 'Ghz Tuner App.lnk', ad = app.getPath('appData');
+  const links = [path.join(app.getPath('desktop'), name), path.join(ad, 'Microsoft', 'Windows', 'Start Menu', 'Programs', name),
+    path.join(ad, 'Microsoft', 'Internet Explorer', 'Quick Launch', 'User Pinned', 'TaskBar', name)];
+  for (const l of links) {
+    try { if (!fs.existsSync(l)) continue; const cur = shell.readShortcutLink(l);
+      if (cur.icon === ico || path.basename(cur.target || '').toLowerCase() !== path.basename(process.execPath).toLowerCase()) continue;   // already done, or not our shortcut
+      shell.writeShortcutLink(l, 'update', { icon: ico, iconIndex: 0 }); } catch (e) {}
+  }
+}
+function setTheme(t) {
+  t = ['iii', 'vc', 'sa'].includes(t) ? t : 'iii';
+  try { if (win && !win.isDestroyed() && fs.existsSync(iconPath(t))) win.setIcon(iconPath(t)); } catch (e) {}
+  if (t === iconTheme() && !setTheme.first) return;
+  setTheme.first = false;
+  try { fs.writeFileSync(ICON_FILE(), JSON.stringify({ theme: t })); } catch (e) {}
+  shortcutsTo(t);
+}
+setTheme.first = true;   // the first call after a start (or an update, which puts the shortcuts back to Liberty) checks the shortcuts
+ipcMain.handle('ghz:icon', (e, t) => { setTheme(String(t || '')); return true; });
+
 /* ---- the window ---- */
 const STATE = () => path.join(app.getPath('userData'), 'window.json');
 function loadState() { try { return JSON.parse(fs.readFileSync(STATE(), 'utf8')); } catch (e) { return {}; } }
@@ -174,7 +203,7 @@ function createWindow() {
   win = new BrowserWindow({
     width: s.width || 1280, height: s.height || 820, x: s.x, y: s.y, minWidth: 360, minHeight: 480,
     title: 'Ghz Tuner App', backgroundColor: '#000000', autoHideMenuBar: true, show: false,
-    icon: path.join(WWW, 'icons', 'icon-512.png'),
+    icon: fs.existsSync(iconPath(iconTheme())) ? iconPath(iconTheme()) : path.join(WWW, 'icons', 'icon-512.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false,
       backgroundThrottling: false, spellcheck: false, autoplayPolicy: 'no-user-gesture-required' }
   });
