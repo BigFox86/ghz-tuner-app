@@ -1,4 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
+<!-- v693 (Mike): Windows widget mode - opening a Visualizer tab (desktop player tab or Analog/Digital face tab) pops the visualizer into its own window (any screen, its full screen button fills that screen, radio stays usable); closing it puts it back. Basic options > Widget mode > Remember where the windows were (on by default): restores app window / widget / visualizer window (and its full screen) at start -->
 <!-- v692 (Mike): Windows app - Basic options > Rotate/What's Playing? gets a Widget button switch (show or hide it on the face, store wgBtn, default on) -->
 <!-- v691 (Mike): Windows app widget mode - widget button with the face's settings buttons makes the window just the bare face (no border/background), hover glyphs at corners + edges resize it in proportion, faint frame to drag it, settings open full size centred on the face's screen; Basic options > Widget mode: keep on top -->
 <!-- v690 (Mike): Windows app icon follows App icon (Liberty / Prosperity / Family / follow the theme): window + taskbar icon at once, desktop / Start menu / taskbar-pin shortcuts re-pointed to icons/<theme>.ico -->
@@ -3598,8 +3599,15 @@ body.win-open { overflow: hidden; }
           <label for="wgTop">Keep the widget on top of other windows</label>
           <input type="checkbox" role="switch" id="wgTop" class="switch">
         </div>
-        <small class="gnote">The widget button with the face's settings buttons turns the app into just the radio face, with no window or background around it. Move the mouse over it to see the glyphs at the corners and along the edges: hold one and drag to make the face bigger or smaller. Drag the faint frame around the face to move it. Settings open full size in the middle of the screen the face is on. Press the widget button again to get the window back.</small>
+        <small class="gnote">The widget button with the face's settings buttons turns the app into just the radio face, with no window or background around it. Move the mouse over it to see the glyphs at the corners and along the edges: hold one and drag to make the face bigger or smaller. Drag the faint frame around the face to move it. Settings open full size in the middle of the screen the face is on. Press the widget button again to get the window back. The app reopens the way you left it (see below).</small>
         <button class="icon-btn" id="wgGo" type="button">Turn on widget mode</button>
+      </div>
+      <div class="group">   <!-- v693 (Mike) -->
+        <div class="switch-row">
+          <label for="wgMem">Remember where the windows were</label>
+          <input type="checkbox" role="switch" id="wgMem" class="switch">
+        </div>
+        <small class="gnote">When the app starts, it opens the way you left it: the app window, or the widget where it sat with its size, and the visualizer window on whichever screen it was on, full screen if it was. Turn it off to always start with the plain app window. In widget mode the visualizer opens in a window of its own: move it to any screen, use its full screen button there, and keep using the radio.</small>
       </div>
   </div>
 </div>
@@ -8228,8 +8236,11 @@ function appIconSync() {
   if (sv) sv.textContent = W.on ? 'On' : (W.top ? 'On top' : 'Off');
   // right after a switch the radio comes back on if it was on (it is live, so it picks up where the broadcast is)
   if (W.quick && W.quick.power) { const on = () => setTimeout(() => { if (!S.power) setPower(true); }, 300); if (window.__dfmReady) on(); else addEventListener('dfm-ready', on, { once: true }); }
+  const mem = document.getElementById('wgMem'); if (mem) { mem.checked = W.remember !== false; mem.addEventListener('change', () => W.setRemember(mem.checked)); }   /* v693 */
   if (!W.on) return;
   root.dataset.widget = '1';
+  if (W.vis) { const f = W.vis.face; const reopen = () => setTimeout(() => { try { if (!f || (FT.vis[f] && FT.vis[f].by)) visPop(f || null); } catch (e) {} }, 600);   /* v693: the visualizer window as it was */
+    if (window.__dfmReady) reopen(); else addEventListener('dfm-ready', reopen, { once: true }); }
   const u = document.getElementById('unit'), M = 18;
   const ui = document.createElement('div'); ui.id = 'wgUI'; ui.setAttribute('aria-hidden', 'true');
   const ar = { n: 'M8 3l-3.5 4h7zM8 13l-3.5-4h7z', e: 'M13 8l-4-3.5v7zM3 8l4-3.5v7z', ne: 'M12.5 3.5h-5l5 5zM3.5 12.5v-5l5 5z', nw: 'M3.5 3.5h5l-5 5zM12.5 12.5v-5l-5 5z' };
@@ -10660,9 +10671,10 @@ function vfxFull() {
     document.head.appendChild(st);
     B = vfxFull.b = document.createElement('button'); B.type = 'button'; B.className = 'vfx-fsb'; scr.appendChild(B);
     const paint = () => { const on = scr.classList.contains('vfs-on'); B.style.backgroundImage = `url(${VFS_ART[on ? 'off' : 'on']})`; B.title = on ? 'Exit full screen' : 'Full screen'; B.setAttribute('aria-label', B.title); B.setAttribute('aria-pressed', on); };
-    const set = on => { scr.classList.toggle('vfs-on', on); paint(); vfxFull.k = null; if (!on) ftVisClose(); };   /* v556: leaving full screen from a face goes back to the face */
+    const set = on => { scr.classList.toggle('vfs-on', on); paint(); vfxFull.k = null; if (!on && !root.dataset.vpop) ftVisClose(); };   /* v556: leaving full screen from a face goes back to the face */
     B.addEventListener('click', e => { e.stopPropagation(); vfxFull.used = performance.now();
       const on = !scr.classList.contains('vfs-on');
+      if (root.dataset.vpop) { scr.classList.toggle('vfs-on', on); paint(); vfxFull.k = null; try { window.ghzDesktop.widget.visFull(on); } catch (e2) {} return; }   /* v693: the pop-out window goes full screen on its own screen */
       if (on) { set(true); try { const p = scr.requestFullscreen ? scr.requestFullscreen({ navigationUI: 'hide' }) : scr.webkitRequestFullscreen && scr.webkitRequestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e2) {} }
       else { set(false); try { const fe = document.fullscreenElement || document.webkitFullscreenElement; if (fe) (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e2) {} } });
     for (const ev of ['pointerdown', 'pointerup', 'dblclick']) B.addEventListener(ev, e => { e.stopPropagation(); vfxFull.used = performance.now(); });
@@ -10715,7 +10727,7 @@ function visTap(node) {
   anM.connect(sink); anL.connect(sink); anR.connect(sink); sink.connect(ctx.destination);   // keeps them running everywhere
 }
 function visKey() { return root.dataset.fvis ? root.dataset.fvis : root.dataset.xp ? 'xp' : 'w98'; }   /* v556: fvis = opened from a radio face, in that player's look */
-function visOn() { return (!!root.dataset.fvis || (root.dataset.skin === 'w98' && root.dataset.dview === 'vis')) && !document.hidden; }
+function visOn() { return (!!root.dataset.fvis || !!root.dataset.vpop || (root.dataset.skin === 'w98' && root.dataset.dview === 'vis')) && !document.hidden; }   /* v693: vpop = in its own window (Windows widget mode) */
 function visName() { const l = VIS[visKey()], v = l[visPick[visKey()] % l.length]; let tail = ''; try { tail = vfxNameTail(v[0]); } catch (e) {} $('#dvisName').innerHTML = `<span class="dvn-t">${v[1]}<small>${(visPick[visKey()] % l.length) + 1}/${l.length}</small></span>` + tail; }
 function visStep(d) { const k = visKey(), n = VIS[k].length; visPick[k] = ((visPick[k] || 0) + d + n) % n; store.set('vis3', visPick); visName(); visClear(); try { vfxCycReset(); } catch (e) {} }
 function visClear() { vg.setTransform(1, 0, 0, 1, 0, 0); vg.globalCompositeOperation = 'source-over'; vg.globalAlpha = 1; vg.fillStyle = visKey() === 'xp' ? '#020a1e' : '#000'; vg.fillRect(0, 0, dvisCv.width, dvisCv.height); vf.peaks.fill(0); }
@@ -10740,7 +10752,7 @@ function visSize() {
 if (window.ResizeObserver) new ResizeObserver(() => { if (visOn()) visSize(); }).observe($('#dvisScr'));
 document.addEventListener('visibilitychange', visSync);
 $('#dtabRadio').addEventListener('click', () => { sfx('keyDown'); setDView('radio'); });
-$('#dtabVis').addEventListener('click', () => { sfx('keyDown'); setDView('vis'); });
+$('#dtabVis').addEventListener('click', () => { sfx('keyDown'); if (visPopOk()) { visPop(null); return; } setDView('vis'); });   /* v693: widget mode -> own window */
 $('#dvisPrev').addEventListener('click', () => visStep(-1));
 $('#dvisNext').addEventListener('click', () => visStep(1));
 /* v556 (Mike): the Visualizer and Sync/Share tabs can also sit on the Analog and Digital faces, as a tab on the screen edge the
@@ -10816,6 +10828,7 @@ $('#dtabFt').addEventListener('click', () => { sfx('keyDown'); setDView('ft'); }
 // from a face: the visualizer screen leaves the desktop window and fills the screen
 function ftVisOpen(face) {
   const by = FT.vis[face].by; if (!by) return; const scr = $('#dvisScr');
+  if (visPopOk()) { visPop(face); return; }   /* v693: widget mode -> own window */
   ftV.face = face; root.dataset.fvis = by; if (by === 'xp') root.dataset.fxp = '1'; else delete root.dataset.fxp;
   document.body.appendChild(scr); vfxFull();   // its corner button and full screen listeners exist before going full screen
   scr.classList.add('vfs-on'); vfxFull.k = null; vfxFull.used = performance.now();
@@ -10830,6 +10843,48 @@ function ftVisClose() {
   const B = vfxFull.b; if (B) { B.classList.remove('fvb'); B.textContent = ''; B._fk = null; } if (vfxFull.paint) vfxFull.paint(); vfxFull.k = null;
   visSync();
 }
+/* v693 (Mike): Windows app in widget mode - the visualizer screen moves into a window of its own (window.open 'ghzvis',
+   same page process, so it keeps drawing from the radio's sound). Move it to any screen and full screen it there while the
+   widget stays put; closing that window puts the screen back in the player. windows-app/main.js places the window and
+   remembers it (Basic options > Widget mode > Remember where the windows were). */
+const VP = { w: null, d: null };
+function visPopOk() { const W = window.ghzDesktop && window.ghzDesktop.widget; return !!(W && W.on && !W.child); }
+function visPop(face) {
+  const W = window.ghzDesktop.widget;
+  if (VP.w && !VP.w.closed) { if (face !== undefined) VP.face = face; VP.w.focus(); return; }
+  const w = window.open('', 'ghzvis', 'popup'); if (!w) return;
+  const d = w.document, scr = $('#dvisScr'), by = face ? FT.vis[face] && FT.vis[face].by : null;
+  VP.w = w; VP.d = d; VP.face = face || null;
+  if (!visPop.hook) {   // lookups by id/selector also find the screen's parts while they sit in the other window
+    visPop.hook = 1; const gi = document.getElementById.bind(document), qs = document.querySelector.bind(document);
+    document.getElementById = id => gi(id) || (VP.d && VP.w && !VP.w.closed ? VP.d.getElementById(id) : null);
+    document.querySelector = q => qs(q) || (VP.d && VP.w && !VP.w.closed ? VP.d.querySelector(q) : null);
+  }
+  d.title = 'Ghz Tuner Visualizer';
+  const sync = () => { for (const a of [...d.documentElement.attributes]) if (!root.hasAttribute(a.name)) d.documentElement.removeAttribute(a.name);
+    for (const a of [...root.attributes]) d.documentElement.setAttribute(a.name, a.value); };
+  const copyStyles = () => { d.head.querySelectorAll('style[data-vp]').forEach(x => x.remove());
+    document.querySelectorAll('style').forEach(x => { const c = d.createElement('style'); c.dataset.vp = '1'; c.textContent = x.textContent; d.head.appendChild(c); });
+    const c = d.createElement('style'); c.dataset.vp = '1';
+    c.textContent = 'html,body{margin:0;height:100%;background:#000;overflow:hidden} #dvisScr.vpop{position:fixed!important;inset:0!important;width:auto!important;height:auto!important;margin:0!important;padding:0!important;border-radius:0!important;box-shadow:none!important;border:0!important}';
+    d.head.appendChild(c); };
+  copyStyles(); sync();
+  const mo = new MutationObserver(sync); mo.observe(root, { attributes: true });
+  const mh = new MutationObserver(() => { clearTimeout(mh.t); mh.t = setTimeout(copyStyles, 200); }); mh.observe(document.head, { childList: true });
+  if (by) { root.dataset.fvis = by; if (by === 'xp') root.dataset.fxp = '1'; else delete root.dataset.fxp; }
+  root.dataset.vpop = '1'; scr.classList.add('vpop'); scr.classList.remove('vfs-on');
+  d.body.appendChild(scr); try { vfxFull(); } catch (e) {} vfxFull.k = null; if (vfxFull.paint) vfxFull.paint();
+  if (root.dataset.dview === 'vis') setDView(null);
+  w.addEventListener('resize', () => { try { visSize(); vfxFull.k = null; vfxFull(); } catch (e) {} });
+  const back = () => { if (VP.w !== w) return; VP.w = null; VP.d = null; mo.disconnect(); mh.disconnect(); clearInterval(tk);
+    scr.classList.remove('vpop', 'vfs-on'); delete root.dataset.vpop; delete root.dataset.fvis; delete root.dataset.fxp;
+    const dv = document.getElementById('dvis'); if (dv && scr.parentNode !== dv) dv.insertBefore(scr, dv.firstChild);
+    const B = vfxFull.b; if (B) { B.classList.remove('fvb'); B.textContent = ''; B._fk = null; } if (vfxFull.paint) vfxFull.paint(); vfxFull.k = null; visSync(); };
+  w.addEventListener('pagehide', back); const tk = setInterval(() => { if (w.closed) back(); }, 700);
+  try { W.visFrom(face || null); } catch (e) {}
+  visSync(); setTimeout(() => { try { visSize(); } catch (e) {} }, 100);
+}
+try { const W = window.ghzDesktop && window.ghzDesktop.widget; if (W && W.onVisFull) W.onVisFull(on => { const scr = $('#dvisScr'); if (!scr || !root.dataset.vpop) return; scr.classList.toggle('vfs-on', on); if (vfxFull.paint) vfxFull.paint(); vfxFull.k = null; }); } catch (e) {}
 function ftShareOpen(face) {
   const by = FT.share[face].by; if (!by || !SHARE_ON) return;
   if (by === 'xp') root.dataset.fxp = '1'; else delete root.dataset.fxp;

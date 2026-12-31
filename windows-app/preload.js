@@ -15,7 +15,12 @@ contextBridge.exposeInMainWorld('ghzDesktop', {
   reveal: at => ipcRenderer.invoke('ghz:reveal', String(at)),
   // v691: widget mode. on = this window is the widget, quick = { power } right after a switch (turn the radio back on)
   widget: {
-    on: wi.on, top: wi.top, quick: wi.quick,
+    on: wi.on, top: wi.top, quick: wi.quick, remember: wi.remember, vis: wi.vis, child: !!wi.child,
+    setRemember: on => ipcRenderer.invoke('ghz:wremember', !!on),
+    // v693: the pop-out visualizer window (the page opens it with window.open(..., 'ghzvis'))
+    visFrom: face => ipcRenderer.invoke('ghz:visfrom', face == null ? null : String(face)),
+    visFull: on => ipcRenderer.invoke('ghz:visfull', !!on),
+    onVisFull: cb => ipcRenderer.on('ghz:visfs', (e, on) => cb(!!on)),
     set: (on, power) => ipcRenderer.invoke('ghz:wset', !!on, !!power),
     setTop: top => ipcRenderer.invoke('ghz:wtop', !!top),
     fit: (w, h) => ipcRenderer.invoke('ghz:wfit', +w, +h),

@@ -17,6 +17,9 @@ The installed app checks that release by itself (at start and every 6 hours) and
   layout, 0.5x-2.5x) and a faint frame to drag it by; settings open full size centred on its screen. Basic options >
   Widget mode: keep on top. Switching makes a new window (Windows can't add or remove a frame) and turns the radio
   back on if it was on. State in userData/widget.json.
+- Pop-out visualizer (v693): in widget mode a Visualizer tab opens the visualizer screen in its own window
+  (window.open 'ghzvis'; the page moves its visualizer screen into it, same process, so it keeps drawing). Its full
+  screen button fills the screen that window is on. Remember where the windows were (default on) restores both at start.
 - Station, lineup and backup files it makes are saved to **Documents\Ghz Tuner** (Backups, Sync & Share\Stations,
   Sync & Share\Lineups, Sync & Share\Broadcasts, the same folders as the Android app), and File Explorer opens on them.
 - Sharing (making station and lineup files) stays in this app. The page tells it apart by `window.ghzDesktop`
