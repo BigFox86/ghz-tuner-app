@@ -349,18 +349,30 @@ app.whenReady().then(() => {
   // The radio asks for nothing unusual; keep the defaults but allow fullscreen, sound and keeping storage
   ses.setPermissionRequestHandler((wc, perm, cb) => cb(['fullscreen', 'media', 'persistent-storage', 'notifications', 'clipboard-sanitized-write', 'sensors', 'idle-detection', 'screen-wake-lock'].includes(perm)));
   createWindow();
-  if (app.isPackaged) {
-    try {
-      const { autoUpdater } = require('electron-updater');
-      autoUpdater.autoDownload = true;
-      autoUpdater.on('update-downloaded', async info => {
-        const r = await dialog.showMessageBox(win, { type: 'info', buttons: ['Restart now', 'Later'], defaultId: 0, cancelId: 1,
-          title: 'Ghz Tuner App', message: 'A new version (' + info.version + ') is ready.', detail: 'Restart the app to use it. Your stations, lineups and tracks stay as they are.' });
-        if (r.response === 0) autoUpdater.quitAndInstall();
-      });
-      autoUpdater.on('error', () => {});
-      autoUpdater.checkForUpdates().catch(() => {});
-      setInterval(() => autoUpdater.checkForUpdates().catch(() => {}), 6 * 3600 * 1000);
-    } catch (e) {}
-  }
+});
+
+// v694 (Mike): updates are manual only. Nothing asks GitHub at start or on a timer; the page's Check for updates button
+// (Back End Tools > Updates) calls ghz:updCheck, and Download and install calls ghz:updGet.
+let upd = null;
+function updater() {
+  if (upd) return upd;
+  const { autoUpdater } = require('electron-updater');
+  autoUpdater.autoDownload = false; autoUpdater.autoInstallOnAppQuit = false;
+  autoUpdater.on('update-downloaded', async info => {
+    const r = await dialog.showMessageBox(win, { type: 'info', buttons: ['Restart now', 'Later'], defaultId: 0, cancelId: 1,
+      title: 'Ghz Tuner App', message: 'A new version (' + info.version + ') is ready.', detail: 'Restart the app to use it. Your stations, lineups and tracks stay as they are.' });
+    if (r.response === 0) autoUpdater.quitAndInstall();
+  });
+  autoUpdater.on('error', () => {});
+  return (upd = autoUpdater);
+}
+ipcMain.handle('ghz:updCheck', async () => {
+  if (!app.isPackaged) return { error: 'not an installed copy' };
+  try { const r = await updater().checkForUpdates(), v = r && r.updateInfo && r.updateInfo.version;
+    return { version: v || app.getVersion(), newer: !!(v && r.isUpdateAvailable !== false && v !== app.getVersion()) };
+  } catch (e) { return { error: (e && e.message) || String(e) }; }
+});
+ipcMain.handle('ghz:updGet', async () => {
+  if (!app.isPackaged) return { error: 'not an installed copy' };
+  try { await updater().downloadUpdate(); return { ok: true }; } catch (e) { return { error: (e && e.message) || String(e) }; }
 });
