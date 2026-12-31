@@ -272,6 +272,9 @@ function makePage() {
     cw.on('closed', () => { if (visWin === cw) { visWin = null; if (!quitting && !switching && !mainClosing) { wd.vis = null; wSave(); } } });
     if (wd.vis && wd.vis.full && wd.vis.open) setTimeout(() => !cw.isDestroyed() && cw.setFullScreen(true), 300);
     setTimeout(tell, 400);
+    /* v703 (Mike): in widget mode the visualizer window always stays behind the radio - whenever it comes forward, the widget goes back on top of it */
+    const under = () => setTimeout(() => { try { if (win && !win.isDestroyed() && win.ghzWidget && !wExp && !cw.isDestroyed() && win.isVisible() && !win.isMinimized()) win.moveTop(); } catch (e) {} }, 0);
+    for (const ev of ['focus', 'show', 'restore', 'enter-full-screen', 'leave-full-screen']) cw.on(ev, under); under(); setTimeout(under, 500);
   });
   wc.on('will-navigate', (ev, url) => { if (!url.startsWith(ORIGIN)) { ev.preventDefault(); if (/^https?:|^mailto:/i.test(url)) shell.openExternal(url); } });
   // F11 full screen, F12 developer tools, Ctrl+R reload
