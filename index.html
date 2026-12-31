@@ -1,4 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
+<!-- v694 (Mike): update checks are manual only - opening Basic options > Updates no longer asks GitHub; only the Check for updates button does. The Windows app no longer checks by itself at start or every few hours; its Check for updates button asks the Windows updater (ghzDesktop.update). Privacy page says so. -->
 <!-- v693 (Mike): Windows widget mode - opening a Visualizer tab (desktop player tab or Analog/Digital face tab) pops the visualizer into its own window (any screen, its full screen button fills that screen, radio stays usable); closing it puts it back. Basic options > Widget mode > Remember where the windows were (on by default): restores app window / widget / visualizer window (and its full screen) at start -->
 <!-- v692 (Mike): Windows app - Basic options > Rotate/What's Playing? gets a Widget button switch (show or hide it on the face, store wgBtn, default on) -->
 <!-- v691 (Mike): Windows app widget mode - widget button with the face's settings buttons makes the window just the bare face (no border/background), hover glyphs at corners + edges resize it in proportion, faint frame to drag it, settings open full size centred on the face's screen; Basic options > Widget mode: keep on top -->
@@ -3527,9 +3528,9 @@ body.win-open { overflow: hidden; }
           <li class="pv-share"><b>The name you type</b> under Your name in Sharing, so you don't have to type it again.</li>
         </ul>
         <h4 class="pv-h">What leaves your phone</h4>
-        <p>None of your information leaves on its own. The app's lettering is built into the app, so it never contacts Google or any other outside service for it. The only connection the app makes without you sharing something is to GitHub, and it carries none of your information:</p>
+        <p>None of your information leaves on its own. The app's lettering is built into the app, so it never contacts Google or any other outside service for it. The app makes no connection by itself. The only outside service it ever talks to without you sharing something is GitHub, only for the reasons below, and it carries none of your information:</p>
         <ul>
-          <li><b>Updates.</b> When you open Basic options &gt; Updates, the app asks GitHub whether a newer version exists, and an update you choose to install is downloaded from GitHub. The Windows app also asks GitHub by itself when it starts and every few hours, and downloads a new version from there, which it installs only when you choose Restart now. The web version is also loaded from GitHub Pages. GitHub sees your IP address and browser type, as any website would: docs.github.com/site-policy/privacy-policies.</li>
+          <li><b>Updates.</b> The app never looks for updates by itself. Only when you tap Check for updates (in Back End Tools &gt; Updates) does it ask GitHub whether a newer version exists, and a new version is downloaded from GitHub only when you choose to install it. The web version is also loaded from GitHub Pages. GitHub sees your IP address and browser type, as any website would: docs.github.com/site-policy/privacy-policies.</li>
         </ul>
         <p>Everything else leaves only when you tap something:</p>
         <ul>
@@ -9203,14 +9204,20 @@ const UPD = { api: 'https://api.github.com/repos/BigFox86/ghz-tuner-app/releases
 const updNative = () => { try { return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()); } catch (e) { return false; } };
 const updMyV = () => { let m = 0; try { const w = document.createTreeWalker(document, NodeFilter.SHOW_COMMENT); let n; while ((n = w.nextNode())) { const r = /^\s*v(\d+)\b/.exec(n.data); if (r) m = Math.max(m, +r[1]); } } catch (e) {} return m; };
 const updMyB = () => +window.__ghzBuild || 0;
-function updCurText() { return updNative() ? 'This app: ' + (updMyB() ? 'build ' + updMyB() + ' · ' : '') + 'v' + updMyV() : 'This app: v' + updMyV(); }
+const updDesk = () => { try { return (window.ghzDesktop && window.ghzDesktop.update) || null; } catch (e) { return null; } };   /* v694 */
+function updCurText() { const D = updDesk(); if (D) return 'This app: Windows ' + window.ghzDesktop.version + ' \u00b7 v' + updMyV(); return updNative() ? 'This app: ' + (updMyB() ? 'build ' + updMyB() + ' · ' : '') + 'v' + updMyV() : 'This app: v' + updMyV(); }
 function updShow(msg, ready) { $('#updCur').textContent = updCurText(); $('#updMsg').textContent = msg || ''; UPD.ready = ready || null;
-  $('#updGo').hidden = !ready; $('#updGo').textContent = updNative() ? 'Download and install' : 'Update now';
-  $('#updHow').textContent = ready ? (updNative() ? 'Your phone downloads the new version. Open it from the notification or your Downloads and tap Update. Your stations, lineups and settings stay as they are.' : 'The app reloads with the new version. Your stations, lineups and settings stay as they are.') : ''; }
+  $('#updGo').hidden = !ready; $('#updGo').textContent = (updNative() || updDesk()) ? 'Download and install' : 'Update now';
+  $('#updHow').textContent = ready ? (updDesk() ? 'The new version downloads from GitHub, then the app asks you to restart to use it. Your stations, lineups and tracks stay as they are.' : updNative() ? 'Your phone downloads the new version. Open it from the notification or your Downloads and tap Update. Your stations, lineups and settings stay as they are.' : 'The app reloads with the new version. Your stations, lineups and settings stay as they are.') : ''; }
 async function updCheck() {
   if (UPD.busy) return; UPD.busy = true; $('#updChk').disabled = true; updShow('Checking\u2026');
   try {
-    if (updNative()) {
+    const DU = updDesk();
+    if (DU) {   // v694: Windows app - the Windows updater asks GitHub, only now
+      const j = await DU.check();
+      if (!j || j.error) throw new Error((j && j.error) || 'no answer');
+      if (j.newer) updShow('A newer version is ready (' + j.version + ').', { desk: j.version }); else updShow('You have the newest version.');
+    } else if (updNative()) {
       const r = await fetch(UPD.api + '?t=' + Date.now(), { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const j = await r.json(), b = +((/\(build (\d+)\)/.exec(j.body || '') || [])[1] || 0);
@@ -9227,9 +9234,14 @@ async function updCheck() {
   UPD.busy = false; $('#updChk').disabled = false;
 }
 $('#updChk').addEventListener('click', updCheck);
-document.querySelectorAll('[data-win="bupd"]').forEach(b => b.addEventListener('click', () => { updShow(''); setTimeout(updCheck, 60); }));   // checks as the page opens
+document.querySelectorAll('[data-win="bupd"]').forEach(b => b.addEventListener('click', () => { if (!UPD.busy) updShow(UPD.ready ? $('#updMsg').textContent : '', UPD.ready); }));   // v694 (Mike): opening the page asks nothing; only Check for updates goes to GitHub
 $('#updGo').addEventListener('click', async () => {
   if (!UPD.ready) return;
+  const DU = updDesk();
+  if (DU) { $('#updGo').disabled = true; updShow('Downloading the new version\u2026', UPD.ready); $('#updGo').hidden = true;
+    let j = null; try { j = await DU.install(); } catch (e) { j = { error: (e && e.message) || String(e) }; }
+    $('#updGo').disabled = false; if (j && j.error) { diag('Updates: download failed (' + j.error + ')'); updShow('Couldn\u2019t download it right now. Try again in a moment.', UPD.ready); } else updShow('Downloaded. Choose Restart now to use the new version.');
+    return; }
   if (updNative()) { location.href = UPD.apk; updShow('Downloading the new version\u2026 Open it when it\u2019s done and tap Update.', UPD.ready); return; }
   try { const g = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (g) await g.update(); } catch (e) {}
   location.reload();

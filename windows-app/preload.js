@@ -27,6 +27,9 @@ contextBridge.exposeInMainWorld('ghzDesktop', {
     resize: (phase, d) => ipcRenderer.invoke('ghz:wrs', String(phase), String(d || '')),
     expand: on => ipcRenderer.invoke('ghz:wexp', !!on)
   },
+  // v694: updates only when the user taps Check for updates. check() -> { version, newer } or { error }; install() downloads it,
+  // then the app asks Restart now / Later.
+  update: { check: () => ipcRenderer.invoke('ghz:updCheck'), install: () => ipcRenderer.invoke('ghz:updGet') },
   icon: theme => ipcRenderer.invoke('ghz:icon', String(theme)),   // v690: 'iii' | 'vc' | 'sa' - the window, taskbar and shortcut icon
   // v689: tracks play from where they are on the disk, like the Android app. Same calls as its GhzFiles plugin,
   // so the page uses this as its GF: pick({mimes, multiple}) -> {files:[{u, size, type, name}]},
