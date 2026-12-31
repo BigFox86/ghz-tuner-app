@@ -21,7 +21,11 @@ contextBridge.exposeInMainWorld('ghzDesktop', {
     visFrom: face => ipcRenderer.invoke('ghz:visfrom', face == null ? null : String(face)),
     visFull: on => ipcRenderer.invoke('ghz:visfull', !!on),
     onVisFull: cb => ipcRenderer.on('ghz:visfs', (e, on) => cb(!!on)),
-    set: (on, power) => ipcRenderer.invoke('ghz:wset', !!on, !!power),
+    set: on => ipcRenderer.invoke('ghz:wset', !!on),
+    // v695: the switch no longer reloads the page; this tells it which mode the window is in now
+    onMode: cb => ipcRenderer.on('ghz:wmode', (e, on) => cb(!!on)),
+    move: phase => ipcRenderer.invoke('ghz:wmv', String(phase)),   // v695: 'start' / 'move' / 'end' - the window follows the mouse
+    quit: () => ipcRenderer.invoke('ghz:quit'),                    // v695: the widget's close button
     setTop: top => ipcRenderer.invoke('ghz:wtop', !!top),
     fit: (w, h) => ipcRenderer.invoke('ghz:wfit', +w, +h),
     resize: (phase, d) => ipcRenderer.invoke('ghz:wrs', String(phase), String(d || '')),
