@@ -206,8 +206,19 @@ let win = null;
    clock, so it simply picks up where the broadcast is, and comes back on if it was on. ---- */
 const WFILE = () => path.join(app.getPath('userData'), 'widget.json');
 const WZ = [0.5, 2.5];
-let wd = (() => { try { return Object.assign({ on: false, top: false, zoom: 1 }, JSON.parse(fs.readFileSync(WFILE(), 'utf8'))); } catch (e) { return { on: false, top: false, zoom: 1 }; } })();
-const wSave = () => { try { fs.writeFileSync(WFILE(), JSON.stringify({ on: wd.on, top: wd.top, zoom: wd.zoom, x: wd.x, y: wd.y })); } catch (e) {} };
+const WD0 = { on: false, top: false, zoom: 1, remember: true, vis: null };
+let wd = (() => { try { return Object.assign({}, WD0, JSON.parse(fs.readFileSync(WFILE(), 'utf8'))); } catch (e) { return Object.assign({}, WD0); } })();
+const wSave = () => { try { fs.writeFileSync(WFILE(), JSON.stringify({ on: wd.on, top: wd.top, zoom: wd.zoom, x: wd.x, y: wd.y, remember: wd.remember, vis: wd.vis })); } catch (e) {} };
+/* v693 (Mike): "Remember where the windows were" (on by default). Off: every start is the plain app window at its
+   standard size, no widget, no visualizer window. */
+const startFresh = !wd.remember;
+if (startFresh) { wd.on = false; wd.vis = null; }
+/* v693 (Mike): in widget mode the visualizer pops out into a window of its own: move it to any screen, full screen
+   there, and the radio (the widget) stays where it is. The page moves its visualizer screen into that window. */
+let visWin = null, visFrom = null;
+const visState = () => { if (!visWin || visWin.isDestroyed()) return null;
+  return { open: true, face: visFrom, full: visWin.isFullScreen(), b: visWin.isFullScreen() ? (visWin.ghzB || visWin.getNormalBounds()) : visWin.getNormalBounds() }; };
+function visKeep() { if (visWin && !visWin.isDestroyed()) { wd.vis = visState(); wSave(); } }
 let quick = null, wExp = null, wRs = null, wBase = null;   // quick: { power } handed to the new page after a mode switch
 const clampZ = z => Math.max(WZ[0], Math.min(WZ[1], z));
 function onScreen(b) {   // keep at least part of the widget on a screen (a screen may have been unplugged)
@@ -216,7 +227,7 @@ function onScreen(b) {   // keep at least part of the widget on a screen (a scre
   return { x: Math.round(x), y: Math.round(y), width: b.width, height: b.height };
 }
 function createWindow() {
-  const s = loadState(), widget = wd.on;
+  const s = startFresh && !createWindow.n ? {} : loadState(), widget = wd.on; createWindow.n = 1;
   const opt = widget
     ? { width: 820, height: 340, x: wd.x, y: wd.y, frame: false, transparent: true, backgroundColor: '#00000000', hasShadow: false,
         resizable: false, maximizable: false, fullscreenable: false, alwaysOnTop: !!wd.top }
@@ -237,7 +248,28 @@ function createWindow() {
   w.on('moved', () => { if (w.ghzWidget && !wExp) { const b = w.getBounds(); wd.x = b.x; wd.y = b.y; wSave(); } });
   w.webContents.on('page-title-updated', ev => ev.preventDefault());
   // links to other sites open in the normal browser
-  w.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:|^mailto:/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  w.webContents.setWindowOpenHandler(({ url, frameName }) => {
+    if (frameName === 'ghzvis' && w.ghzWidget && (!url || url === 'about:blank')) {   // v693: the visualizer window
+      const v = wd.vis && wd.vis.b, ok = v && require('electron').screen.getAllDisplays().some(d => { const a = d.workArea; return v.x < a.x + a.width - 60 && v.x + v.width > a.x + 60 && v.y < a.y + a.height - 40 && v.y + v.height > a.y; });
+      return { action: 'allow', overrideBrowserWindowOptions: Object.assign({ width: 960, height: 540, minWidth: 240, minHeight: 150, title: 'Ghz Tuner Visualizer', backgroundColor: '#000000',
+        autoHideMenuBar: true, frame: true, transparent: false, resizable: true, maximizable: true, fullscreenable: true, hasShadow: true, alwaysOnTop: false, show: true,
+        icon: fs.existsSync(iconPath(iconTheme())) ? iconPath(iconTheme()) : undefined }, ok ? { x: v.x, y: v.y, width: v.width, height: v.height } : {}) };
+    }
+    if (/^https?:|^mailto:/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  w.webContents.on('did-create-window', (cw, d) => {
+    if (d.frameName !== 'ghzvis') return;
+    if (visWin && !visWin.isDestroyed() && visWin !== cw) visWin.close();
+    visWin = cw; cw.setMenu(null);
+    const tell = () => { if (!w.isDestroyed()) w.webContents.send('ghz:visfs', cw.isFullScreen()); visKeep(); };
+    cw.on('enter-full-screen', tell); cw.on('leave-full-screen', tell);
+    cw.on('moved', () => { if (!cw.isFullScreen()) cw.ghzB = cw.getNormalBounds(); visKeep(); }); cw.on('resized', () => { if (!cw.isFullScreen()) cw.ghzB = cw.getNormalBounds(); visKeep(); });
+    cw.webContents.on('before-input-event', (ev, i) => { if (i.type === 'keyDown' && (i.key === 'F11' || (i.key === 'Escape' && cw.isFullScreen()))) { cw.setFullScreen(i.key === 'F11' ? !cw.isFullScreen() : false); ev.preventDefault(); } });
+    cw.on('closed', () => { if (visWin === cw) { visWin = null; if (!quitting && !w.isDestroyed() && !w.ghzGone) { wd.vis = null; wSave(); } } });
+    cw.ghzB = cw.getNormalBounds();
+    if (wd.vis && wd.vis.full && wd.vis.open) setTimeout(() => !cw.isDestroyed() && cw.setFullScreen(true), 300);
+    setTimeout(tell, 400);
+  });
+  w.on('close', () => { if (w.ghzWidget && visWin && !visWin.isDestroyed()) { visKeep(); w.ghzGone = true; visWin.close(); } });
   w.webContents.on('will-navigate', (ev, url) => { if (!url.startsWith(ORIGIN)) { ev.preventDefault(); if (/^https?:|^mailto:/i.test(url)) shell.openExternal(url); } });
   // F11 full screen, F12 developer tools, Ctrl+R reload
   w.webContents.on('before-input-event', (ev, i) => {
@@ -253,10 +285,15 @@ function createWindow() {
   return w;
 }
 const wOf = e => { const w = BrowserWindow.fromWebContents(e.sender); return w && w === win ? w : null; };
-ipcMain.on('ghz:winfo', e => { e.returnValue = { on: !!wd.on, top: !!wd.top, quick }; quick = null; });
+ipcMain.on('ghz:winfo', e => { const w = BrowserWindow.fromWebContents(e.sender); if (w && w !== win) { e.returnValue = { on: false, top: false, quick: null, child: true }; return; }
+  e.returnValue = { on: !!wd.on, top: !!wd.top, quick, remember: !!wd.remember, vis: wd.on && wd.vis && wd.vis.open ? { face: wd.vis.face || null } : null }; quick = null; });
+ipcMain.handle('ghz:wremember', (e, on) => { wd.remember = !!on; wSave(); return wd.remember; });
+ipcMain.handle('ghz:visfrom', (e, face) => { visFrom = face || null; visKeep(); return true; });
+ipcMain.handle('ghz:visfull', (e, on) => { if (visWin && !visWin.isDestroyed()) visWin.setFullScreen(!!on); return true; });
 ipcMain.handle('ghz:wset', (e, on, power) => {   // into / out of widget mode
   const old = wOf(e); if (!old || !!on === !!wd.on) return false;
   if (!old.ghzWidget) saveState(old);
+  old.ghzGone = true; if (visWin && !visWin.isDestroyed()) visWin.close(); wd.vis = null;   // the visualizer goes back into the player
   wd.on = !!on; wSave(); quick = { power: !!power };
   if (on && wd.x == null) { const b = old.getBounds(); wd.x = b.x + 40; wd.y = b.y + 40; }
   createWindow(); old.destroy(); return true;
@@ -301,6 +338,8 @@ ipcMain.handle('ghz:wexp', (e, on) => {   // settings open: full size in the mid
 });
 
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
+let quitting = false;
+app.on('before-quit', () => { quitting = true; visKeep(); });
 app.on('window-all-closed', () => app.quit());
 
 app.whenReady().then(() => {
