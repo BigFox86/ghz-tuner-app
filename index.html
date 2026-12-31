@@ -1,4 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
+<!-- v698 (Mike): Visualizer sound (Immersive options, off unless picked) - the visualizer can move with other sound on the device (Windows: whole sound mix via screen-share loopback; Android 10+: other apps via MediaProjection playback capture, VisAudio plugin, radio mixed in here; browser: share picker) or the microphone; only while a visualizer shows, never played/saved/sent; privacy page updated (microphone + screen sharing permissions, Visualizer sound section). -->
 <!-- v697 (Mike): Windows widget mode - Settings opens in its own window (popOut of the panel + every settings page; page listeners copied into pop-out windows via window.__docL, querySelectorAll finds popped parts); Settings closes What's playing and the What's playing button toggles it; move/resize frame and glyphs only near the face edge (fade in 5 s, out 4 s); the visualizer window is the whole Visualizer page (controls, name bar), its full screen button fills the window, double-click in the middle = full screen / windowed. All versions: Analog station titles keep their descenders; error messages show an X -->
 <!-- v696 (Mike): Windows - widget starts at its own size after a restart (was squeezed like portrait); switching widget mode leaves the visualizer/Sharing/Radio Tabs windows open; face Visualizer/Sharing tabs sit inside the face's edge (FT_IN); clicking off a visualizer menu closes it in the visualizer window; What's playing in widget mode = strip under the face (not modal). All versions: What's playing has a 'Show station titles on this face' tick box (same TTL setting) -->
 <!-- v695 (Mike, Windows PC test): widget mode switches without reloading (the radio keeps playing; windows-app moves the page between windows); face edges + corners resize with resize pointers, a move glyph at the top middle and desktop players' empty title bar move it, an X at the top right closes the app (asks first, 'Ask every time' tick + Basic > Widget mode switch, store wgAsk); Sharing and Radio Tabs pop out into their own windows in widget mode (popOut); a closed Sharing window no longer keeps the widget stuck full size; face Visualizer/Sharing tabs show in widget mode; no Rotate button/settings on Windows, widget button in its place, page 'What's Playing?/Widget'; Pixel sea whitecaps no longer leave ghosts under the water (black layer + color-burn floor); Sensitivity button at the top of the Pixel sea and Star map menus -->
@@ -1505,6 +1506,7 @@ button.armed { font-weight: 700; }   /* v636: waiting for the second tap */
 .fold-box:not(.open) > :not(.fold-h) { display: none; }   /* the six scan-time sliders share one fold */
 .field.fold.open > input[type="range"] { margin-top: 4px; }
 .seg { display: flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; width: max-content; max-width: 100%; }
+.seg.seg-v { flex-direction: column; width: 100%; } .seg.seg-v button { text-align: left; line-height: 1.25; } .seg.seg-v button + button { border-top: 1px solid var(--line); } .seg button[hidden] { display: none; }   /* v698: Visualizer sound */
 .seg button { background: transparent; color: var(--sheet-fg); border: 0; padding: 10px 16px; font: 600 13px/1 var(--body); cursor: pointer; }
 #uiSeg { width: auto; } #uiSeg button { flex: 1 1 auto; padding-inline: 8px; white-space: nowrap; }   /* four choices share the row */
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--sheet); }
@@ -3570,9 +3572,13 @@ body.win-open { overflow: hidden; }
           <li><b>Playing in the background</b> (foreground service and keeping the phone awake): so the radio keeps going with the screen off. Your headset or Bluetooth buttons can control it, and the station name shows on the lock screen and in the widgets.</li>
           <li><b>Internet</b>: only for the update check above.</li>
           <li><b>Motion sensors</b> (no permission needed): Movement static reads how the phone moves while it is turned on. The readings are used on the spot to make the static, and are never saved or sent.</li>
+          <li><b>Microphone</b>: only if you set Visualizer sound to the microphone or to other apps (Android needs this permission to hear other apps). It is asked for the first time you do; the app never asks for it otherwise.</li>
+          <li><b>Screen sharing</b> (Android 10 or newer): only if you set Visualizer sound to other apps. Android asks you each time a visualizer starts listening and shows its sharing sign meanwhile. The app takes only the sound, never the picture.</li>
         </ul>
+        <h4 class="pv-h">Visualizer sound (off unless you turn it on)</h4>
+        <p>In Immersive options &gt; Visualizer sound you can let the visualizer move with sound from outside the app: other sound playing on the device (on Windows, everything the computer plays; on Android, other apps' sound) or the microphone. It is off until you pick it. While it is on, the app listens only while a visualizer is showing and stops shortly after you close it. The sound is turned into the moving picture on the spot, a fraction of a second at a time. It is never recorded, saved, put in a crash report or backup, or sent anywhere, and nobody (including us) can hear it. Set it back to The radio only to stop it for good.</p>
         <h4 class="pv-h">What the app never does</h4>
-        <p>It doesn't use your location. Sunrise and sunset times are guessed from the time zone your phone is set to. It doesn't use the microphone, camera or contacts, it doesn't show ads, and it doesn't collect, sell or hand over any information about you, because it doesn't collect any.</p>
+        <p>It doesn't use your location. Sunrise and sunset times are guessed from the time zone your phone is set to. It doesn't use the camera or contacts, it uses the microphone only if you turn on Visualizer sound (above), it doesn't show ads, and it doesn't collect, sell or hand over any information about you, because it doesn't collect any.</p>
         <h4 class="pv-h">Removing your information</h4>
         <p>Delete stations, lineups and tracks inside the app at any time. Uninstalling the Android app removes everything in its own storage. Uninstalling the Windows app leaves its storage (AppData\Roaming\Ghz Tuner App) in place until you delete that folder. The Documents/Ghz Tuner folder stays until you delete it in the Files app. In the web version, clearing the site's data in your browser removes everything.</p>
         <h4 class="pv-h">Changes</h4>
@@ -3683,6 +3689,27 @@ body.win-open { overflow: hidden; }
       </div>
   </div>
 </div>
+<div class="win sub-set" id="win-ivsnd" data-parent="immersive" role="dialog" aria-labelledby="wt-ivsnd" hidden>   <!-- v698 (Mike): off unless picked -->
+  <div class="win-h">
+    <button class="win-x back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <h3 id="wt-ivsnd">Visualizer sound</h3>
+    <button class="win-x close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  </div>
+  <div class="win-b">
+      <div class="group">
+        <div class="field">
+          <label>The visualizer moves with</label><span></span>
+          <div class="seg seg-v" id="vsrcSeg" style="grid-column:1/-1">
+            <button data-v="app">The radio only</button><button data-v="other" id="vsrcOther">Other sound on this device</button><button data-v="mic">The microphone</button>
+          </div>
+          <small id="vsrcState"></small>
+        </div>
+        <small class="gnote">Off unless you pick it. Like the visualizer so much you want it with Spotify or any other music? Pick other sound and it moves with whatever else is playing. Pick the microphone and it moves with the sound in the room, such as a record player or a live band.</small>
+        <small class="gnote">On Windows it hears everything the computer plays. On Android (10 or newer) the phone asks you each time to allow sharing its screen: the app only takes the sound, and only while a visualizer is showing (Android shows the sharing sign meanwhile). Some apps don't let their sound be shared. The microphone asks for permission the first time.</small>
+        <small class="gnote">The sound is only used on the spot to move the picture. It is never recorded, saved or sent anywhere. Listening stops when you close the visualizer.</small>
+      </div>
+  </div>
+</div>
 <div class="win" id="win-immersive" role="dialog" aria-labelledby="wt-immersive" hidden>
   <div class="win-h">
     <button class="win-x back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -3704,6 +3731,7 @@ body.win-open { overflow: hidden; }
       <button class="lt-btn" data-win="bxf"><span class="srow-t"><b>Crossfade</b><span class="srow-v" id="sv-bxf"></span></span></button>
       <button class="lt-btn" data-win="isfx"><span class="srow-t"><b>Buttons and knobs</b><span class="srow-v" id="sv-isfx"></span></span></button>
       <button class="lt-btn" data-win="ilight"><span class="srow-t"><b>Dashboard lighting</b><span class="srow-v" id="sv-ilight"></span></span></button>
+      <button class="lt-btn" data-win="ivsnd"><span class="srow-t"><b>Visualizer sound</b><span class="srow-v" id="sv-ivsnd"></span></span></button>   <!-- v698 (Mike) -->
       <small class="gnote">Each button opens that group of settings. Computer sounds are for the Desktop Vintage faces.</small>
   </div>
 </div>
@@ -4389,7 +4417,7 @@ function initAudio() {
   if (ctx) return;
   ctx = new (window.AudioContext || window.webkitAudioContext)();
   // if the phone interrupts audio (a call, another app), pick back up when allowed
-  ctx.onstatechange = () => { if (S.power && ctx.state !== 'running' && !document.hidden) ctx.resume().catch(() => {}); };
+  ctx.onstatechange = () => { if ((S.power || window.__vsrcLive) && ctx.state !== 'running' && !document.hidden) ctx.resume().catch(() => {}); };
   // Output chain: volume -> headroom -> limiter -> speakers. GTA rips are mastered
   // close to full scale; static, filters and crossfades on top of that could push
   // past the ceiling and crackle. The headroom and limiter stop that.
@@ -5099,7 +5127,7 @@ async function setPower(on) {
     if (ctx) {
       for (const r of [...rt.values()]) dropRuntime(r.st.id);
       tuneStatic.gain.value = 0; hissG.gain.value = 0; bedG.gain.value = 0; burstG.gain.cancelScheduledValues(0); burstG.gain.value = 0;
-      setTimeout(() => { if (!S.power && ctx.state === 'running') ctx.suspend().catch(() => {}); }, 900);   // let the switch-off click finish
+      setTimeout(() => { if (!S.power && !window.__vsrcLive && ctx.state === 'running') ctx.suspend().catch(() => {}); }, 900);   // let the switch-off click finish
     }
     try { wakeLock && wakeLock.release(); } catch (e) {} wakeLock = null;
   }
@@ -8919,7 +8947,8 @@ const GD_T = ['root', 'Settings', 'The main menu, opened with the settings butto
       ['iam', 'AM sound', 'Makes AM stations sound like real AM radio: mono, warmer, with the highs rolled off.'],
       ['isfx', 'Buttons and knobs', 'The clicks and clunks the radio’s controls make, and how loud they are. Each face has its own.'],
       ['ilight', 'Dashboard lighting', 'Day, night, or follow the clock (the lights come on after real sunset for your time zone), and how long the dusk and dawn fade takes.'],
-      ['ipc', 'Computer sounds', 'For the Desktop Vintage faces: the old PC’s hard drive and fan humming along, with their volumes and how busy the drive is.']]],
+      ['ipc', 'Computer sounds', 'For the Desktop Vintage faces: the old PC’s hard drive and fan humming along, with their volumes and how busy the drive is.'],
+      ['ivsnd', 'Visualizer sound', 'Off unless you pick it: let the visualizer move with other sound on the device (Spotify or any other app) or with the microphone. Never recorded or sent.']]],
     ['oblig', 'Obligatory Stuff & Things', 'The fine print, and a few extras.', [
       ['credits', 'Credits', 'Who made the app: plain text credits, including the fonts and their designers.'],
       ['privacy', 'Privacy policy', 'Exactly what the app keeps on your phone, what can leave it and when, and the phone permissions it uses.'],
@@ -10125,6 +10154,7 @@ function refreshRows() {
     set('isfx', on('sfxOn') ? 'On · level ' + tx('sfxVolVal') : 'Off');
     set('ilight', pr('#todSeg'));
     set('ipc', on('pcOn') ? 'On' : 'Off');
+    try { set('ivsnd', VSRC.mode === 'app' ? 'Radio only' : (VSRC.mode === 'mic' ? 'Microphone' : 'Other sound') + (VSRC.live ? ' · listening' : '')); } catch (e) {}   /* v698 */
     set('idiag', on('diagOn') ? 'On' : 'Off');
     try { set('bupd', 'Version ' + updMyV() + (UPD.ready ? ' · update ready' : '')); } catch (e) {}
     try { crashRow(); } catch (e) {}   // v609
@@ -10225,7 +10255,7 @@ function sfxCtx() {
     sfxOut.connect(lim).connect(ctx.destination);
   }
   sfxOut.gain.value = S.sfxVol * 0.9 * (1 + 2.2 * S.sfxVol * S.sfxVol);   // up to about 3x louder than before at 100
-  clearTimeout(sfxCtx.t); sfxCtx.t = setTimeout(() => { if (!S.power && ctx.state === 'running') ctx.suspend().catch(() => {}); }, 1500);
+  clearTimeout(sfxCtx.t); sfxCtx.t = setTimeout(() => { if (!S.power && !window.__vsrcLive && ctx.state === 'running') ctx.suspend().catch(() => {}); }, 1500);
   if (!sfxNoise) {
     sfxNoise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.6), ctx.sampleRate);
     const d = sfxNoise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -10848,13 +10878,138 @@ const visPick = store.get('vis3', null) || (() => {   // v430: the old picks wer
 const vf = { bins: new Uint8Array(1024), wave: new Float32Array(2048), l: new Float32Array(1024), r: new Float32Array(1024),
   bands: new Float32Array(64), peaks: new Float32Array(64), peakV: new Float32Array(64), vuL: 0, vuR: 0, pkL: 0, pkR: 0, hue: 0 };
 const dvisCv = $('#dvisCv'), vg = dvisCv.getContext('2d'), vOff = document.createElement('canvas'), vog = vOff.getContext('2d');
+var visIn = null, visAppN = null, visAppOn = false;
 function visTap(node) {
   anM = ctx.createAnalyser(); anM.fftSize = 2048; anM.smoothingTimeConstant = 0.55;
   anL = ctx.createAnalyser(); anL.fftSize = 1024; anR = ctx.createAnalyser(); anR.fftSize = 1024;
   const sp = ctx.createChannelSplitter(2), sink = ctx.createGain(); sink.gain.value = 0;
-  node.connect(anM); node.connect(sp); sp.connect(anL, 0); sp.connect(anR, 1);
+  visIn = ctx.createGain(); visIn.channelCount = 2; visIn.channelCountMode = 'explicit'; visAppN = node;   /* v698: the radio and/or Visualizer sound meet here */
+  node.connect(visIn); visAppOn = true; visIn.connect(anM); visIn.connect(sp); sp.connect(anL, 0); sp.connect(anR, 1);
   anM.connect(sink); anL.connect(sink); anR.connect(sink); sink.connect(ctx.destination);   // keeps them running everywhere
 }
+function visApp(on) { if (!visIn || !visAppN || on === visAppOn) return; visAppOn = on; try { if (on) visAppN.connect(visIn); else visAppN.disconnect(visIn); } catch (e) {} }
+/* v698 (Mike): Visualizer sound - very optional, off unless picked (Immersive options > Visualizer sound). The
+   visualizer can move with sound from outside the app instead of (or as well as) the radio: other apps on the device
+   (Windows: the whole sound mix, through the screen-share loopback; Android 10+: other apps through Android's
+   screen-sharing consent, the radio itself added here; browser: whatever the browser's share picker offers) or the
+   microphone. The sound only feeds the visualizer's analysers (a silent sink) - never played, saved or sent. It runs
+   only while a visualizer is showing; it stops a few seconds after it closes (Android "other": after a minute, since
+   each start asks again). */
+var VSRC = { mode: 'app', live: '', busy: false, st: null, node: null, g: null, nat: null, natOk: null, at: 0, off: 0, fail: 0, why: '', ln: null };
+window.__vsrcLive = false;
+const VA_N = () => { try { return NATIVE && window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.VisAudio; } catch (e) { return null; } };
+VSRC.mode = ['app', 'other', 'mic'].includes(store.get('visSrc', 'app')) ? store.get('visSrc', 'app') : 'app';
+function vsrcCan(m) {
+  if (m === 'app') return true;
+  if (NATIVE) return !!VA_N() && (m !== 'other' || VSRC.natOk !== false);
+  const md = navigator.mediaDevices; if (!md) return false;
+  return m === 'mic' ? !!md.getUserMedia : !!md.getDisplayMedia;
+}
+function vsrcWant() { return VSRC.mode !== 'app' && vsrcCan(VSRC.mode) && typeof visOn === 'function' && visOn(); }
+function vsrcFeed(e) {   // Android: 16-bit pieces from the native side, queued back to back into the analysers
+  if (!VSRC.live || !VSRC.g || !ctx || !e || !e.d) return;
+  try { const s = atob(e.d), n = s.length >> 1, ch = e.ch === 2 ? 2 : 1, fr = n / ch | 0; if (!fr) return;
+    const b = ctx.createBuffer(2, fr, e.r || 24000), L = b.getChannelData(0), R = b.getChannelData(1);
+    for (let i = 0, j = 0; i < fr; i++) { for (let c = 0; c < ch; c++, j += 2) { let v = s.charCodeAt(j) | (s.charCodeAt(j + 1) << 8); if (v > 32767) v -= 65536; (c ? R : L)[i] = v / 32768; } if (ch === 1) R[i] = L[i]; }
+    const src = ctx.createBufferSource(); src.buffer = b; src.connect(VSRC.g);
+    const now = ctx.currentTime; if (VSRC.at < now + .02 || VSRC.at > now + .4) VSRC.at = now + .06;   // fell behind or ran ahead: start over
+    src.start(VSRC.at); VSRC.at += fr / b.sampleRate;
+  } catch (er) {}
+}
+function vsrcLevel() {   // evens out the level, so a quiet microphone or a low system volume still moves the picture
+  if (!VSRC.live || !VSRC.g || !anM) return;
+  const w = vsrcLevel.w || (vsrcLevel.w = new Float32Array(2048)); anM.getFloatTimeDomainData(w);
+  let s = 0; for (let i = 0; i < w.length; i++) s += w[i] * w[i]; const rms = Math.sqrt(s / w.length), g = VSRC.g.gain.value;
+  if (rms < .0015) return;   // silence: leave it
+  const want = .16, raw = rms / Math.max(.05, g), hi = VSRC.live === 'mic' ? 40 : 10;
+  const k = Math.max(.25, Math.min(hi, want / Math.max(1e-4, raw))), nxt = g + (k - g) * (k < g ? .5 : .12);
+  VSRC.g.gain.setTargetAtTime(nxt, ctx.currentTime, .15);
+}
+function vsrcNote(t) { VSRC.why = t || ''; const n = document.getElementById('vsrcState'); if (n) n.textContent = vsrcStateText(); try { refreshRows(); } catch (e) {} }
+function vsrcStateText() {
+  if (VSRC.mode === 'app') return 'The visualizer moves with the radio only.';
+  if (!vsrcCan(VSRC.mode)) return VSRC.mode === 'mic' ? 'This version of the app can\'t use the microphone.' : 'This version of the app can\'t hear other apps.';
+  if (VSRC.live) return VSRC.live === 'mic' ? 'Listening to the microphone now.' : 'Listening to other sound on this device now.';
+  if (VSRC.why) return VSRC.why;
+  return 'It starts listening when you open a visualizer, and stops when you close it.';
+}
+async function vsrcStart(gest) {
+  if (VSRC.busy || VSRC.live) return; const m = VSRC.mode; if (m === 'app' || !vsrcCan(m)) return;
+  if (!gest && VSRC.fail && Date.now() - VSRC.fail < 60000) return;   // turned down a moment ago: wait for a tap on the visualizer
+  VSRC.busy = true;
+  try {
+    initAudio(); try { await ctx.resume(); } catch (e) {}
+    if (!anM) throw new Error('no visualizer');
+    const g = ctx.createGain(); g.gain.value = m === 'mic' ? 4 : 1.5; g.channelCount = 2; g.channelCountMode = 'explicit';
+    if (NATIVE) {
+      const P = VA_N();
+      if (!VSRC.ln) { VSRC.ln = true; try { P.addListener('pcm', vsrcFeed); P.addListener('ended', () => { if (VSRC.live) { vsrcStop(); VSRC.fail = Date.now(); vsrcNote('Listening was stopped from outside the app. Tap the visualizer to start again.'); } }); } catch (e) {} }
+      VSRC.g = g; VSRC.at = 0; VSRC.live = m;   // live first: pieces may arrive before start() answers
+      try { await P.start({ mode: m }); } catch (e) { VSRC.live = ''; VSRC.g = null; throw e; }
+      VSRC.nat = true;
+      if (m === 'other') visApp(true); else visApp(false);   // Android leaves the radio out of "other", so add it here
+    } else {
+      let st;
+      if (m === 'mic') st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      else {
+        if (window.ghzDesktop && window.ghzDesktop.visArm) await window.ghzDesktop.visArm();
+        st = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, systemAudio: 'include', selfBrowserSurface: 'exclude' });
+        st.getVideoTracks().forEach(t => { try { t.stop(); } catch (e) {} });   // only the sound is used
+        if (!st.getAudioTracks().length) { st.getTracks().forEach(t => t.stop()); throw new Error('nosound'); }
+      }
+      st.getAudioTracks().forEach(t => t.addEventListener('ended', () => { if (VSRC.st === st) { vsrcStop(); VSRC.fail = Date.now(); vsrcNote('Listening was stopped from outside the app. Tap the visualizer to start again.'); } }));
+      const n = ctx.createMediaStreamSource(st); n.connect(g);
+      VSRC.st = st; VSRC.node = n; VSRC.g = g; VSRC.live = m;
+      visApp(false);   // the computer's sound mix (and the microphone) already holds the radio
+    }
+    g.connect(visIn);
+    window.__vsrcLive = true; VSRC.fail = 0; VSRC.off = 0;
+    clearInterval(VSRC.lt); VSRC.lt = setInterval(vsrcLevel, 120);
+    vsrcNote('');
+  } catch (e) {
+    VSRC.fail = Date.now(); const msg = String(e && (e.message || e.name) || e);
+    vsrcNote(/nosound/.test(msg) ? 'That choice had no sound with it. Tap the visualizer and pick a screen or tab with "Share audio" ticked.'
+      : /denied|NotAllowed|Permission|turned down/i.test(msg) ? (m === 'mic' ? 'The microphone wasn\'t allowed. Tap the visualizer to ask again.' : 'Sharing the sound wasn\'t allowed. Tap the visualizer to ask again.')
+      : 'Couldn\'t start listening: ' + msg);
+    try { diag('Visualizer sound: ' + msg); } catch (e2) {}
+  }
+  VSRC.busy = false;
+}
+function vsrcStop() {
+  const was = VSRC.live; VSRC.live = ''; window.__vsrcLive = false; clearInterval(VSRC.lt);
+  if (VSRC.st) { VSRC.st.getTracks().forEach(t => { try { t.stop(); } catch (e) {} }); VSRC.st = null; }
+  if (VSRC.node) { try { VSRC.node.disconnect(); } catch (e) {} VSRC.node = null; }
+  if (VSRC.g) { try { VSRC.g.disconnect(); } catch (e) {} VSRC.g = null; }
+  if (VSRC.nat) { VSRC.nat = false; try { VA_N().stop(); } catch (e) {} }
+  visApp(true);
+  if (was) { vsrcNote(''); if (!S.power && ctx && ctx.state === 'running') setTimeout(() => { if (!S.power && !window.__vsrcLive && ctx.state === 'running') ctx.suspend().catch(() => {}); }, 900); }
+}
+function vsrcTick() {
+  if (vsrcWant()) { VSRC.off = 0; if (!VSRC.live) vsrcStart(false); return; }
+  if (!VSRC.live) return;
+  if (VSRC.mode === 'app' || !vsrcCan(VSRC.mode)) { vsrcStop(); return; }
+  if (!VSRC.off) VSRC.off = Date.now();
+  if (Date.now() - VSRC.off > (VSRC.nat && VSRC.live === 'other' ? 60000 : 4000)) vsrcStop();
+}
+setInterval(vsrcTick, 1000);
+document.addEventListener('pointerdown', e => {   // a tap on the visualizer is the gesture a browser wants before it shares sound
+  if (!vsrcWant() || VSRC.live || VSRC.busy) return;
+  const t = e.target; if (t && t.closest && t.closest('#dvisScr')) vsrcStart(true);
+}, true);
+if (NATIVE) setTimeout(() => { try { const P = VA_N(); if (P && P.info) P.info().then(r => { VSRC.natOk = !!(r && r.other); vsrcUi(); }).catch(() => {}); } catch (e) {} }, 1500);
+function vsrcUi() {
+  document.querySelectorAll('#vsrcSeg button').forEach(b => { const ok = vsrcCan(b.dataset.v); b.hidden = !ok && b.dataset.v !== VSRC.mode; b.setAttribute('aria-pressed', String(b.dataset.v === VSRC.mode)); });
+  const n = document.getElementById('vsrcState'); if (n) n.textContent = vsrcStateText();
+  { const o = document.getElementById('vsrcOther'); if (o) o.textContent = DESKTOP ? 'Other sound on this computer' : NATIVE ? 'Other apps on this phone' : 'Other sound (share picker)'; }
+}
+document.querySelectorAll('#vsrcSeg button').forEach(b => b.addEventListener('click', () => {
+  const m = b.dataset.v; if (m === VSRC.mode) return;
+  VSRC.mode = m; store.set('visSrc', m); VSRC.fail = 0; VSRC.why = '';
+  if (VSRC.live) vsrcStop();
+  vsrcUi(); try { refreshRows(); } catch (e) {}
+  if (vsrcWant()) vsrcStart(true);
+}));
+vsrcUi();
 function visKey() { return root.dataset.fvis ? root.dataset.fvis : root.dataset.xp ? 'xp' : 'w98'; }   /* v556: fvis = opened from a radio face, in that player's look */
 function visOn() { return (!!root.dataset.fvis || !!root.dataset.vpop || (root.dataset.skin === 'w98' && root.dataset.dview === 'vis')) && !document.hidden; }   /* v693: vpop = in its own window (Windows widget mode) */
 function visName() { const l = VIS[visKey()], v = l[visPick[visKey()] % l.length]; let tail = ''; try { tail = vfxNameTail(v[0]); } catch (e) {} $('#dvisName').innerHTML = `<span class="dvn-t">${v[1]}<small>${(visPick[visKey()] % l.length) + 1}/${l.length}</small></span>` + tail; }
@@ -10869,6 +11024,7 @@ function setDView(v) {
 function visSync() {
   if (visOn()) { visName(); visSize(); if (!visRAF) { visClear(); visRAF = requestAnimationFrame(visFrame); } }
   else if (visRAF) { cancelAnimationFrame(visRAF); visRAF = 0; }
+  try { vsrcTick(); } catch (e) {}   /* v698: Visualizer sound starts with the visualizer */
 }
 function visSize() {
   const r = $('#dvisScr').getBoundingClientRect(), pix = visKey() === 'w98';
@@ -11151,8 +11307,8 @@ function visFrame(t) {
   if (id !== 'sea' && id !== 'smap') { vfxUse(id); vfxMenu(vg); }   /* v662: Star map has its own camera menu, like the sea */ vfxPost(id, dt, t / 1000); vfxCycle(); vfxFull();   // v427 (Mike): effects on the normal visualizers
   {   // v396 (Mike): 'Radio off' is a label laid over the canvas, so trail effects (Tunnel, Waterfall) never smear it
     let el = visFrame.off; if (!el) { el = visFrame.off = document.createElement('div'); el.className = 'dvis-off'; el.textContent = 'Radio off'; el.setAttribute('aria-hidden', 'true'); $('#dvisScr').appendChild(el); }
-    el.hidden = !!S.power;
-    if (!S.power) { const s = Math.round(Math.max(8, Math.min(14, visH / 14))), c = k === 'xp' ? '#8fb6ff' : `rgb(${visColour()})`, dpr = visW / Math.max(1, dvisCv.clientWidth || visW);
+    el.hidden = !!S.power || !!VSRC.live;   /* v698: listening to other sound */
+    if (!el.hidden) { const s = Math.round(Math.max(8, Math.min(14, visH / 14))), c = k === 'xp' ? '#8fb6ff' : `rgb(${visColour()})`, dpr = visW / Math.max(1, dvisCv.clientWidth || visW);
       const fs = (s / dpr).toFixed(1) + 'px'; if (el.style.fontSize !== fs) { el.style.fontSize = fs; el.style.bottom = (s * .55 / dpr).toFixed(1) + 'px'; } if (el._c !== c) { el._c = c; el.style.color = c; } }
   }
   visRAF = requestAnimationFrame(visFrame);
