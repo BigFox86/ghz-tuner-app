@@ -1,4 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
+<!-- v700 (Mike): Windows widget - closing What's playing as Settings opened left the page scrolled inside the smaller window (top of the face hidden, frame too low); the bare widget now never scrolls. Updates page says "Ghz-Tuner-App:" instead of "This app:". Windows installer wizard shows the Vintage-A Ghz logo (windows-app/build/installerSidebar.bmp). -->
 <!-- v698 (Mike): Visualizer sound (Immersive options, off unless picked) - the visualizer can move with other sound on the device (Windows: whole sound mix via screen-share loopback; Android 10+: other apps via MediaProjection playback capture, VisAudio plugin, radio mixed in here; browser: share picker) or the microphone; only while a visualizer shows, never played/saved/sent; privacy page updated (microphone + screen sharing permissions, Visualizer sound section). -->
 <!-- v697 (Mike): Windows widget mode - Settings opens in its own window (popOut of the panel + every settings page; page listeners copied into pop-out windows via window.__docL, querySelectorAll finds popped parts); Settings closes What's playing and the What's playing button toggles it; move/resize frame and glyphs only near the face edge (fade in 5 s, out 4 s); the visualizer window is the whole Visualizer page (controls, name bar), its full screen button fills the window, double-click in the middle = full screen / windowed. All versions: Analog station titles keep their descenders; error messages show an X -->
 <!-- v696 (Mike): Windows - widget starts at its own size after a restart (was squeezed like portrait); switching widget mode leaves the visualizer/Sharing/Radio Tabs windows open; face Visualizer/Sharing tabs sit inside the face's edge (FT_IN); clicking off a visualizer menu closes it in the visualizer window; What's playing in widget mode = strip under the face (not modal). All versions: What's playing has a 'Show station titles on this face' tick box (same TTL setting) -->
@@ -8345,7 +8346,11 @@ window.__wgOn = false;
   /* v696 (Mike): What's playing = a strip as wide as the face, under it; the window grows to hold it */
   const info = document.getElementById('infoDlg'), infoOn = () => !!(info && info.open);
   const infoPlace = () => { if (!infoOn()) return; const r = u.getBoundingClientRect(); info.style.setProperty('--wi-l', Math.round(r.left) + 'px'); info.style.setProperty('--wi-t', Math.round(r.bottom + 8 + pads.b) + 'px'); info.style.setProperty('--wi-w', Math.round(r.width) + 'px'); };
-  const fit = () => { if (exp || !ui) return; setPads(); const r = u.getBoundingClientRect(); place(); infoPlace();
+  /* v700 (Mike: top half of the widget invisible, frame far below the face): closing What's playing as Settings opened left the page scrolled
+     inside the shrunken window (body.scrollTop), so the face sat partly above the top. The bare widget never scrolls. */
+  const unscroll = () => { if (!ui || exp) return false; let m = false; for (const el of [document.scrollingElement, document.body, document.documentElement]) if (el && (el.scrollTop || el.scrollLeft)) { el.scrollTop = 0; el.scrollLeft = 0; m = true; } return m; };
+  const onScr = () => { if (unscroll()) place(); };
+  const fit = () => { if (exp || !ui) return; unscroll(); setPads(); const r = u.getBoundingClientRect(); place(); infoPlace();
     const ih = infoOn() ? Math.ceil(info.getBoundingClientRect().height) + 8 : 0;
     W.fit(Math.ceil(r.width + 2 * M + pads.l + pads.r), Math.ceil(r.height + 2 * M + pads.t + pads.b + ih)); };
   // any settings page, list or pop-up open -> full size in the middle of the screen; all closed -> the widget again
@@ -8387,12 +8392,12 @@ window.__wgOn = false;
     q.querySelector('.wg-no').addEventListener('click', () => { q.hidden = true; });
     q.querySelector('.wg-ok').addEventListener('click', () => { if (!q.querySelector('input').checked) { store.set('wgAsk', false); if (ask) ask.checked = false; } W.quit(); });
     q.addEventListener('keydown', e => { if (e.key === 'Escape') q.hidden = true; });
-    ro = new ResizeObserver(fit); ro.observe(u); if (info) ro.observe(info); addEventListener('resize', place); addEventListener('mousemove', near); document.documentElement.addEventListener('mouseleave', far);
+    ro = new ResizeObserver(fit); ro.observe(u); if (info) ro.observe(info); addEventListener('resize', place); addEventListener('mousemove', near); document.addEventListener('scroll', onScr, true); document.documentElement.addEventListener('mouseleave', far);
     mo = new MutationObserver(check); mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'open'] });
     const ft = document.getElementById('ftabs'); if (ft) { fo = new MutationObserver(() => setTimeout(fit, 30)); fo.observe(ft, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] }); }
     setTimeout(fit, 50); setTimeout(fit, 1500); check(); }
   function leave() { if (!ui) return;
-    ro.disconnect(); mo.disconnect(); if (fo) fo.disconnect(); removeEventListener('resize', place); removeEventListener('mousemove', near); document.documentElement.removeEventListener('mouseleave', far); clearTimeout(t);
+    ro.disconnect(); mo.disconnect(); if (fo) fo.disconnect(); removeEventListener('resize', place); removeEventListener('mousemove', near); document.removeEventListener('scroll', onScr, true); document.documentElement.removeEventListener('mouseleave', far); clearTimeout(t);
     if (setPop) { const P = setPop; setPop = null; P.close(); }
     ui.remove(); tp.remove(); ui = tp = null; exp = false; pads = { t: 0, r: 0, b: 0, l: 0 };
     delete root.dataset.widget; delete root.dataset.wexp; check.inf = false; window.__setPopped = false; for (const k of ['t', 'r', 'b', 'l']) root.style.removeProperty('--wg-p' + k);
@@ -9346,7 +9351,7 @@ const updNative = () => { try { return !!(window.Capacitor && Capacitor.isNative
 const updMyV = () => { let m = 0; try { const w = document.createTreeWalker(document, NodeFilter.SHOW_COMMENT); let n; while ((n = w.nextNode())) { const r = /^\s*v(\d+)\b/.exec(n.data); if (r) m = Math.max(m, +r[1]); } } catch (e) {} return m; };
 const updMyB = () => +window.__ghzBuild || 0;
 const updDesk = () => { try { return (window.ghzDesktop && window.ghzDesktop.update) || null; } catch (e) { return null; } };   /* v694 */
-function updCurText() { const D = updDesk(); if (D) return 'This app: Windows ' + window.ghzDesktop.version + ' \u00b7 v' + updMyV(); return updNative() ? 'This app: ' + (updMyB() ? 'build ' + updMyB() + ' · ' : '') + 'v' + updMyV() : 'This app: v' + updMyV(); }
+function updCurText() { const D = updDesk(); if (D) return 'Ghz-Tuner-App: Windows ' + window.ghzDesktop.version + ' \u00b7 v' + updMyV(); return updNative() ? 'Ghz-Tuner-App: ' + (updMyB() ? 'build ' + updMyB() + ' · ' : '') + 'v' + updMyV() : 'Ghz-Tuner-App: v' + updMyV(); }
 function updShow(msg, ready) { $('#updCur').textContent = updCurText(); $('#updMsg').textContent = msg || ''; UPD.ready = ready || null;
   $('#updGo').hidden = !ready; $('#updGo').textContent = (updNative() || updDesk()) ? 'Download and install' : 'Update now';
   $('#updHow').textContent = ready ? (updDesk() ? 'The new version downloads from GitHub, then the app asks you to restart to use it. Your stations, lineups and tracks stay as they are.' : updNative() ? 'Your phone downloads the new version. Open it from the notification or your Downloads and tap Update. Your stations, lineups and settings stay as they are.' : 'The app reloads with the new version. Your stations, lineups and settings stay as they are.') : ''; }

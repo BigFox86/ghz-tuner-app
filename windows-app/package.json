@@ -42,7 +42,9 @@
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": "always",
-      "shortcutName": "Ghz Tuner App"
+      "shortcutName": "Ghz Tuner App",
+      "installerSidebar": "build/installerSidebar.bmp",
+      "uninstallerSidebar": "build/installerSidebar.bmp"
     },
     "linux": {
       "target": "AppImage",
