@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
-<!-- v702 (Mike): on Android another player (YouTube) and the radio took turns pausing each other - when the phone pauses the playing track for another app, the radio now turns off instead of pressing play again. -->
+<!-- v704 (Mike): on Android another player (YouTube, calls...) and the radio took turns pausing each other; he wants both playing together. The Android app now decodes MP3 tracks itself and plays them through Web Audio (GhzStream), which Android doesn't make take turns; other formats use the old player. -->
 <!-- v700 (Mike): Windows widget - closing What's playing as Settings opened left the page scrolled inside the smaller window (top of the face hidden, frame too low); the bare widget now never scrolls. Updates page says "Ghz-Tuner-App:" instead of "This app:". Windows installer wizard shows the Vintage-A Ghz logo (windows-app/build/installerSidebar.bmp). -->
 <!-- v698 (Mike): Visualizer sound (Immersive options, off unless picked) - the visualizer can move with other sound on the device (Windows: whole sound mix via screen-share loopback; Android 10+: other apps via MediaProjection playback capture, VisAudio plugin, radio mixed in here; browser: share picker) or the microphone; only while a visualizer shows, never played/saved/sent; privacy page updated (microphone + screen sharing permissions, Visualizer sound section). -->
 <!-- v697 (Mike): Windows widget mode - Settings opens in its own window (popOut of the panel + every settings page; page listeners copied into pop-out windows via window.__docL, querySelectorAll finds popped parts); Settings closes What's playing and the What's playing button toggles it; move/resize frame and glyphs only near the face edge (fade in 5 s, out 4 s); the visualizer window is the whole Visualizer page (controls, name bar), its full screen button fills the window, double-click in the middle = full screen / windowed. All versions: Analog station titles keep their descenders; error messages show an X -->
@@ -4604,11 +4604,279 @@ function everyOf(st, i) {
   return { every: songs / P.c[u], unitLen: P.units[u].idx.length, mix: P.mix };
 }
 
+/* v704 (Mike: on Android, YouTube and the radio took turns pausing each other - he wants both playing together, calls too).
+   Android's web player makes apps take turns with the sound: when another app plays, it pauses ours, and when ours
+   plays again it pauses theirs. Sound made by the radio's own audio engine (Web Audio) isn't part of that turn-taking.
+   So in the Android app each deck reads MP3 tracks in pieces, decodes them itself (WebCodecs AudioDecoder) and plays
+   them through a small Web Audio player (AudioWorklet). GhzStream behaves like an <audio> element for the deck code.
+   Anything else (other formats, a file that can't be read in pieces, no decoder) plays through a real <audio> element
+   inside it, as before. localStorage dfm-stream '0' turns it off, '1' turns it on outside the Android app (tests). */
+const ghzTask = (() => { const ch = new MessageChannel(), q = []; ch.port1.onmessage = () => { const f = q.shift(); if (f) f(); }; return f => { q.push(f); ch.port2.postMessage(0); }; })();   // like a media event: soon, and not slowed down in the background like timers
+function streamOn() {
+  let o = null; try { o = localStorage.getItem('dfm-stream'); } catch (e) {}
+  if (o === '0') return false;
+  if (typeof AudioDecoder !== 'function' || typeof AudioWorkletNode !== 'function' || !ctx || !ctx.audioWorklet) return false;
+  return o === '1' || !!(typeof RAD !== 'undefined' && RAD);
+}
+const MP3_BR = [[0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160]];
+const MP3_SR = { 1: [44100, 48000, 32000], 2: [22050, 24000, 16000], 2.5: [11025, 12000, 8000] };
+/* one MPEG audio layer III frame header at b[i], or null */
+function mp3Hdr(b, i) {
+  if (i + 4 > b.length || b[i] !== 0xFF || (b[i + 1] & 0xE0) !== 0xE0) return null;
+  const v = (b[i + 1] >> 3) & 3, l = (b[i + 1] >> 1) & 3, bi = b[i + 2] >> 4, si = (b[i + 2] >> 2) & 3;
+  if (v === 1 || l !== 1 || bi === 0 || bi === 15 || si === 3) return null;
+  const ver = v === 3 ? 1 : v === 2 ? 2 : 2.5, br = MP3_BR[ver === 1 ? 0 : 1][bi], sr = MP3_SR[ver][si], pad = (b[i + 2] >> 1) & 1;
+  const ch = (b[i + 3] >> 6) === 3 ? 1 : 2, spf = ver === 1 ? 1152 : 576;
+  return { ver, br, sr, ch, spf, len: Math.floor((ver === 1 ? 144000 : 72000) * br / sr) + pad };
+}
+const mp3Same = (a, h) => h && h.ver === a.ver && h.sr === a.sr;
+/* first frame at or after i that the next frame confirms (so random bytes that look like a header are skipped) */
+function mp3Sync(b, i, ref) {
+  for (; i + 4 <= b.length; i++) {
+    const h = mp3Hdr(b, i); if (!h || (ref && !mp3Same(ref, h))) continue;
+    if (i + h.len + 4 > b.length) return { i, h, short: true };
+    const n = mp3Hdr(b, i + h.len); if (n && mp3Same(h, n)) return { i, h };
+  }
+  return null;
+}
+/* what the file is: where the audio starts, its format, length, and the seek table if it has one. {at} = read again from there (big ID3 tag) */
+function mp3Info(b, base, total) {
+  let i = 0;
+  if (base === 0 && b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) {
+    i = 10 + ((b[6] & 127) << 21 | (b[7] & 127) << 14 | (b[8] & 127) << 7 | (b[9] & 127)) + (b[5] & 16 ? 10 : 0);
+    if (i + 4096 > b.length) return i < total ? { at: i } : null;
+  }
+  const s = mp3Sync(b, i); if (!s || s.short) return null;
+  const j = s.i, h = s.h, u32 = p => ((b[p] << 24) >>> 0) + (b[p + 1] << 16) + (b[p + 2] << 8) + b[p + 3], tag = p => String.fromCharCode(b[p], b[p + 1], b[p + 2], b[p + 3]);
+  const x = j + 4 + (h.ver === 1 ? (h.ch === 1 ? 17 : 32) : (h.ch === 1 ? 9 : 17));
+  let start = base + j, frames = 0, toc = null, delay = 0, pad = 0;
+  if (tag(x) === 'Xing' || tag(x) === 'Info') {
+    const f = u32(x + 4); let p = x + 8;
+    if (f & 1) { frames = u32(p); p += 4; }
+    if (f & 2) p += 4;
+    if (f & 4) { toc = b.slice(p, p + 100); p += 100; }
+    if (f & 8) p += 4;
+    if (/^(LAME|Lavf|Lavc|GOGO)/.test(tag(p))) { delay = (b[p + 21] << 4) | (b[p + 22] >> 4); pad = ((b[p + 22] & 15) << 8) | b[p + 23]; delay += 529; pad = Math.max(0, pad - 529); }
+    start += h.len;
+  } else if (tag(j + 36) === 'VBRI') { frames = u32(j + 36 + 14); start += h.len; }
+  let dur;
+  if (frames) dur = (frames * h.spf - delay - pad) / h.sr;
+  else {   // no header: average the frames read so far (CBR files come out exact)
+    let k = start - base, n = 0, by = 0, sm = 0;
+    while (n < 400) { const q = mp3Hdr(b, k); if (!q || !mp3Same(h, q) || k + q.len > b.length) break; by += q.len; sm += q.spf; n++; k += q.len; }
+    if (!n) return null;
+    dur = (total - start) / (by / n) * (sm / n) / h.sr;
+  }
+  if (!(dur > 0.5)) return null;
+  return { start, total, sr: h.sr, ch: h.ch, spf: h.spf, ver: h.ver, dur, toc, delay, ref: h };
+}
+const STREAM_PCM = `class GhzPcm extends AudioWorkletProcessor {
+  constructor() { super(); this.q = []; this.p = 0; this.id = 0; this.on = false; this.used = 0; this.held = 0; this.n = 0; this.under = false;
+    this.port.onmessage = e => { const m = e.data;
+      if (m.t === 'push') { if (m.id === this.id) { this.q.push(m); this.held += m.a.length; } }
+      else if (m.t === 'clear') { this.q = []; this.p = 0; this.id = m.id; this.used = 0; this.held = 0; this.under = false; }
+      else if (m.t === 'on') { this.on = m.on; this.n = 0; }
+      else if (m.t === 'close') this.dead = true; }; }
+  process(ins, outs) {
+    if (this.dead) return false;
+    const o = outs[0], L = o[0], R = o[1] || o[0], N = L.length;
+    if (!this.on) return true;
+    let k = 0;
+    while (k < N && this.q.length) {
+      const c = this.q[0], a = c.a, b = c.b || a, len = a.length, st = c.sr / sampleRate;
+      let p = this.p;
+      while (k < N && p < len) { const i = p | 0, f = p - i, j = i + 1 < len ? i + 1 : i; L[k] = a[i] + (a[j] - a[i]) * f; R[k] = b[i] + (b[j] - b[i]) * f; k++; p += st; }
+      if (p >= len) { this.q.shift(); this.used += len; this.held -= len; this.p = p - len; } else this.p = p;
+    }
+    this.under = k < N;
+    if (++this.n % 12 === 0 || this.under) { const u = this.used + (this.p | 0); this.port.postMessage({ id: this.id, used: u, held: this.held - (this.p | 0), under: this.under, ct: currentTime }); }
+    return true;
+  }
+}
+registerProcessor('ghz-pcm', GhzPcm);`;
+let streamMod = null;
+const streamReady = ac => streamMod || (streamMod = ac.audioWorklet.addModule(URL.createObjectURL(new Blob([STREAM_PCM], { type: 'application/javascript' }))).catch(e => { streamMod = Promise.reject(e); throw e; }));
+const STREAM_LEAD = 10, STREAM_PIECE = 262144;
+class GhzStream extends EventTarget {
+  constructor(ac) {
+    super(); this.ac = ac; this.out = ac.createGain(); this.preload = 'auto'; this.loop = false; this.volume = 1;
+    this.a = null; this.node = null; this.gen = 0; this.sg = 0; this._src = ''; this._clear();
+    try { if (localStorage.getItem('dfm-stream') === '1') (window.__ghzSt || (window.__ghzSt = [])).push(this); } catch (e) {}   // tests only
+  }
+  _fire(n, g) { ghzTask(() => { if (g == null || g === this.gen) this.dispatchEvent(new Event(n)); }); }
+  _clear() {
+    this.gen++; this.sg++; this.mode = null; this.info = null; this.rs = 0; this.dur = NaN; this.pz = true; this.end = false; this.sk = false; this.err = null;
+    this.pos = 0; this.live = false; this.base = 0; this.used = 0; this.held = 0; this.rct = 0; this.under = false; this.pushed = 0; this.fed = 0; this.done = false; this.wait = false; this.started = false;
+    if (this.dec) { try { this.dec.close(); } catch (e) {} } this.dec = null;
+    if (this.node) { this.node.port.postMessage({ t: 'on', on: false }); this.node.port.postMessage({ t: 'clear', id: this.sg }); }
+    if (this.a) { try { this.a.pause(); this.a.removeAttribute('src'); this.a.load(); } catch (e) {} }
+  }
+  get src() { return this._src; }
+  set src(u) { this._clear(); this._src = u || ''; if (u) this._open(u, this.gen); }
+  getAttribute(n) { return n === 'src' ? this._src || null : null; }
+  removeAttribute(n) { if (n === 'src') this.src = ''; }
+  load() { if (this._src) this.src = this._src; else this._clear(); }
+  close() { this._clear(); if (this.node) { this.node.port.postMessage({ t: 'close' }); try { this.node.disconnect(); } catch (e) {} this.node = null; } }
+  get paused() { return this.mode === 'el' ? this.a.paused : this.pz; }
+  get ended() { return this.mode === 'el' ? this.a.ended : this.end; }
+  get seeking() { return this.mode === 'el' ? this.a.seeking : this.sk; }
+  get readyState() { return this.mode === 'el' ? this.a.readyState : this.rs; }
+  get duration() { return this.mode === 'el' ? this.a.duration : this.dur; }
+  get error() { return this.mode === 'el' ? this.a.error : this.err; }
+  get currentTime() {
+    if (this.mode === 'el') return this.a.currentTime;
+    if (!this.live || this.pz) return this.pos;
+    const sr = this.info.sr, run = this.under || this.wait ? 0 : Math.max(0, Math.min(0.5, this.ac.currentTime - this.rct)) * sr;
+    return Math.min(this.base + (this.used + run) / sr, this.base + this.pushed / sr);
+  }
+  set currentTime(t) {
+    t = Math.max(0, +t || 0);
+    if (this.mode === 'el') { this.a.currentTime = t; return; }
+    this.pos = t; this.end = false;
+    if (this.info && !this.pz) this._seek(t); else this.live = false;
+  }
+  play() {
+    if (this.mode === 'el') return this.a.play();
+    const was = this.pz; this.pz = false; this.end = false;
+    if (this.info && was) { if (this.live) { this.node.port.postMessage({ t: 'on', on: true }); this.rct = this.ac.currentTime; this._fire('playing', this.gen); this._pump(this.sg); } else if (this.started) this._seek(this.pos); }
+    return Promise.resolve();
+  }
+  pause() {
+    if (this.mode === 'el') { this.a.pause(); return; }
+    if (this.pz) return;
+    if (this.live) this.pos = this.currentTime;
+    this.pz = true; if (this.node) this.node.port.postMessage({ t: 'on', on: false });
+    this._fire('pause', this.gen);
+  }
+  async _read(u, a, n) {   // bytes a .. a+n-1 of the file and its size
+    const q = await fetch(u, { headers: { Range: 'bytes=' + a + '-' + (a + n - 1) } });
+    const m = /\/(\d+)\s*$/.exec(q.headers.get('Content-Range') || '');
+    if (q.status !== 206 || !m) { try { q.body && q.body.cancel(); } catch (e) {} return null; }
+    return { b: new Uint8Array(await q.arrayBuffer()), total: +m[1] };
+  }
+  async _open(u, g) {
+    let info = null;
+    try {
+      await streamReady(this.ac);
+      let r = await this._read(u, 0, 131072);
+      if (r) { info = mp3Info(r.b, 0, r.total); if (info && info.at != null) { const at = info.at; r = await this._read(u, at, 131072); info = r ? mp3Info(r.b, at, r.total) : null; } }
+      if (info && !(await AudioDecoder.isConfigSupported({ codec: 'mp3', sampleRate: info.sr, numberOfChannels: info.ch })).supported) info = null;
+    } catch (e) { info = null; }
+    if (g !== this.gen) return;
+    if (!info) return this._useEl(u, g);
+    if (!this.node) {
+      this.node = new AudioWorkletNode(this.ac, 'ghz-pcm', { numberOfInputs: 0, outputChannelCount: [2] });
+      this.node.connect(this.out);
+      this.node.port.onmessage = e => this._rep(e.data);
+    }
+    this.mode = 'mp3'; this.info = info; this.dur = info.dur; this.rs = 4;
+    this._fire('loadedmetadata', g); this._fire('loadeddata', g); this._fire('canplay', g); this._fire('canplaythrough', g);
+    ghzTask(() => { if (g === this.gen && !this.pz && !this.live) this._seek(this.pos); this.started = true; });   // the deck's loadedmetadata sets the spot first
+  }
+  _useEl(u, g) {
+    if (!this.a) {
+      this.a = new Audio(); this.a.preload = 'auto';
+      this.ac.createMediaElementSource(this.a).connect(this.out);
+      for (const n of ['loadedmetadata', 'loadeddata', 'canplay', 'canplaythrough', 'playing', 'waiting', 'pause', 'seeking', 'seeked', 'ended', 'error']) this.a.addEventListener(n, () => { if (this.mode === 'el') this.dispatchEvent(new Event(n)); });
+    }
+    const p = this.pos, play = !this.pz;
+    this.mode = 'el'; this.a.src = u;
+    if (p) { try { this.a.currentTime = p; } catch (e) {} }
+    if (play) this.a.play().catch(() => {});
+  }
+  _byteAt(t) {
+    const I = this.info, span = I.total - I.start, k = Math.max(0, Math.min(0.9999, t / I.dur));
+    if (I.toc) { const p = k * 100, i = p | 0, a = I.toc[i], b = i < 99 ? I.toc[i + 1] : 256; return I.start + Math.floor((a + (b - a) * (p - i)) / 256 * span); }
+    return I.start + Math.floor(k * span);
+  }
+  _seek(t) {
+    const I = this.info, sg = ++this.sg;
+    if (this.dec) { try { this.dec.close(); } catch (e) {} }
+    this.live = true; this.sk = true; this.wait = true; this.done = false; this.end = false; this.used = 0; this.held = 0; this.pushed = 0; this.under = false;
+    const top = t < 0.05;
+    this.skip = top ? I.delay : 2 * I.spf;          // samples to drop: the encoder's lead-in at the top; after a jump, 2 frames that may lean on data before it
+    this.base = top ? 0 : t + this.skip / I.sr; this.rs = 2;
+    this.fpos = top ? I.start : this._byteAt(t); this.buf = new Uint8Array(0); this.synced = top; this.fed = 0; this.eof = false;
+    this.node.port.postMessage({ t: 'clear', id: sg }); this.node.port.postMessage({ t: 'on', on: true }); this.rct = this.ac.currentTime;
+    this.dec = new AudioDecoder({ output: ad => this._out(ad, sg), error: e => { if (sg === this.sg) this._fail('decode', e); } });
+    this.dec.configure({ codec: 'mp3', sampleRate: I.sr, numberOfChannels: I.ch });
+    this._pump(sg);
+  }
+  _out(ad, sg) {
+    if (sg !== this.sg) { ad.close(); return; }
+    let n = ad.numberOfFrames, c = ad.numberOfChannels, o = 0;
+    if (this.skip > 0) { const d = Math.min(this.skip, n); this.skip -= d; if (d === n) { ad.close(); return; } o = d; }
+    const a = new Float32Array(n), b = c > 1 ? new Float32Array(n) : null;
+    try { ad.copyTo(a, { planeIndex: 0, format: 'f32-planar' }); if (b) ad.copyTo(b, { planeIndex: 1, format: 'f32-planar' }); } catch (e) { ad.close(); return; }
+    ad.close();
+    const A = o ? a.subarray(o) : a, B = b ? (o ? b.subarray(o) : b) : null;
+    this.pushed += A.length;
+    this.node.port.postMessage({ t: 'push', id: sg, a: A, b: B, sr: this.info.sr }, B ? [A.buffer, B.buffer] : [A.buffer]);
+    if (this.sk) { this.sk = false; this._fire('seeked', this.gen); }
+  }
+  _rep(m) {
+    if (m.id !== this.sg || this.mode !== 'mp3' || !this.live) return;
+    this.used = m.used; this.held = m.held; this.rct = m.ct;
+    this.under = m.under && !this.pz;
+    if (this.wait && m.held > this.info.sr * 0.3) { this.wait = false; this.rs = 4; this._fire('canplay', this.gen); this._fire('playing', this.gen); }
+    else if (!this.wait && this.under && !this.pz) {
+      if (this.done && m.held <= 0) { this.end = true; this.pz = true; this.live = false; this.pos = this.dur; this.node.port.postMessage({ t: 'on', on: false }); this._fire('pause', this.gen); this._fire('ended', this.gen); return; }
+      this.wait = true; this.rs = 2; this._fire('waiting', this.gen);
+    }
+    if (!this.pz) this._pump(this.sg);
+  }
+  _fail(why, e) {
+    if (this.mode !== 'mp3') return;
+    this.err = { code: why === 'decode' ? 3 : 2, message: 'stream ' + why + ': ' + (e && e.message || e) };
+    try { window.__dfmLog && window.__dfmLog('stream ' + why + ' failed: ' + this.err.message); } catch (x) {}
+    // fall back to the ordinary player for this track, from where it was
+    const p = this.currentTime, play = !this.pz, u = this._src;
+    this.sg++; if (this.dec) { try { this.dec.close(); } catch (x) {} } this.dec = null;
+    if (this.node) this.node.port.postMessage({ t: 'on', on: false });
+    this.live = false; this.pos = p; this.pz = !play; this._useEl(u, this.gen);
+  }
+  async _pump(sg) {
+    if (this.pumping || sg !== this.sg || this.done) return;
+    this.pumping = true;
+    try {
+      const I = this.info, sr = I.sr;
+      while (sg === this.sg && !this.pz && !this.done && (this.fed / sr) - (this.used / sr) < STREAM_LEAD && this.dec.decodeQueueSize < 64) {
+        if (!this.eof && this.buf.length < 16384) {
+          const r = await this._read(this._src, this.fpos, STREAM_PIECE);
+          if (sg !== this.sg) return;
+          if (!r) throw new Error('read failed at ' + this.fpos);
+          const nb = new Uint8Array(this.buf.length + r.b.length); nb.set(this.buf); nb.set(r.b, this.buf.length); this.buf = nb;
+          this.fpos += r.b.length; if (this.fpos >= r.total || !r.b.length) this.eof = true;
+        }
+        let i = 0, n = 0;
+        if (!this.synced) { const s = mp3Sync(this.buf, 0, I.ref); if (!s) { if (this.eof) { this.buf = new Uint8Array(0); } else { this.buf = this.buf.slice(Math.max(0, this.buf.length - 4)); continue; } } else { i = s.i; this.synced = true; } }
+        const b = this.buf;
+        while (n < 200) {
+          let h = mp3Hdr(b, i);
+          if (h && !mp3Same(I.ref, h)) h = null;
+          if (!h) { const s = mp3Sync(b, i + 1, I.ref); if (!s) { i = b.length; break; } i = s.i; h = s.h; }
+          if (i + h.len > b.length) break;
+          this.dec.decode(new EncodedAudioChunk({ type: 'key', timestamp: Math.round((this.base + this.fed / sr) * 1e6), data: b.subarray(i, i + h.len) }));
+          this.fed += h.spf; i += h.len; n++;
+        }
+        this.buf = this.buf.slice(i);
+        if (this.eof && (this.buf.length < 4 || !n)) {
+          await this.dec.flush().catch(() => {});
+          if (sg === this.sg) this.done = true;
+          break;
+        }
+        if (!n && this.eof) break;
+      }
+    } catch (e) { if (sg === this.sg) this._fail('read', e); }
+    finally { this.pumping = false; if (sg !== this.sg && this.live && !this.pz) this._pump(this.sg); }
+  }
+}
+
 // Each station gets one player with two decks, built once and reused.
 // The active deck plays; the other one loads the next track for the crossfade.
 function makeDeck(r) {
-  const el = new Audio(); el.preload = 'auto'; el.loop = false;
-  const src = ctx.createMediaElementSource(el);
+  const el = streamOn() ? new GhzStream(ctx) : new Audio(); el.preload = 'auto'; el.loop = false;   /* v704 */
+  const src = el instanceof GhzStream ? el.out : ctx.createMediaElementSource(el);
   const fade = ctx.createGain(); fade.gain.value = 0;
   src.connect(fade).connect(r.hp);
   const d = { el, src, fade, url: null, idx: -1, startPos: null };
@@ -4636,18 +4904,6 @@ function makeDeck(r) {
     if (d === r.deck && r.waitStart) { const s = (performance.now() - r.waitStart) / 1000; if (s > 0.4) diag(`${r.st.name}: stalled ${s.toFixed(1)}s while buffering`); r.waitStart = 0; }
   });
   el.addEventListener('ended', () => { if (d === r.deck && r.playing && !r.xf) nextTrack(r, 'track ended'); });
-  /* v702 (Mike: on Android, YouTube and the radio took turns pausing each other): another app took over the sound and the
-     phone paused our track. checkDrift used to press play again 5 s later, which took the sound back. Now the radio turns
-     off instead, like other music apps do; the power button brings it back. Our own pauses are ruled out by the checks
-     (current deck, still meant to play, not ended) and by waiting a moment, since a track change plays again at once. */
-  el.addEventListener('pause', () => {
-    if (d !== r.deck || !r.playing || !S.power || el.ended || r.xf || !d.url) return;
-    setTimeout(() => {
-      if (d !== r.deck || !r.playing || !S.power || !el.paused || el.ended || el.seeking || r.xf || !d.url) return;
-      try { window.__dfmLog && window.__dfmLog('radio turned off: another app took the sound (' + r.st.name + ')'); } catch (e) {}
-      setPower(false);
-    }, 600);
-  });
   el.addEventListener('error', async () => {
     if (!d.url) return;
     const t = allT(r.st)[d.idx], url = d.url;
@@ -4799,7 +5055,7 @@ function park(r) {
 function dropRuntime(id) {
   const r = rt.get(id); if (!r) return;
   clearTimeout(r.pauseT); unload(r);
-  for (const d of r.decks) { try { d.src.disconnect(); d.fade.disconnect(); } catch (e) {} }
+  for (const d of r.decks) { try { if (d.el.close) d.el.close(); d.src.disconnect(); d.fade.disconnect(); } catch (e) {} }
   for (const n of [r.hp, r.lp, r.g]) { try { n.disconnect(); } catch (e) {} }
   rt.delete(id);
 }
