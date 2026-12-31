@@ -1,4 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
+<!-- v692 (Mike): Windows app - Basic options > Rotate/What's Playing? gets a Widget button switch (show or hide it on the face, store wgBtn, default on) -->
 <!-- v691 (Mike): Windows app widget mode - widget button with the face's settings buttons makes the window just the bare face (no border/background), hover glyphs at corners + edges resize it in proportion, faint frame to drag it, settings open full size centred on the face's screen; Basic options > Widget mode: keep on top -->
 <!-- v690 (Mike): Windows app icon follows App icon (Liberty / Prosperity / Family / follow the theme): window + taskbar icon at once, desktop / Start menu / taskbar-pin shortcuts re-pointed to icons/<theme>.ico -->
 <!-- v689 (Mike): Windows app plays tracks from where they are on the computer (like the Android app): picked files are remembered by path (dfm-ex) and served at ghz://app/_ghz/f; received/backup zips are moved into Documents\Ghz Tuner and played from inside; converted tracks saved to Documents\Ghz Tuner\Converted tracks; missing-track notice. Tracks added before stay in the app's own storage and keep playing. -->
@@ -3707,6 +3708,13 @@ body.win-open { overflow: hidden; }
           <input type="checkbox" role="switch" id="infoOn" class="switch">
         </div>
         <small class="gnote">The button beside the settings button that shows the station, the track that's playing and what's coming up. Turn it off to hide it; turn it back on to bring it back.</small>
+      </div>
+      <div class="group" id="wgOnGrp" hidden>   <!-- v692 (Mike): Windows app only -->
+        <div class="switch-row">
+          <label for="wgOn">Widget button</label>
+          <input type="checkbox" role="switch" id="wgOn" class="switch">
+        </div>
+        <small class="gnote">The button beside the settings button that turns the app into just the radio face (widget mode). Turn it off to hide it. You can still switch in Basic options › Widget mode.</small>
       </div>
   </div>
 </div>
@@ -8209,7 +8217,10 @@ function appIconSync() {
 /* v691 (Mike): Windows app widget mode (windows-app/main.js does the window side) */
 (() => { const W = window.ghzDesktop && window.ghzDesktop.widget, btn = document.getElementById('wgBtn'); if (!W || !btn) return;
   const bb = document.getElementById('bwgBtn'), top = document.getElementById('wgTop'), go = document.getElementById('wgGo'), sv = document.getElementById('sv-bwidget');
-  btn.hidden = false; if (bb) bb.hidden = false; btn.setAttribute('aria-pressed', String(!!W.on)); btn.setAttribute('aria-label', W.on ? 'Back to the app window' : 'Widget');
+  const wo = document.getElementById('wgOn'), wg = document.getElementById('wgOnGrp');   /* v692 (Mike): show or hide the button, like Rotate and What's playing */
+  const show = () => { btn.hidden = !store.get('wgBtn', true); if (wo) wo.checked = !btn.hidden; };
+  show(); if (wg) wg.hidden = false; if (bb) bb.hidden = false;
+  if (wo) wo.addEventListener('change', () => { store.set('wgBtn', wo.checked); show(); try { refreshRows(); } catch (e) {} }); btn.setAttribute('aria-pressed', String(!!W.on)); btn.setAttribute('aria-label', W.on ? 'Back to the app window' : 'Widget');
   const flip = () => W.set(!W.on, !!S.power);
   btn.addEventListener('click', flip);
   if (go) { go.textContent = W.on ? 'Back to the app window' : 'Turn on widget mode'; go.addEventListener('click', flip); }
@@ -9965,7 +9976,8 @@ function refreshRows() {
     const on = id => { const e = document.getElementById(id); return !!(e && e.checked); }, tx = id => { const e = document.getElementById(id); return e ? e.textContent.trim() : ''; };
     const pr = sel => { const e = document.querySelector(sel + ' button[aria-pressed="true"]'); return e ? e.textContent.trim() : ''; };
     set('bxf', S.xfOn ? 'On · ' + S.xfLen.toFixed(1) + ' s' : 'Off');
-    set('brot', [store.get('rotBtn', true) ? 'Rotate shown' : 'Rotate hidden', store.get('infoBtn', true) ? 'What\'s playing shown' : 'What\'s playing hidden'].join(' · '));
+    set('brot', [store.get('rotBtn', true) ? 'Rotate shown' : 'Rotate hidden', store.get('infoBtn', true) ? 'What\'s playing shown' : 'What\'s playing hidden',
+      window.ghzDesktop && window.ghzDesktop.widget ? (store.get('wgBtn', true) ? 'Widget shown' : 'Widget hidden') : ''].filter(Boolean).join(' · '));   /* v692 */
     set('bscan', tx('scanAllVal'));
     set('bmenu', 'Theme ' + mtOf()[1]);
     set('istatic', 'Constant ' + tx('bedVal') + ' · Bursts ' + tx('intensityVal') + (on('motionOn') ? ' · Movement on' : ''));
