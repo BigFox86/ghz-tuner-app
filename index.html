@@ -1,4 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
+<!-- v689 (Mike): Windows app plays tracks from where they are on the computer (like the Android app): picked files are remembered by path (dfm-ex) and served at ghz://app/_ghz/f; received/backup zips are moved into Documents\Ghz Tuner and played from inside; converted tracks saved to Documents\Ghz Tuner\Converted tracks; missing-track notice. Tracks added before stay in the app's own storage and keep playing. -->
 <!-- v688 (Mike): landscape startup - the company credit stays on screen longer: it drifts up slowly and shrinks to 55% while staying 14 px ahead of the rising logo, then slips out of the top as the logo settles (about 6 s). -->
 <!-- v687 (Mike): landscape startup - the company credit no longer touches the splash logo: it starts climbing as soon as the sky rolls off and leaves faster, its lettering is sized by screen height too, and the logo waits to fade in until the credit is clear of it. Portrait unchanged. -->
 <!-- v686 (Mike): Big Fox Interactive LLC - the startup sequence's last credit is the company (Composed by / Big Fox Interactive LLC, on two lines); the app is now sold, so the creator's note and the rolling credits no longer say it is free or ask for donations; the company is named in the Credits page, rolling credits and privacy policy; Mike himself is Foxy (not Fox) in the note and both credits. -->
@@ -3481,14 +3482,15 @@ body.win-open { overflow: hidden; }
   </div>
   <div class="win-b">
       <div class="group note-txt pv-txt">
-        <p class="pv-date">Last updated December 30, 2026</p>
+        <p class="pv-date">Last updated December 31, 2026</p>
         <h4 class="pv-h">The short version</h4>
         <p>The Ghz Tuner App has no accounts, no ads, no analytics and no tracking, and it has no server of its own. Your music, stations, lineups, settings and crash reports stay on your phone. Nothing about you is sent to us (Big Fox Interactive LLC) or to anyone else unless you choose to share it yourself.</p>
         <h4 class="pv-h">What the app keeps on your phone</h4>
         <ul>
           <li><b>Your settings, stations and lineups</b>, including star ratings, schedules, colours, the menu theme and your intro choices. They live in the app's own storage on your phone (in the web version, the browser's storage for this app).</li>
-          <li><b>Your music.</b> In the Android app your tracks are played from wherever they already are on your phone. The app only remembers where each file is, its name and its length. In the web version the browser can't reach your files later, so the app keeps its own copy of each track you add, inside the browser's storage for this app. Track names and tags are read on the phone and never sent anywhere.</li>
+          <li><b>Your music.</b> In the Android and Windows apps your tracks are played from wherever they already are on your phone or computer. The app only remembers where each file is, its name and its length. In the web version the browser can't reach your files later, so the app keeps its own copy of each track you add, inside the browser's storage for this app. Track names and tags are read on the phone and never sent anywhere.</li>
           <li><b>The Ghz Tuner folder</b> (Android app). The app saves into Documents/Ghz Tuner on your phone: an automatic backup of your stations, lineups and settings (no music) a little while after you change something, backups you make yourself, station and lineup files you make or add, and files you move there. This folder is in your phone's shared storage, so you can see it in the Files app, and so can other apps you have allowed to see your files. It stays when the app is uninstalled, so your backup is still there if you reinstall.</li>
+          <li><b>The Ghz Tuner folder</b> (Windows app). The same folder is Documents\Ghz Tuner on your computer: backups you make, station and lineup files you make or open (files you open are moved there), and converted tracks (Documents\Ghz Tuner\Converted tracks). Any program on the computer can see it, and it stays when the app is uninstalled.</li>
           <li><b>Crash reports.</b> When something goes wrong, the app writes a short report: the date and time, the app version, the error message and where in the app's code it happened, which radio face and menu page were open, your phone and browser type, your screen size, and whether it was the web or Android app. An error message can sometimes include a file or track name, if the error was about that file. No stations, lineups, music, location or account details go into a report. Only the newest 20 are kept, on the phone. You can turn collecting off or delete them all in Back End Tools &gt; Crash reports.</li>
           <li><b>A storage log</b> in Debugging: one line each time the app starts or saves, deletes or fails to save something, so lost data can be traced. It stays on the phone; the newest 80 lines are kept.</li>
           <li class="pv-share"><b>The name you type</b> under Your name in Sharing, so you don't have to type it again.</li>
@@ -3496,7 +3498,7 @@ body.win-open { overflow: hidden; }
         <h4 class="pv-h">What leaves your phone</h4>
         <p>None of your information leaves on its own. The app's lettering is built into the app, so it never contacts Google or any other outside service for it. The only connection the app makes without you sharing something is to GitHub, and it carries none of your information:</p>
         <ul>
-          <li><b>Updates.</b> When you open Basic options &gt; Updates, the app asks GitHub whether a newer version exists, and an update you choose to install is downloaded from GitHub. The web version is also loaded from GitHub Pages. GitHub sees your IP address and browser type, as any website would: docs.github.com/site-policy/privacy-policies.</li>
+          <li><b>Updates.</b> When you open Basic options &gt; Updates, the app asks GitHub whether a newer version exists, and an update you choose to install is downloaded from GitHub. The Windows app also asks GitHub by itself when it starts and every few hours, and downloads a new version from there, which it installs only when you choose Restart now. The web version is also loaded from GitHub Pages. GitHub sees your IP address and browser type, as any website would: docs.github.com/site-policy/privacy-policies.</li>
         </ul>
         <p>Everything else leaves only when you tap something:</p>
         <ul>
@@ -3517,7 +3519,7 @@ body.win-open { overflow: hidden; }
         <h4 class="pv-h">What the app never does</h4>
         <p>It doesn't use your location. Sunrise and sunset times are guessed from the time zone your phone is set to. It doesn't use the microphone, camera or contacts, it doesn't show ads, and it doesn't collect, sell or hand over any information about you, because it doesn't collect any.</p>
         <h4 class="pv-h">Removing your information</h4>
-        <p>Delete stations, lineups and tracks inside the app at any time. Uninstalling the Android app removes everything in its own storage. The Documents/Ghz Tuner folder stays until you delete it in the Files app. In the web version, clearing the site's data in your browser removes everything.</p>
+        <p>Delete stations, lineups and tracks inside the app at any time. Uninstalling the Android app removes everything in its own storage. Uninstalling the Windows app leaves its storage (AppData\Roaming\Ghz Tuner App) in place until you delete that folder. The Documents/Ghz Tuner folder stays until you delete it in the Files app. In the web version, clearing the site's data in your browser removes everything.</p>
         <h4 class="pv-h">Changes</h4>
         <p>If the app ever starts handling your information differently, this page will be updated to say so, with a new date at the top.</p>
         <p class="note-sig">— Big Fox Interactive LLC</p>
@@ -4122,7 +4124,10 @@ const idb = (() => {
    add stays where it is in the phone's files, and a track from a received zip is played straight out of that zip (kept in
    Documents/Ghz Tuner/Sync & Share). The app only remembers where each one is (localStorage dfm-ex: fileId -> {u path or
    content uri, o offset, l length, s size, t type, n name}); the native side serves https://localhost/_ghz/f with byte ranges. */
-const GF = (() => { try { return (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.Plugins && Capacitor.Plugins.GhzFiles) || null; } catch (e) { return null; } })();
+/* v689 (Mike): the Windows app does the same - tracks play from where they are on the computer, zips from inside the zip.
+   Its window.ghzDesktop.files offers the plugin's pick / exists / adopt, and it serves ghz://app/_ghz/f the same way. */
+const GF = (() => { try { return (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.Plugins && Capacitor.Plugins.GhzFiles) || (window.ghzDesktop && window.ghzDesktop.files) || null; } catch (e) { return null; } })();
+const DEV = window.ghzDesktop ? 'computer' : 'phone', DEV_FILES = window.ghzDesktop ? 'File Explorer' : 'the Files app';
 /* v687 (Mike): the Android (phone) app can't make or share station/lineup files - only the Windows (and browser) version can.
    It still opens, plays and stays in sync with files made there. window.__ghzShare (set before this script) overrides: true = on, false = off. */
 const SHARE_ON = (() => { try { if (window.__ghzShare != null) return !!window.__ghzShare; return !(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()); } catch (e) { return true; } })();
@@ -4131,7 +4136,7 @@ const exUrl = s => '/_ghz/f?u=' + encodeURIComponent(s.u) + (s.o ? '&o=' + s.o :
 function exFile(s, name) {   // a File-like stand-in: no bytes in memory, reads go to the phone file
   const len = s.l != null ? s.l : Math.max(0, +s.s || 0), f = new File([], name || s.n || 'Track', { type: s.t || '' });
   const get = (a, b) => fetch(exUrl({ u: s.u, c: s.c, o: (s.o || 0) + a, l: b - a, t: s.t })).then(r => { if (r.ok) return r;
-    const e = new Error(r.status === 404 ? 'the file is no longer on this phone (moved, renamed or deleted)' : 'couldn\'t read the file'); e.name = 'NotReadableError'; throw e; });
+    const e = new Error(r.status === 404 ? 'the file is no longer on this ' + DEV + ' (moved, renamed or deleted)' : 'couldn\'t read the file'); e.name = 'NotReadableError'; throw e; });
   const at = (v, d) => v == null ? d : v < 0 ? Math.max(0, len + v) : Math.min(v, len);
   Object.defineProperty(f, 'size', { value: len });
   Object.defineProperty(f, '__url', { get: () => exUrl(s) });
@@ -4522,7 +4527,7 @@ function makeDeck(r) {
       if (!d.retry && st >= 200 && st < 300) { d.retry = 1; el.src = url; if (d === r.deck && r.playing) el.play().catch(() => {}); return; }
       const deny = /EACCES|denied|Permission/i.test(body), gone = /ENOENT|No such file|not found|FileNotFound/i.test(body) && !deny;
       showError(deny ? 'The app isn\'t allowed to read ' + nm + ' (' + r.st.name + ') where it is on the phone. Allow music for Ghz Tuner in the phone\'s Settings › Apps › Ghz Tuner › Permissions, or take the track off and add it again.'
-        : gone ? nm + ' (' + r.st.name + ') isn\'t on the phone any more where it was added from. It was moved, renamed or deleted in the Files app.'
+        : gone ? nm + ' (' + r.st.name + ') isn\'t on the ' + DEV + ' any more where it was added from. It was moved, renamed or deleted in ' + DEV_FILES + '.'
         : st >= 200 && st < 300 ? 'This phone couldn\'t play ' + nm + ' on ' + r.st.name + (head ? ' (a ' + head + ' file)' : '') + '. Try an MP3 or M4A copy of that file.'
         : 'Couldn\'t read ' + nm + ' on ' + r.st.name + ' from the phone (' + (st || 'no answer') + (body ? ': ' + body : '') + ').');
       return;
@@ -5896,6 +5901,11 @@ async function soundFile(f, prog) {
 }
 /* native: keep a converted sound as a phone file (Documents > Ghz Tuner > Converted tracks), read in place like the rest */
 async function convKeep(file) {
+  if (GF && GF.desktop) {   /* v689: Windows app - Documents\\Ghz Tuner\\Converted tracks, read in place */
+    try { const r = await deskWrite(file, fileSafe(file.name) || 'Track.m4a', 'Converted tracks', { reveal: false, unique: true });
+      return exFile({ u: r.u, s: file.size, t: file.type, n: r.at.split(' › ').pop() }, file.name); }
+    catch (e) { window.__dfmLog && window.__dfmLog('converted copy kept inside the app (' + ((e && e.message) || e) + ')'); return file; }
+  }
   const FS = GF && window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Filesystem; if (!FS) return file;
   try { const dir = BK_DIR + '/Converted tracks/', nm0 = fileSafe(file.name) || 'Track.m4a', d = nm0.lastIndexOf('.');
     let want = nm0;   // two different files with the same name (song.wma, song.mkv) must not overwrite each other; the same one again reuses its copy
@@ -6815,12 +6825,13 @@ async function shareSave(blob, filename, sub) {
 /* v686 (Mike): the Windows app (windows-app/ in the repo) adds window.ghzDesktop. Like the Android app it saves the files it
    makes to Documents\\Ghz Tuner\\<folder>, then shows the file in File Explorer. Sharing stays in the Windows app. */
 const DESKTOP = (() => { try { return !!(window.ghzDesktop && window.ghzDesktop.expect); } catch (e) { return false; } })();
-async function deskSave(blob, name, sub) {
-  const D = window.ghzDesktop; await D.expect(name, sub == null ? null : sub);
+async function deskWrite(blob, name, sub, opts) {   // -> { at: 'Folder › file', path, u }
+  const D = window.ghzDesktop; await D.expect(name, sub == null ? null : sub, opts || null);
   const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-  try { const r = await D.wait(name); if (!r || !r.ok) throw new Error(r && r.error === 'declined' ? 'Not saved' : (r && r.error) || 'The file couldn\'t be saved'); return r.at; }
+  try { const r = await D.wait(name); if (!r || !r.ok) throw new Error(r && r.error === 'declined' ? 'Not saved' : (r && r.error) || 'The file couldn\'t be saved'); return r; }
   finally { setTimeout(() => URL.revokeObjectURL(u), 1000); }
 }
+const deskSave = async (blob, name, sub) => (await deskWrite(blob, name, sub)).at;
 /* v570 (Mike): Backups. The native app writes them to Documents/Ghz Tuner (seen in the Files app, kept after an uninstall)
    and keeps a small automatic one there; the web version downloads them. Restoring a backup without audio asks for the
    music files and matches them to the tracks by file name. */
@@ -7025,9 +7036,9 @@ async function bkRelink(need, files, say) {
       for (const x of stations.concat(idle)) allT(x).forEach(chk);
       for (const l of lineups) l.tracks.forEach(chk);
       const n = names.length; if (!n) return;
-      window.__dfmLog(n + ' track file(s) missing from the phone');
-      showError(n + (n === 1 ? ' track' : ' tracks') + ' can\'t be found on this phone: ' + names.slice(0, 3).join(', ') + (n > 3 ? ' and ' + (n - 3) + ' more' : '') + '. '
-        + (n === 1 ? 'It was' : 'They were') + ' moved, renamed or deleted in the Files app. Put ' + (n === 1 ? 'it' : 'them') + ' back where ' + (n === 1 ? 'it was' : 'they were') + ', or take ' + (n === 1 ? 'it' : 'them') + ' off and add ' + (n === 1 ? 'it' : 'them') + ' again.');
+      window.__dfmLog(n + ' track file(s) missing from the ' + DEV);
+      showError(n + (n === 1 ? ' track' : ' tracks') + ' can\'t be found on this ' + DEV + ': ' + names.slice(0, 3).join(', ') + (n > 3 ? ' and ' + (n - 3) + ' more' : '') + '. '
+        + (n === 1 ? 'It was' : 'They were') + ' moved, renamed or deleted in ' + DEV_FILES + '. Put ' + (n === 1 ? 'it' : 'them') + ' back where ' + (n === 1 ? 'it was' : 'they were') + ', or take ' + (n === 1 ? 'it' : 'them') + ' off and add ' + (n === 1 ? 'it' : 'them') + ' again.');
     })();
     /* v573 (Mike: the app must never just lose everything): if the app starts with no stations or lineups but the automatic
        backup in Documents/Ghz Tuner/Backups has some, open Backups with that backup ready to restore (one tap) */

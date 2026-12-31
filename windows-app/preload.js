@@ -8,8 +8,18 @@ contextBridge.exposeInMainWorld('ghzDesktop', {
   home: info.home,                  // Documents\Ghz Tuner
   // Saving: call expect(name, sub) right before the page downloads a file called name, then wait(name).
   // The file goes to Documents\Ghz Tuner\<sub>\<name>; wait() gives { ok, at: 'Sync & Share › Stations › x.zip', path } or { ok:false, error }.
-  expect: (name, sub) => ipcRenderer.invoke('ghz:expect', String(name), sub == null ? null : String(sub)),
+  // opts: { reveal: false } = don't open File Explorer, { unique: true } = never overwrite a different file of the same name
+  expect: (name, sub, opts) => ipcRenderer.invoke('ghz:expect', String(name), sub == null ? null : String(sub), opts || null),
   wait: name => ipcRenderer.invoke('ghz:wait', String(name)),
   openFolder: sub => ipcRenderer.invoke('ghz:openFolder', sub == null ? '' : String(sub)),
-  reveal: at => ipcRenderer.invoke('ghz:reveal', String(at))
+  reveal: at => ipcRenderer.invoke('ghz:reveal', String(at)),
+  // v689: tracks play from where they are on the disk, like the Android app. Same calls as its GhzFiles plugin,
+  // so the page uses this as its GF: pick({mimes, multiple}) -> {files:[{u, size, type, name}]},
+  // exists({list}) -> {missing}, adopt({u, name}) -> {u, name, to} (keeps a received .zip in Documents\Ghz Tuner)
+  files: {
+    desktop: true,
+    pick: o => ipcRenderer.invoke('ghz:pick', o || {}),
+    exists: o => ipcRenderer.invoke('ghz:exists', o || {}),
+    adopt: o => ipcRenderer.invoke('ghz:adopt', o || {})
+  }
 });

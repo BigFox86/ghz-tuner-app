@@ -16,7 +16,10 @@ The installed app checks that release by itself (at start and every 6 hours) and
   Sync & Share\Lineups, Sync & Share\Broadcasts, the same folders as the Android app), and File Explorer opens on them.
 - Sharing (making station and lineup files) stays in this app. The page tells it apart by `window.ghzDesktop`
   (the Android app has `window.Capacitor`, the website neither).
-- Saved stations, lineups and tracks live in the app's own storage (`%APPDATA%\Ghz Tuner App`), separate from the
+- Tracks you add play from where they are on the computer (the app only remembers the path, like the Android app);
+  a station, lineup or backup .zip you open is moved into Documents\Ghz Tuner and its tracks play from inside it.
+  Converted tracks are saved to Documents\Ghz Tuner\Converted tracks. Tracks added before v689 stay in the app's storage.
+- Saved stations, lineups and settings live in the app's own storage (`%APPDATA%\Ghz Tuner App`), separate from the
   browser version. To move them across: in the browser version make a backup **with audio** (Options > Basic options >
   Backups), then in this app choose Restore from a backup and pick that .zip.
 
