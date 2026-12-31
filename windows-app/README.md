@@ -12,6 +12,11 @@ The installed app checks that release by itself (at start and every 6 hours) and
 
 - Its own window and taskbar icon. F11 = full screen, F12 = developer tools, Ctrl+R = reload.
 - The radio keeps playing and keeps time when the window is minimised or hidden.
+- Widget mode (v691): the widget button with the face's settings buttons makes the window just the bare face
+  (frameless, see-through). Hover shows resize glyphs at the corners and edges (zooms the page, so the face keeps its
+  layout, 0.5x-2.5x) and a faint frame to drag it by; settings open full size centred on its screen. Basic options >
+  Widget mode: keep on top. Switching makes a new window (Windows can't add or remove a frame) and turns the radio
+  back on if it was on. State in userData/widget.json.
 - Station, lineup and backup files it makes are saved to **Documents\Ghz Tuner** (Backups, Sync & Share\Stations,
   Sync & Share\Lineups, Sync & Share\Broadcasts, the same folders as the Android app), and File Explorer opens on them.
 - Sharing (making station and lineup files) stays in this app. The page tells it apart by `window.ghzDesktop`

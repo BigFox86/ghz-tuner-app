@@ -1,7 +1,7 @@
 // What the Windows app adds to the page: window.ghzDesktop. The app's code checks for it to tell the
 // Windows app apart from the Android app (window.Capacitor) and from the website (neither).
 const { contextBridge, ipcRenderer } = require('electron');
-const info = ipcRenderer.sendSync('ghz:info');
+const info = ipcRenderer.sendSync('ghz:info'), wi = ipcRenderer.sendSync('ghz:winfo');
 contextBridge.exposeInMainWorld('ghzDesktop', {
   platform: info.platform,          // 'win32' on Windows (later 'linux' / 'darwin')
   version: info.version,
@@ -13,6 +13,15 @@ contextBridge.exposeInMainWorld('ghzDesktop', {
   wait: name => ipcRenderer.invoke('ghz:wait', String(name)),
   openFolder: sub => ipcRenderer.invoke('ghz:openFolder', sub == null ? '' : String(sub)),
   reveal: at => ipcRenderer.invoke('ghz:reveal', String(at)),
+  // v691: widget mode. on = this window is the widget, quick = { power } right after a switch (turn the radio back on)
+  widget: {
+    on: wi.on, top: wi.top, quick: wi.quick,
+    set: (on, power) => ipcRenderer.invoke('ghz:wset', !!on, !!power),
+    setTop: top => ipcRenderer.invoke('ghz:wtop', !!top),
+    fit: (w, h) => ipcRenderer.invoke('ghz:wfit', +w, +h),
+    resize: (phase, d) => ipcRenderer.invoke('ghz:wrs', String(phase), String(d || '')),
+    expand: on => ipcRenderer.invoke('ghz:wexp', !!on)
+  },
   icon: theme => ipcRenderer.invoke('ghz:icon', String(theme)),   // v690: 'iii' | 'vc' | 'sa' - the window, taskbar and shortcut icon
   // v689: tracks play from where they are on the disk, like the Android app. Same calls as its GhzFiles plugin,
   // so the page uses this as its GF: pick({mimes, multiple}) -> {files:[{u, size, type, name}]},

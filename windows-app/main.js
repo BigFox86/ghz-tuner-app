@@ -198,34 +198,107 @@ function saveState(win) {
   try { const s = { ...win.getNormalBounds(), max: win.isMaximized(), full: win.isFullScreen() }; fs.writeFileSync(STATE(), JSON.stringify(s)); } catch (e) {}
 }
 let win = null;
+/* ---- v691 (Mike): widget mode. The widget button on the face turns the window into just the radio face: no border, no
+   background, see-through around the face. Hover shows glyphs at the corners and along the edges to resize it (in
+   proportion, by zooming the page, so the face keeps its layout) and a faint frame to drag it by. Opening settings
+   while it is a widget shows them full size in the middle of the face's screen, then it goes back to being a widget.
+   Switching mode makes a new window (Windows can't add or remove a border on an open window); the radio is live on the
+   clock, so it simply picks up where the broadcast is, and comes back on if it was on. ---- */
+const WFILE = () => path.join(app.getPath('userData'), 'widget.json');
+const WZ = [0.5, 2.5];
+let wd = (() => { try { return Object.assign({ on: false, top: false, zoom: 1 }, JSON.parse(fs.readFileSync(WFILE(), 'utf8'))); } catch (e) { return { on: false, top: false, zoom: 1 }; } })();
+const wSave = () => { try { fs.writeFileSync(WFILE(), JSON.stringify({ on: wd.on, top: wd.top, zoom: wd.zoom, x: wd.x, y: wd.y })); } catch (e) {} };
+let quick = null, wExp = null, wRs = null, wBase = null;   // quick: { power } handed to the new page after a mode switch
+const clampZ = z => Math.max(WZ[0], Math.min(WZ[1], z));
+function onScreen(b) {   // keep at least part of the widget on a screen (a screen may have been unplugged)
+  const { screen } = require('electron'), d = screen.getDisplayMatching(b), a = d.workArea;
+  const x = Math.min(Math.max(b.x, a.x - b.width + 80), a.x + a.width - 80), y = Math.min(Math.max(b.y, a.y), a.y + a.height - 60);
+  return { x: Math.round(x), y: Math.round(y), width: b.width, height: b.height };
+}
 function createWindow() {
-  const s = loadState();
-  win = new BrowserWindow({
-    width: s.width || 1280, height: s.height || 820, x: s.x, y: s.y, minWidth: 360, minHeight: 480,
-    title: 'Ghz Tuner App', backgroundColor: '#000000', autoHideMenuBar: true, show: false,
+  const s = loadState(), widget = wd.on;
+  const opt = widget
+    ? { width: 820, height: 340, x: wd.x, y: wd.y, frame: false, transparent: true, backgroundColor: '#00000000', hasShadow: false,
+        resizable: false, maximizable: false, fullscreenable: false, alwaysOnTop: !!wd.top }
+    : { width: s.width || 1280, height: s.height || 820, x: s.x, y: s.y, minWidth: 360, minHeight: 480, backgroundColor: '#000000', autoHideMenuBar: true };
+  const w = new BrowserWindow(Object.assign(opt, {
+    title: 'Ghz Tuner App', show: false,
     icon: fs.existsSync(iconPath(iconTheme())) ? iconPath(iconTheme()) : path.join(WWW, 'icons', 'icon-512.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false,
       backgroundThrottling: false, spellcheck: false, autoplayPolicy: 'no-user-gesture-required' }
-  });
+  }));
+  w.ghzWidget = widget; win = w; wExp = null; wRs = null; wBase = null;
   Menu.setApplicationMenu(null);
-  if (s.max) win.maximize();
-  if (s.full) win.setFullScreen(true);
-  win.once('ready-to-show', () => win.show());
-  win.on('close', () => saveState(win));
-  win.webContents.on('page-title-updated', ev => ev.preventDefault());
+  if (!widget) { if (s.max) w.maximize(); if (s.full) w.setFullScreen(true); }
+  else { w.webContents.setZoomFactor(clampZ(wd.zoom || 1)); if (wd.top) w.setAlwaysOnTop(true, 'floating'); }
+  w.webContents.on('did-finish-load', () => { if (w.ghzWidget) w.webContents.setZoomFactor(wExp ? 1 : clampZ(wd.zoom || 1)); });
+  w.once('ready-to-show', () => w.show());
+  w.on('close', () => { if (!w.ghzWidget) saveState(w); });
+  w.on('moved', () => { if (w.ghzWidget && !wExp) { const b = w.getBounds(); wd.x = b.x; wd.y = b.y; wSave(); } });
+  w.webContents.on('page-title-updated', ev => ev.preventDefault());
   // links to other sites open in the normal browser
-  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:|^mailto:/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
-  win.webContents.on('will-navigate', (ev, url) => { if (!url.startsWith(ORIGIN)) { ev.preventDefault(); if (/^https?:|^mailto:/i.test(url)) shell.openExternal(url); } });
+  w.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:|^mailto:/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  w.webContents.on('will-navigate', (ev, url) => { if (!url.startsWith(ORIGIN)) { ev.preventDefault(); if (/^https?:|^mailto:/i.test(url)) shell.openExternal(url); } });
   // F11 full screen, F12 developer tools, Ctrl+R reload
-  win.webContents.on('before-input-event', (ev, i) => {
+  w.webContents.on('before-input-event', (ev, i) => {
     if (i.type !== 'keyDown') return;
-    if (i.key === 'F11') { win.setFullScreen(!win.isFullScreen()); ev.preventDefault(); }
-    else if (i.key === 'F12') { win.webContents.toggleDevTools(); ev.preventDefault(); }
-    else if ((i.control || i.meta) && !i.shift && i.key.toLowerCase() === 'r') { win.webContents.reload(); ev.preventDefault(); }
+    if (i.key === 'F11' && !w.ghzWidget) { w.setFullScreen(!w.isFullScreen()); ev.preventDefault(); }
+    else if (i.key === 'F12') { w.webContents.toggleDevTools(); ev.preventDefault(); }
+    else if ((i.control || i.meta) && !i.shift && i.key.toLowerCase() === 'r') { w.webContents.reload(); ev.preventDefault(); }
+    else if (i.control && i.key === '0' && w.ghzWidget) ev.preventDefault();   // no zooming by keys: the widget's size is its zoom
   });
-  win.webContents.on('render-process-gone', (ev, d) => { if (d.reason !== 'clean-exit') setTimeout(() => win && !win.isDestroyed() && win.webContents.reload(), 1000); });
-  win.loadURL(ORIGIN + '/index.html');
+  w.webContents.on('zoom-changed', ev => ev.preventDefault && ev.preventDefault());
+  w.webContents.on('render-process-gone', (ev, d) => { if (d.reason !== 'clean-exit') setTimeout(() => !w.isDestroyed() && w.webContents.reload(), 1000); });
+  w.loadURL(ORIGIN + '/index.html');
+  return w;
 }
+const wOf = e => { const w = BrowserWindow.fromWebContents(e.sender); return w && w === win ? w : null; };
+ipcMain.on('ghz:winfo', e => { e.returnValue = { on: !!wd.on, top: !!wd.top, quick }; quick = null; });
+ipcMain.handle('ghz:wset', (e, on, power) => {   // into / out of widget mode
+  const old = wOf(e); if (!old || !!on === !!wd.on) return false;
+  if (!old.ghzWidget) saveState(old);
+  wd.on = !!on; wSave(); quick = { power: !!power };
+  if (on && wd.x == null) { const b = old.getBounds(); wd.x = b.x + 40; wd.y = b.y + 40; }
+  createWindow(); old.destroy(); return true;
+});
+ipcMain.handle('ghz:wtop', (e, top) => { wd.top = !!top; wSave(); if (win && win.ghzWidget) win.setAlwaysOnTop(wd.top, 'floating'); return wd.top; });
+ipcMain.handle('ghz:wfit', (e, cw, ch) => {   // the page's size for the bare face (CSS px at zoom 1)
+  const w = wOf(e); if (!w || !w.ghzWidget || wExp || wRs) return;
+  wBase = { w: Math.max(100, +cw || 0), h: Math.max(60, +ch || 0) };
+  const z = clampZ(wd.zoom || 1), b = w.getBounds();
+  w.setBounds(onScreen({ x: b.x, y: b.y, width: Math.round(wBase.w * z), height: Math.round(wBase.h * z) }));
+});
+ipcMain.handle('ghz:wrs', (e, phase, d) => {   // resizing from a glyph: d = n, s, e, w, ne, nw, se, sw
+  const w = wOf(e); if (!w || !w.ghzWidget || wExp || !wBase) return;
+  const { screen } = require('electron'), p = screen.getCursorScreenPoint();
+  if (phase === 'start') { wRs = { b: w.getBounds(), z: clampZ(wd.zoom || 1), p, d: String(d || 'se') }; return; }
+  if (!wRs) return;
+  if (phase === 'move') {
+    const { b, z, d: dir } = wRs, dx = p.x - wRs.p.x, dy = p.y - wRs.p.y;
+    const sx = dir.includes('e') ? (b.width + dx) / b.width : dir.includes('w') ? (b.width - dx) / b.width : null;
+    const sy = dir.includes('s') ? (b.height + dy) / b.height : dir.includes('n') ? (b.height - dy) / b.height : null;
+    const k = sx == null ? sy : sy == null ? sx : (Math.abs(sx - 1) > Math.abs(sy - 1) ? sx : sy);
+    const wa = screen.getDisplayMatching(b).workArea;
+    const nz = clampZ(Math.min(z * k, wa.width / wBase.w, wa.height / wBase.h)), W = Math.round(wBase.w * nz), H = Math.round(wBase.h * nz);
+    const x = dir.includes('w') ? b.x + b.width - W : dir.includes('e') ? b.x : Math.round(b.x + (b.width - W) / 2);
+    const y = dir.includes('n') ? b.y + b.height - H : dir.includes('s') ? b.y : Math.round(b.y + (b.height - H) / 2);
+    wd.zoom = nz; w.webContents.setZoomFactor(nz); w.setBounds({ x, y, width: W, height: H });
+    return;
+  }
+  wRs = null; const b = w.getBounds(); wd.x = b.x; wd.y = b.y; wSave();
+});
+ipcMain.handle('ghz:wexp', (e, on) => {   // settings open: full size in the middle of the face's screen; closed: back to the widget
+  const w = wOf(e); if (!w || !w.ghzWidget) return;
+  const { screen } = require('electron');
+  if (on && !wExp) {
+    wExp = w.getBounds(); const a = screen.getDisplayMatching(wExp).workArea;
+    const W = Math.min(1180, Math.round(a.width * .92)), H = Math.min(860, Math.round(a.height * .92));
+    w.webContents.setZoomFactor(1); w.setBounds({ x: Math.round(a.x + (a.width - W) / 2), y: Math.round(a.y + (a.height - H) / 2), width: W, height: H });
+    w.focus();
+  } else if (!on && wExp) {
+    const b = wExp; wExp = null; w.webContents.setZoomFactor(clampZ(wd.zoom || 1)); w.setBounds(b);
+  }
+});
 
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
 app.on('window-all-closed', () => app.quit());
