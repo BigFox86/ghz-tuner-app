@@ -20,6 +20,10 @@ contextBridge.exposeInMainWorld('ghzDesktop', {
     // v693: the pop-out visualizer window (the page opens it with window.open(..., 'ghzvis'))
     visFrom: face => ipcRenderer.invoke('ghz:visfrom', face == null ? null : String(face)),
     visFull: on => ipcRenderer.invoke('ghz:visfull', !!on),
+    // v708: the visualizer window as a moving desktop background (behind the icons). bgOk = this Windows can do it
+    bgOk: (() => { try { return !!ipcRenderer.sendSync('ghz:visbgok'); } catch (e) { return false; } })(),
+    visBg: on => ipcRenderer.invoke('ghz:visbg', !!on),
+    onVisBg: cb => ipcRenderer.on('ghz:visbgs', (e, on) => cb(!!on)),
     onVisFull: cb => ipcRenderer.on('ghz:visfs', (e, on) => cb(!!on)),
     set: on => ipcRenderer.invoke('ghz:wset', !!on),
     // v695: the switch no longer reloads the page; this tells it which mode the window is in now
@@ -35,6 +39,7 @@ contextBridge.exposeInMainWorld('ghzDesktop', {
   // then the app asks Restart now / Later.
   update: { check: () => ipcRenderer.invoke('ghz:updCheck'), install: () => ipcRenderer.invoke('ghz:updGet') },
   icon: theme => ipcRenderer.invoke('ghz:icon', String(theme)),
+  onResume: cb => ipcRenderer.on('ghz:resume', (e, why) => cb(String(why || 'wake'))),   // v708: Windows woke from sleep / the screen was unlocked
   visArm: () => ipcRenderer.invoke('ghz:visArm'),   // v698: the next getDisplayMedia gets Windows' sound (Visualizer sound)   // v690: 'iii' | 'vc' | 'sa' - the window, taskbar and shortcut icon
   // v689: tracks play from where they are on the disk, like the Android app. Same calls as its GhzFiles plugin,
   // so the page uses this as its GF: pick({mimes, multiple}) -> {files:[{u, size, type, name}]},

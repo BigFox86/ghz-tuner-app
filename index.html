@@ -1,4 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
+<!-- v708 (Mike): Windows - sound comes back after the PC wakes from sleep; visualizer window can be a Desktop background (behind the desktop icons); widget move glyph on all four edges; My Backups has Open backups folder. All versions - Sharing renamed Files (Copy &amp; Share = Backups, Ready to Go = My Backups, Type of File: Standard / Synchronized Backup), name fields and crossfade note removed. -->
 <!-- v707 (Mike): Android - the drawn radio notification is gone (Android's plain media player shows while it plays, nothing when off); new "Current face" widget follows the face in use and can go on the lock screen. -->
 <!-- v706 (Mike): Windows widget - the face always lays out at its full width (760 / desktop players 652) and a window under 601 px is widened first, so it no longer comes up chunkier; the face's soft drop shadow only shows (fading in 5 s / out 4 s) with the mouse near the edge, like the frame and glyphs; What's playing opens in its own window (ghzinfo; Settings still closes it). All versions - the X goes back the way the user came (w.dataset.from), and with nothing left closes Settings; the copy/move drop-down says Copy to... / Move to.... -->
 <!-- v704 (Mike): on Android another player (YouTube, calls...) and the radio took turns pausing each other; he wants both playing together. The Android app now decodes MP3 tracks itself and plays them through Web Audio (GhzStream), which Android doesn't make take turns; other formats use the old player. -->
@@ -489,7 +490,7 @@ window.__dfmLogN = (() => { const n = {}; let t = 0; return k => { n[k] = (n[k] 
   try { if (!D && localStorage.getItem('dfm-starter') == null) D = { s: [3, 3, 3], n: 3, l: 3, lu: [3, 3, 3], t: 9, d: [188, 186, 148, 188, 143, 146, 152, 122, 126], fq: [.25, .5, .75], sl: [[1], [0], [2]], lx: [[3, 4, 5], [0, 1, 2], [6, 7, 8]], at: [523, 478, 400], la: [478, 523, 400] }; } catch (e) {}
   let thm = 'iii'; try { const t = JSON.parse(localStorage.getItem('dfm.mt')); if (t === 'vc' || t === 'sa') thm = t; } catch (e) {}
   /* v582 (Mike): started from a home screen widget, the app opens behind the home screen - no startup sequence, no splash */
-  window.__ghzBg = (() => { try { return !!(window.GhzLaunch && window.GhzLaunch.bg()) || !!(window.ghzDesktop && window.ghzDesktop.widget && (window.ghzDesktop.widget.quick || window.ghzDesktop.widget.on)); } catch (e) { return false; } })();   /* v691: Windows widget (and a switch into or out of it) = quick start, no intro */
+  window.__ghzBg = (() => { try { return !!(window.GhzLaunch && window.GhzLaunch.bg()) || !!sessionStorage.getItem('ghzWake') || !!(window.ghzDesktop && window.ghzDesktop.widget && (window.ghzDesktop.widget.quick || window.ghzDesktop.widget.on)); } catch (e) { return false; } })();   /* v691: Windows widget (and a switch into or out of it) = quick start, no intro */
   /* v627 (Mike): Basic options > Skip intro - no startup sequence or splash, just the picked app icon on black while the app loads */
   window.__dfmSkip = !window.__ghzBg && (() => { try { return JSON.parse(localStorage.getItem('dfm.skipIntro')) === true && localStorage.getItem('dfm-fresh') == null; } catch (e) { return false; } })();
   if (window.__ghzBg || window.__dfmSkip || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.remove(); window.__dfmBootDone = 1; go(); done(); return; }
@@ -2486,6 +2487,9 @@ body.win-open { overflow: hidden; }
 :root[data-skin="w98"] .dvis-ctl .w98-vol input { min-width: 30px; }
 .dvis-bar { flex: none; height: 50px; display: flex; align-items: center; gap: 6px; padding-right: 128px; }   /* the corner buttons keep the right-hand end */
 .dvis-bar .key { flex: none; width: 34px; height: 28px; padding: 0; font: 400 11px/1 Tahoma, Verdana, Arial, sans-serif; display: grid; place-items: center; }
+.dvis-bg { flex: none; display: flex; align-items: center; gap: 4px; font: 11px/1 Tahoma, "Segoe UI", Verdana, sans-serif; color: #000; white-space: nowrap; cursor: pointer; user-select: none; }   /* v708 (Mike): Windows - the visualizer as the desktop background */
+.dvis-bg[hidden] { display: none; } .dvis-bg input { margin: 0; }
+@media (max-width: 600px) { .dvis-bg { display: none; } }
 .dvis-name { flex: 1; min-width: 0; height: 22px; box-sizing: border-box; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font: 400 12px/22px Tahoma, Verdana, Arial, sans-serif; color: #000; background: #fff; box-shadow: inset 1px 1px 0 #808080, inset -1px -1px 0 #fff, inset 2px 2px 0 #404040, inset -2px -2px 0 #dfdfdf; }
 :root:is([data-xp], [data-fxp]) .dvis-name { border-radius: 2px; box-shadow: inset 0 0 0 1px #7f9db9; font-family: Tahoma, "Segoe UI", Verdana, sans-serif; }
@@ -2528,6 +2532,7 @@ body.win-open { overflow: hidden; }
 :root:is([data-xp], [data-fxp]) .shw-grp { border: 1px solid #d0d0bf; border-radius: 4px; box-shadow: none; }
 .shw-col { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
 .shw-col .crw-list { flex: 1; }
+.shw-fold { flex: none; align-self: flex-start; }
 .shw-who { flex: none; width: 100%; height: 28px; font: inherit; color: #000; background: #fff; border: 0; border-radius: 0; padding: 0 6px; cursor: pointer;
   box-shadow: inset 1px 1px #808080, inset -1px -1px #fff, inset 2px 2px #0a0a0a, inset -2px -2px #dfdfdf; }
 :root:is([data-xp], [data-fxp]) .shw-who { border: 1px solid #7f9db9; border-radius: 2px; box-shadow: none; }
@@ -3060,6 +3065,7 @@ body.win-open { overflow: hidden; }
 #wgTop .wg-g { position: absolute; pointer-events: auto; opacity: 0; transition: opacity 4s; display: grid; place-items: center; padding: 0; border: 0; color: #fff; touch-action: none;
   background: rgba(20, 22, 28, .86); box-shadow: 0 0 0 1px rgba(255, 255, 255, .6), 0 1px 4px rgba(0, 0, 0, .6); }
 #wgTop .wg-mvg { width: 30px; height: 18px; margin: -9px 0 0 -15px; border-radius: 9px; cursor: move; } #wgTop .wg-mvg svg { width: 14px; height: 14px; }
+#wgTop .wg-mvg:is([data-e=w], [data-e=e]) { width: 18px; height: 30px; margin: -15px 0 0 -9px; }
 #wgTop .wg-x { width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; cursor: pointer; } #wgTop .wg-x svg { width: 12px; height: 12px; }
 #wgTop .wg-x:hover { background: #c42b1c; }
 #wgTop.near .wg-g, #wgUI.rs ~ #wgTop .wg-g { opacity: 1; transition-duration: 5s; } #wgUI.rs ~ #wgTop .wg-g { transition-duration: .3s; }   /* v697 (Mike): near the edge only, slow fades */
@@ -3132,7 +3138,7 @@ body.win-open { overflow: hidden; }
       <div class="dtabs" role="tablist" aria-label="Window">
         <button class="dtab" id="dtabRadio" role="tab" aria-selected="true">Ghz Tuner App</button>
         <button class="dtab" id="dtabVis" role="tab" aria-selected="false">Visualizer</button>
-        <button class="dtab dtab-sh" id="dtabShare" type="button" aria-haspopup="dialog">Sharing</button>
+        <button class="dtab dtab-sh" id="dtabShare" type="button" aria-haspopup="dialog">Files</button>
         <button class="dtab" id="dtabFt" role="tab" aria-selected="false">Radio Tabs</button>
       </div>
       <div class="dft" id="dft" role="tabpanel" aria-label="Radio Tabs"><div class="dft-in" id="dftIn"></div></div>
@@ -3148,6 +3154,7 @@ body.win-open { overflow: hidden; }
         <div class="dvis-bar">
           <button class="key" id="dvisPrev" aria-label="Previous visualizer">◀</button>
           <span class="dvis-name" id="dvisName" aria-live="polite"></span>
+          <label class="dvis-bg" id="dvisBgL" hidden title="Desktop background: the visualizer fills the screen behind your desktop icons. To leave it, click the radio's Visualizer tab, or close the app."><input type="checkbox" id="dvisBg"><span>Desktop background</span></label>
           <button class="key" id="dvisNext" aria-label="Next visualizer">▶</button>
         </div>
       </div>
@@ -3565,7 +3572,6 @@ body.win-open { overflow: hidden; }
           <li><b>The Ghz Tuner folder</b> (Windows app). The same folder is Documents\Ghz Tuner on your computer: backups you make, station and lineup files you make or open (files you open are moved there), and converted tracks (Documents\Ghz Tuner\Converted tracks). Any program on the computer can see it, and it stays when the app is uninstalled.</li>
           <li><b>Crash reports.</b> When something goes wrong, the app writes a short report: the date and time, the app version, the error message and where in the app's code it happened, which radio face and menu page were open, your phone and browser type, your screen size, and whether it was the web or Android app. An error message can sometimes include a file or track name, if the error was about that file. No stations, lineups, music, location or account details go into a report. Only the newest 20 are kept, on the phone. You can turn collecting off or delete them all in Back End Tools &gt; Crash reports.</li>
           <li><b>A storage log</b> in Debugging: one line each time the app starts or saves, deletes or fails to save something, so lost data can be traced. It stays on the phone; the newest 80 lines are kept.</li>
-          <li class="pv-share"><b>The name you type</b> under Your name in Sharing, so you don't have to type it again.</li>
         </ul>
         <h4 class="pv-h">What leaves your phone</h4>
         <p>None of your information leaves on its own. The app's lettering is built into the app, so it never contacts Google or any other outside service for it. The app makes no connection by itself. The only outside service it ever talks to without you sharing something is GitHub, only for the reasons below, and it carries none of your information:</p>
@@ -3575,7 +3581,7 @@ body.win-open { overflow: hidden; }
         <p>Everything else leaves only when you tap something:</p>
         <ul>
           <li class="pv-and"><b>Station and lineup files.</b> The phone app can't make or send them. When you add one (made by the Windows app) with Add station file or Add lineup file, it is moved into Documents/Ghz Tuner and played from there; it may hold the sender's typed name and, for a synced station, their time zone.</li>
-          <li class="pv-share"><b>Sharing a station or lineup</b> (Copy &amp; Share in Sharing) makes a .zip file holding that station's or lineup's settings and its tracks with their file names. It also holds the name you typed under Your name, if you typed one. A synced (listen together) station also holds your time zone, so the other phone can stay in step with yours. You choose where the file goes (Quick Share, messages, email or any other app) and who gets it. After that it is in the hands of whoever receives it and the app you sent it with.</li>
+          <li class="pv-share"><b>Backing up a station or lineup</b> (Backups in Files) makes a .zip file holding that station's or lineup's settings and its tracks with their file names. A synchronized backup also holds your time zone, so the other phone can stay in step with yours. You choose where the file goes (Quick Share, messages, email or any other app) and who gets it. After that it is in the hands of whoever receives it and the app you sent it with.</li>
           <li><b>Backups</b> with or without music are saved where you choose and go no further unless you move or send them.</li>
           <li><b>Crash reports and the storage log</b> leave only when you tap Copy (they go to your clipboard) or Share (you pick the app and the person).</li>
         </ul>
@@ -3644,7 +3650,7 @@ body.win-open { overflow: hidden; }
           <label for="wgTop">Keep the widget on top of other windows</label>
           <input type="checkbox" role="switch" id="wgTop" class="switch">
         </div>
-        <small class="gnote">The widget button with the face's settings buttons turns the app into just the radio face, with no window or background around it. Move the mouse over its edges and corners: the pointer shows you can hold and drag there to make it bigger or smaller (it keeps its shape). Hold the glyph at the top middle of the face (or, on the desktop players, the empty part of the title bar) to move it. The X at its top right corner closes the app. Settings, lists and pop-ups open full size in the middle of the screen the widget is on, then it goes back to being a widget. Its Visualizer, Sharing and Radio Tabs open in windows of their own. The radio keeps playing when you switch.</small>
+        <small class="gnote">The widget button with the face's settings buttons turns the app into just the radio face, with no window or background around it. Move the mouse over its edges and corners: the pointer shows you can hold and drag there to make it bigger or smaller (it keeps its shape). Hold the glyph at the top middle of the face (or, on the desktop players, the empty part of the title bar) to move it. The X at its top right corner closes the app. Settings, lists and pop-ups open full size in the middle of the screen the widget is on, then it goes back to being a widget. Its Visualizer, Files and Radio Tabs open in windows of their own. The radio keeps playing when you switch.</small>
         <button class="icon-btn" id="wgGo" type="button">Turn on widget mode</button>
       </div>
       <div class="group">   <!-- v693 (Mike) -->
@@ -5760,6 +5766,28 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden || !S.power || !ctx) return;
   ctx.resume().catch(() => {}); checkDrift();
 });
+/* v708 (Mike: after the PC slept overnight the radio was silent until the app was restarted): when Windows wakes up (or the default
+   sound device changes), the sound output is opened again - suspend, point the audio at no device and back at the default one,
+   resume, restart the playing tracks. If the audio clock still doesn't move, the page reloads (the radio comes back on its own,
+   on the same schedule, like a restart of the app) */
+async function audioWake(why) {
+  if (!ctx) return; diag('sound reopened (' + why + ')');
+  try { await ctx.suspend(); } catch (e) {}
+  const reload = m => { diag(m + ' - reloading'); try { sessionStorage.setItem('ghzWake', '1'); } catch (e) {} location.reload(); };
+  if (ctx.setSinkId) { let off = false; try { await ctx.setSinkId({ type: 'none' }); off = true; } catch (e) {}
+    if (off) { try { await ctx.setSinkId(''); } catch (e) { if (S.power) return reload('sound device didn\'t come back after waking'); } } }
+  if (S.power || window.__vsrcLive) { try { await ctx.resume(); } catch (e) {} }
+  for (const r of rt.values()) if (r.playing && r.el && r.url) { try { r.el.pause(); r.el.play().catch(() => {}); } catch (e) {} }
+  try { checkDrift(); } catch (e) {}
+  if (!S.power) return;
+  const t0 = ctx.currentTime;
+  setTimeout(() => { if (S.power && ctx.state !== 'closed' && ctx.currentTime - t0 < .5) { try { ctx.resume(); } catch (e) {}
+    setTimeout(() => { if (S.power && ctx.currentTime - t0 < .5) reload('sound still stuck after waking'); }, 2500); } }, 2500);
+}
+try { if (sessionStorage.getItem('ghzWake')) { sessionStorage.removeItem('ghzWake'); const on = () => setTimeout(() => { if (!S.power) setPower(true); }, 300);
+  if (window.__dfmReady) on(); else addEventListener('dfm-ready', on, { once: true }); } } catch (e) {}   /* v708: back on after the reload above */
+try { const D = window.ghzDesktop; if (D && D.onResume) D.onResume(w => { audioWake(w); setTimeout(() => audioWake(w + ', again'), 8000); }); } catch (e) {}
+try { if (window.ghzDesktop && navigator.mediaDevices) navigator.mediaDevices.addEventListener('devicechange', () => { clearTimeout(audioWake.dt); audioWake.dt = setTimeout(() => audioWake('sound device changed'), 800); }); } catch (e) {}
 
 function scheduleBurst() {
   clearTimeout(burstTimer);
@@ -6208,7 +6236,7 @@ function syncWarnPage(st, list) {
   const h = document.createElement('h4'); h.className = 'box-h'; h.textContent = 'This is a synced station';
   const who = st.sync.with ? st.sync.with + '\'s' : 'the other person\'s';
   const p1 = document.createElement('p'); p1.textContent = st.name + ' is synced with ' + who + ' tuner app, so both phones play the same track at the same moment.';
-  const p2 = document.createElement('p'); p2.textContent = 'Changing it here (its tracks, stars, play order, lineups or times) will unsync it from ' + who + ' app. To line them back up, ' + (SHARE_ON ? 'pack it again under Sharing and send them the new file.' : 'ask them for a new file and add it with Add station file.');
+  const p2 = document.createElement('p'); p2.textContent = 'Changing it here (its tracks, stars, play order, lineups or times) will unsync it from ' + who + ' app. To line them back up, ' + (SHARE_ON ? 'back it up again under Files and send them the new file.' : 'ask them for a new file and add it with Add station file.');
   const row = document.createElement('div'); row.className = 'sw-btns';
   const back = document.createElement('button'); back.type = 'button'; back.className = 'btn'; back.textContent = 'Go Back';
   back.addEventListener('click', () => { stView = null; renderList(); winTop(); });
@@ -7738,7 +7766,7 @@ function bkRow() {
   const at = bkAt(), t = at ? new Date(at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
   const v = document.getElementById('sv-bbak'); if (v) v.textContent = at ? 'Last backup ' + t : NATIVE ? 'Saved automatically' : 'No backup yet';
   const n = document.getElementById('bkNote'); if (n) n.textContent = NATIVE
-    ? 'The app keeps a small backup of your stations, lineups and settings (no audio) in Documents › Ghz Tuner › Backups, updated by itself after changes. Stations, lineups and broadcasts you send from Sharing go in Sync & Share beside it. You can see it in the Files app and copy it to your computer or Drive.' + (at ? ' Last saved ' + t + '.' : '')
+    ? 'The app keeps a small backup of your stations, lineups and settings (no audio) in Documents › Ghz Tuner › Backups, updated by itself after changes. Stations, lineups and broadcasts you back up under Files go in Sync & Share beside it. You can see it in the Files app and copy it to your computer or Drive.' + (at ? ' Last saved ' + t + '.' : '')
     : DESKTOP ? 'Saves a small file with your stations, lineups and settings (no audio) to Documents › Ghz Tuner › Backups.' + (at ? ' Last backup ' + t + '.' : '')
     : 'Saves a small file with your stations, lineups and settings (no audio) to your Downloads.' + (at ? ' Last backup ' + t + '.' : '');
 }
@@ -8062,15 +8090,15 @@ function openShare(startTab, fromFace) {
     const P = openShare.pop; if (P) { openShare.pop = null; P.close(); } }   /* v695: its own window (widget mode) closes with it */
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const ico = '<svg viewBox="0 0 26 18" aria-hidden="true"><circle cx="7" cy="9" r="3" fill="#fff"/><circle cx="19" cy="4" r="3" fill="#fff"/><circle cx="19" cy="14" r="3" fill="#fff"/><path d="M7 9L19 4M7 9l12 5" stroke="#fff" stroke-width="1.6"/></svg>';
-  ov.innerHTML = `<div class="crw" role="dialog" aria-label="Sharing"><div class="crw-t">${ico}<b>Sharing</b><button type="button" class="crw-b crw-x" aria-label="Close"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg></button></div>
-    <div class="crw-tabs" role="tablist"><button type="button" class="crw-tab" data-t="send">Copy &amp; Share</button><button type="button" class="crw-tab" data-t="recv" hidden>Open a New File</button></div>
+  ov.innerHTML = `<div class="crw" role="dialog" aria-label="Files"><div class="crw-t">${ico}<b>Files</b><button type="button" class="crw-b crw-x" aria-label="Close"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg></button></div>
+    <div class="crw-tabs" role="tablist"><button type="button" class="crw-tab" data-t="send">Backups</button><button type="button" class="crw-tab" data-t="recv" hidden>Open a New File</button></div>
     <div class="crw-main cr2"></div>
     <div class="shw-anim" style="display:none;justify-content:center;align-items:center;padding:8px 0 4px;min-height:64px"><img alt="" style="max-width:90%;height:auto;image-rendering:pixelated"></div><div class="crw-foot shw-foot"><span class="shw-st" aria-live="polite"></span><button type="button" class="crw-b shw-close">Close</button><button type="button" class="crw-b dflt shw-go"></button></div>
     <div class="shw-prog" hidden><i></i></div></div>`;
   ov.hidden = false;
   /* v695 (Mike): in widget mode Sharing opens in a window of its own; closing that window closes Sharing */
   if (!openShare.pop && typeof popOk === 'function' && popOk()) { popHook();
-    openShare.pop = popOut('ghzshare', 'Ghz Tuner Sharing', ov, '.crw-ov.popped{position:fixed!important;inset:0!important;background:none!important;display:block!important} .crw-ov.popped[hidden]{display:none!important} .crw-ov.popped>.crw{width:100vw!important;height:100vh!important}',
+    openShare.pop = popOut('ghzshare', 'Ghz Tuner Files', ov, '.crw-ov.popped{position:fixed!important;inset:0!important;background:none!important;display:block!important} .crw-ov.popped[hidden]{display:none!important} .crw-ov.popped>.crw{width:100vw!important;height:100vh!important}',
       () => { const was = openShare.pop; openShare.pop = null; if (was && !ov.hidden) close(); }); }
   else if (openShare.pop && openShare.pop.w) openShare.pop.w.focus();
   const W = ov.querySelector('.crw'), main = W.querySelector('.crw-main'), stEl = W.querySelector('.shw-st'), go = W.querySelector('.shw-go'), pg = W.querySelector('.shw-prog'), pgi = pg.querySelector('i');
@@ -8097,10 +8125,11 @@ function openShare(startTab, fromFace) {
   const freqTxt = s => bandOf(s).toUpperCase() + ' ' + BANDS[bandOf(s)].fmt(s.freq);
   const dayTxt = t => t ? new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
   const nTr = n => n + (n === 1 ? ' track' : ' tracks');
-  const ordBox = shuf => `<div class="shw-grp" role="radiogroup" aria-label="Play order, both phones"><div class="shw-lg">Play order (both phones)</div>
+  const ordBox = shuf => `<div class="shw-grp" role="radiogroup" aria-label="Play order, both phones"><div class="shw-lg">Play order (same on every device)</div>
           <label class="crw-chk shw-chk"><input type="radio" name="shwOrd" value="order"${shuf ? '' : ' checked'}> In order, looping</label>
           <label class="crw-chk shw-chk"><input type="radio" name="shwOrd" value="shuffle"${shuf ? ' checked' : ''}> Shuffled</label></div>`;
-  const myName = v => { try { if (v === undefined) return localStorage.getItem('dfm-shName') || ''; localStorage.setItem('dfm-shName', v); } catch (e) { return ''; } };
+  /* v708 (Mike): the Your name field is gone, so files carry no name any more (the old saved one is forgotten) */
+  const myName = () => { try { localStorage.removeItem('dfm-shName'); } catch (e) {} return ''; };
   // v388 (Mike): tapping off the list (its empty space, or around it) clears the pick
   function unpick() { if (!sel) return; sel = null; main.querySelectorAll('.shw-row').forEach(r => r.classList.remove('sel')); main._side && main._side(); }
   main.addEventListener('click', e => { if (e.target === main && !openShare.busy && main._side) unpick(); });
@@ -8116,10 +8145,10 @@ function openShare(startTab, fromFace) {
       const fol = String(r).startsWith('folder:'), at = fol ? r.slice(7) : '', path = fol ? at.split(' › ').join('/') : '';
       const rec = RDY.add({ p: fol ? path : 'web:' + name + ':' + Date.now(), n: fol ? path.split('/').pop() : name, k: isSt ? 'station' : 'lineup', sy: !!sync, t: x.name, id: x.id,
         d: 'out', w: String(who || '').slice(0, 40), at: Date.now(), sz: blob.size, sig: shSig(isSt ? 'station' : 'lineup', x), web: !fol });
-      if (fol && DESKTOP) return { rec, msg: 'Ready to go in Documents › Ghz Tuner › ' + at + '. Send the file any way you like (email, Drive, a USB stick); the other device opens it under Sharing › Open a New File.' };
+      if (fol && DESKTOP) return { rec, msg: 'Saved to My Backups, in Documents › Ghz Tuner › ' + at + '. Send the file any way you like (email, Drive, a USB stick); the other device opens it with Add station file (Stations) or Add lineup file (Lineups).' };
       if (fol) {   /* v608 (Mike): open Android's share sheet - messages, email, Drive, Bluetooth, Quick Share... */
-        if (await shareSheet(path, name)) return { rec, msg: 'Ready to go in Documents › Ghz Tuner › ' + at + '. Pick an app to send it with; the other phone adds it with Add station file (Stations) or Add lineup file (Lineups).' };
-        return { rec, msg: 'Ready to go in Documents › Ghz Tuner › ' + at + '. Send it from the Files app with any app (Quick Share, messages, email, Drive); the other phone adds it with Add station file (Stations) or Add lineup file (Lineups).' };
+        if (await shareSheet(path, name)) return { rec, msg: 'Saved to My Backups, in Documents › Ghz Tuner › ' + at + '. Pick an app to send it with; the other phone adds it with Add station file (Stations) or Add lineup file (Lineups).' };
+        return { rec, msg: 'Saved to My Backups, in Documents › Ghz Tuner › ' + at + '. Send it from the Files app with any app (Quick Share, messages, email, Drive); the other phone adds it with Add station file (Stations) or Add lineup file (Lineups).' };
       }
       return { rec, msg: r === 'shared' ? 'Sent to the share sheet.' : 'Saved ' + name + '. Send it with Quick Share from your Files or Downloads; the other phone adds it with Add station file (Stations) or Add lineup file (Lineups).' };
     } catch (e) { diag('Share failed: ' + ((e && e.message) || e)); throw e; }
@@ -8129,7 +8158,7 @@ function openShare(startTab, fromFace) {
   /* ---- Copy & Share ---- */
   function sendTab() {
     const v = openShare.view;
-    main.innerHTML = `<div class="shw-col"><div class="shw-seg" role="tablist" aria-label="Show"><button type="button" class="crw-b shw-sv" data-v="ready" role="tab">Ready to Go</button><button type="button" class="crw-b shw-sv" data-v="mine" role="tab">My Stations &amp; Lineups</button></div></div><div class="crw-side shw-side"></div>`;
+    main.innerHTML = `<div class="shw-col"><div class="shw-seg" role="tablist" aria-label="Show"><button type="button" class="crw-b shw-sv" data-v="ready" role="tab">My Backups</button><button type="button" class="crw-b shw-sv" data-v="mine" role="tab">My Stations &amp; Lineups</button></div></div><div class="crw-side shw-side"></div>`;
     const col = main.firstChild;
     col.querySelectorAll('.shw-sv').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on));
       b.addEventListener('click', () => { if (openShare.busy || openShare.view === b.dataset.v) return; openShare.view = b.dataset.v; sel = null; say(''); sendTab(); }); });
@@ -8169,16 +8198,21 @@ function openShare(startTab, fromFace) {
     const st = ls.filter(o => o.r.k !== 'lineup'), lu = ls.filter(o => o.r.k === 'lineup');
     if (st.length) { items.push('<div class="shw-h">Stations</div>'); st.forEach(o => items.push(row(o, ls.indexOf(o)))); }
     if (lu.length) { items.push('<div class="shw-h">Lineups</div>'); lu.forEach(o => items.push(row(o, ls.indexOf(o)))); }
-    const list = listIn(col, items, 'No files ready to go yet. Pack one from My Stations & Lineups, or add one someone sent you with Add station file (Stations) or Add lineup file (Lineups).', 'Files ready to go');
+    const list = listIn(col, items, 'No backups yet. Make one in My Stations & Lineups, or add one someone sent you with Add station file (Stations) or Add lineup file (Lineups).', 'My Backups');
+    if (DESKTOP && window.ghzDesktop.openFolder) {   /* v708 (Mike): Windows - open the folder the backups are in */
+      const fb = document.createElement('button'); fb.type = 'button'; fb.className = 'crw-b shw-fold'; fb.textContent = 'Open backups folder';
+      fb.addEventListener('click', async () => { try { const e = await window.ghzDesktop.openFolder('Sync & Share'); if (e) say('Couldn\'t open the folder: ' + e, true); } catch (e) { say('Couldn\'t open the folder.', true); } });
+      col.appendChild(fb);
+    }
     list.addEventListener('click', e => { const b = e.target.closest('.shw-row'); if (openShare.busy) return; if (!b) { unpick(); return; }
       sel = { k: 'rd', p: ls[+b.dataset.i].r.p }; list.querySelectorAll('.shw-row').forEach(r => r.classList.toggle('sel', r === b)); side(); });
     main._side = side; side();
     if (NATIVE && !openShare.scanned) { openShare.scanned = true; rdyScan().then(ch => { if (ch && tab === 'send' && openShare.view === 'ready' && !openShare.busy && !ov.hidden) sendTab(); }).catch(() => {}); }
     function side() {
       const o = sel && ls.find(q => q.r.p === sel.p);
-      if (!o) { sd.innerHTML = `<div class="crw-sh">Ready to go</div><p>Every station and lineup packed into a share file on this phone, made here or received. Tap one to send it again without making another copy. Synced stations are marked; their sync details are here too.</p>`; setGo(null); return; }
+      if (!o) { sd.innerHTML = `<div class="crw-sh">My Backups</div><p>Every station and lineup backed up into a file here, made here or received. Tap one to send it again without making another. Synchronized ones are marked; their sync details are here too.</p>`; setGo(null); return; }
       const r = o.r, x = o.x, isSt = r.k !== 'lineup', canSend = NATIVE && r.p && !r.web && !r.virt && !r.p.startsWith('uri:');
-      const kind = isSt ? (o.sy ? 'Synced station (listen together)' : 'Station copy') : 'Lineup';
+      const kind = isSt ? (o.sy ? 'Synchronized backup' : 'Standard backup') : 'Lineup';
       sd.innerHTML = `<div class="crw-sh">${esc(r.t)}</div>
         <dl class="shw-dl"><dt>Kind</dt><dd>${kind}</dd>${r.w ? `<dt>${r.d === 'in' ? 'From' : 'For'}</dt><dd>${esc(r.w)}</dd>` : ''}
         ${r.at ? `<dt>${r.d === 'in' ? 'Received' : r.d === 'f' ? 'Made' : 'Packed'}</dt><dd>${esc(new Date(r.at).toLocaleDateString())}</dd>` : ''}
@@ -8214,7 +8248,7 @@ function openShare(startTab, fromFace) {
     const y = s.sync, shuf = listsOf(s).some(l => l.shuffle);
     let now = ''; try { if (s.tracks.length) { const L = liveAt(s), t = allT(s)[L.idx]; if (t) now = t.name + ' (' + fmtDur(L.pos) + ' in)'; } } catch (e) {}
     const g = document.createElement('div'); g.className = 'shw-grp shw-sync';
-    g.innerHTML = `<div class="shw-lg">Listen together</div>
+    g.innerHTML = `<div class="shw-lg">Synchronized Backup</div>
       <label class="shw-fl">Shared with<input type="text" class="shw-with" maxlength="40" placeholder="Their name"></label>
       <dl class="shw-dl"><dt>Since</dt><dd>${esc(new Date(y.since).toLocaleDateString())}${y.got ? ' (they sent it)' : ' (you sent it)'}</dd>
       <dt>Order</dt><dd>${shuf ? 'Shuffled, same on both' : 'In order, looping'}</dd><dt>Crossfade</dt><dd>${y.xf ? y.xf.toFixed(1) + ' s (locked)' : 'Off (locked)'}</dd>
@@ -8252,17 +8286,17 @@ function openShare(startTab, fromFace) {
       let mode = isSt && (openShare.mode === 'sync' || x.sync) ? 'sync' : 'copy';
       sd.innerHTML = `<div class="crw-sh">${isSt ? 'Station' : 'Lineup'}: ${esc(x.name)}</div>
         <dl class="shw-dl"><dt>Tracks</dt><dd>${tracks.length}</dd>${isSt ? `<dt>Lineups</dt><dd>${lus || 1}</dd><dt>Band</dt><dd>${bandOf(x).toUpperCase()}</dd>` : ''}<dt>Size</dt><dd class="shw-sz">…</dd></dl>
-        <div class="shw-have"></div>${isSt ? `<div class="shw-grp shw-mode" role="radiogroup" aria-label="How to share it"><div class="shw-lg">How to share it</div>
-          <label class="crw-chk shw-chk"><input type="radio" name="shwMode" value="copy"> Give a copy</label>
-          <label class="crw-chk shw-chk"><input type="radio" name="shwMode" value="sync"> Listen together</label></div>` : ''}<div class="shw-opts"></div>`;
+        <div class="shw-have"></div>${isSt ? `<div class="shw-grp shw-mode" role="radiogroup" aria-label="Type of file"><div class="shw-lg">Type of File</div>
+          <label class="crw-chk shw-chk"><input type="radio" name="shwMode" value="copy"> Standard Backup</label>
+          <label class="crw-chk shw-chk"><input type="radio" name="shwMode" value="sync"> Synchronized Backup</label></div>` : ''}<div class="shw-opts"></div>`;
       const sz = sd.querySelector('.shw-sz'); sizeOf(tracks).then(n => { sz.textContent = mb(n); }).catch(() => { sz.textContent = '?'; });
       const have = RDY.all().filter(r => r.k === k && r.id === x.id), hv = sd.querySelector('.shw-have'), sig = shSig(k, x);
       if (have.length) {   // already packed: offer that file first, so a second copy isn't made by mistake
-        hv.innerHTML = '<div class="shw-lg">Already ready to go</div>';
+        hv.innerHTML = '<div class="shw-lg">Already in My Backups</div>';
         for (const r of have.slice(0, 4)) { const b = document.createElement('button'); b.type = 'button'; b.className = 'crw-b shw-hv';
           b.textContent = (r.sy ? 'Synced' : r.d === 'in' ? 'Received' : 'Copy') + (r.w ? (r.d === 'in' ? ' from ' : ' for ') + r.w : '') + (r.at ? ', ' + dayTxt(r.at) : '') + ((r.d === 'out' || r.sy) && r.sig && r.sig !== sig ? ' (changed since)' : '');
           b.addEventListener('click', () => { if (openShare.busy) return; openShare.view = 'ready'; openShare.who = '*'; sel = { k: 'rd', p: r.p }; sendTab(); }); hv.appendChild(b); }
-        hv.insertAdjacentHTML('beforeend', '<p class="shw-note">Tap one to send it again from Ready to Go. Packing again replaces the file of the same kind.</p>');
+        hv.insertAdjacentHTML('beforeend', '<p class="shw-note">Tap one to send it again from My Backups. Backing up again replaces the file of the same kind.</p>');
       }
       const opts = sd.querySelector('.shw-opts');
       const draw = () => {
@@ -8273,25 +8307,20 @@ function openShare(startTab, fromFace) {
           return;
         }
         if (mode === 'sync') {
-          if (!x.tracks.length) { opts.innerHTML = '<p>Add music to this station first. Listen together needs tracks to play.</p>'; setGo('Pack & Share', null, true); return; }
-          opts.innerHTML = `<label class="shw-fl">Sharing with<input type="text" class="shw-with" maxlength="40" placeholder="Their name"></label>
-            <label class="shw-fl">Your name (they'll see it)<input type="text" class="shw-me" maxlength="40" placeholder="Your name"></label>
-            ${ordBox(listsOf(x).some(l => l.shuffle))}
-            <p>Both phones play the same track at the same moment, worked out from the clock, in any time zone. Shuffled stations shuffle the same way on both. Your crossfade (${S.xfOn ? S.xfLen.toFixed(1) + ' s' : 'off'}) is locked in for this station.</p>`;
-          const me = opts.querySelector('.shw-me'); me.value = myName();
+          if (!x.tracks.length) { opts.innerHTML = '<p>Add music to this station first. A synchronized backup needs tracks to play.</p>'; setGo('Pack & Share', null, true); return; }
+          /* v708 (Mike): no more Sharing with / Your name fields, and no crossfade note (a station keeps whatever crossfade it has) */
+          opts.innerHTML = `${ordBox(listsOf(x).some(l => l.shuffle))}
+            <p>Every device that opens a synchronized backup plays the same track at the same moment as this one, worked out from the clock, in any time zone. Shuffled stations shuffle the same way on all of them.</p>`;
           setGo('Pack & Share', async () => {
-            const who = opts.querySelector('.shw-with').value.trim().slice(0, 40), nm = me.value.trim().slice(0, 40); myName(nm);
+            const who = '', nm = myName();
             try { syncOn(x, (opts.querySelector('input[name=shwOrd]:checked') || {}).value); x.sync.with = who; x.sync.from = nm; persist(x); renderList();
               const m = await makeFile(x, true, true, who); done(m); } catch (e) { fail(e); }
           });
           return;
         }
-        opts.innerHTML = `<label class="shw-fl">Who it's for (optional)<input type="text" class="shw-with" maxlength="40" placeholder="Their name"></label>
-          <label class="shw-fl">Your name (they'll see it)<input type="text" class="shw-me" maxlength="40" placeholder="Your name"></label>
-          <p>${isSt ? 'The other phone gets its own copy of this station and its lineups. It goes on the ' + bandOf(x).toUpperCase() + ' band at a free spot, away from their other stations, and plays on its own. To have both phones play the same thing at the same time, pick Listen together.'
-            : 'The lineup arrives in the other phone\'s Lineups, ready to put on any station.'}</p>`;
-        const me = opts.querySelector('.shw-me'); me.value = myName();
-        setGo('Pack & Share', async () => { const who = opts.querySelector('.shw-with').value.trim().slice(0, 40); myName(me.value.trim().slice(0, 40));
+        opts.innerHTML = `<p>${isSt ? 'A standard backup holds this station, its lineups and its music. Opened on another device, it becomes that device\'s own station on the ' + bandOf(x).toUpperCase() + ' band, at a free spot away from its other stations, and plays on its own. To have both play the same thing at the same time, pick Synchronized Backup.'
+            : 'A lineup backup holds the lineup and its music. Opened on another device, it arrives in that device\'s Lineups, ready to put on any station.'}</p>`;
+        setGo('Pack & Share', async () => { const who = '';
           try { const m = await makeFile(x, isSt, false, who); done(m); } catch (e) { fail(e); } });
       };
       if (isSt) sd.querySelectorAll('input[name=shwMode]').forEach(i => i.addEventListener('change', () => { if (!i.checked || openShare.busy) return; mode = openShare.mode = i.value; say(''); draw(); }));
@@ -8306,7 +8335,7 @@ function openShare(startTab, fromFace) {
     const T = NATIVE && Capacitor.Plugins.Tidy && Capacitor.Plugins.Tidy.pickFiles ? Capacitor.Plugins.Tidy : null;
     main.innerHTML = `<div class="shw-recv"><p>Got files from someone (by Quick Share, Bluetooth, email or a cloud drive)? Open them here. Each station or lineup and all its music are added to this phone. A new station goes on its band at a free spot, away from your other stations; you can change its frequency later.</p>
       ${T ? '<p>Android\'s file picker opens at Download, where Quick Share saves what it receives. Press and hold a file to pick several, then tap Select. Ghz Tuner files are moved into Documents › Ghz Tuner, so they\'re kept safe; backups go to Backups, ready to restore under Basic options › Backups. Anything else is left alone.</p>' : ''}
-      <p>A synced (listen together) station plays the same track at the same moment as the phone it came from. Opening a newer file of the same station brings it back in step.</p>
+      <p>A synchronized station plays the same track at the same moment as the phone it came from. Opening a newer file of the same station brings it back in step.</p>
       ${T ? '<button type="button" class="crw-b dflt shw-pick shw-np">Open files…</button>' : '<label class="crw-b dflt shw-pick">Open files…<input type="file" class="shw-in" multiple accept=".zip,application/zip,application/x-zip-compressed"></label>'}<div class="shw-res"></div></div>`;
     setGo('', null);
     const res = main.querySelector('.shw-res');
@@ -9055,8 +9084,8 @@ window.__wgOn = false;
     const yb = infoOn() && !infoPop ? B + 8 : vh;   /* v696: not over the What's playing strip */
     box(z('n'), L, 0, R, T + I); box(z('s'), L, B - I, R, yb); box(z('w'), 0, T, L + I, B); box(z('e'), R - I, T, vw, B);
     box(z('nw'), 0, 0, L + C, T + C); box(z('ne'), R - C, 0, vw, T + C); box(z('sw'), 0, B - C, L + C, yb); box(z('se'), R - C, B - C, vw, yb);
-    const mv = tp.querySelector('.wg-mvg'), x = tp.querySelector('.wg-x'), q = tp.querySelector('.wg-ask');
-    mv.style.left = X + 'px'; mv.style.top = T + 'px'; x.style.left = (R - 4) + 'px'; x.style.top = (T + 4) + 'px'; q.style.left = X + 'px'; q.style.top = Y + 'px';
+    const x = tp.querySelector('.wg-x'), q = tp.querySelector('.wg-ask'), at = { n: [X, T], s: [X, B], w: [L, Y], e: [R, Y] };
+    tp.querySelectorAll('.wg-mvg').forEach(m => { const p = at[m.dataset.e] || at.n; m.style.left = p[0] + 'px'; m.style.top = p[1] + 'px'; }); x.style.left = (R - 4) + 'px'; x.style.top = (T + 4) + 'px'; q.style.left = X + 'px'; q.style.top = Y + 'px';
     // the face's Visualizer / Sharing tabs: against the face, on their edge
     if (FT_IN) { try { ftPlace(); } catch (e) {} } else for (const g of tabGroups()) { const e = g.dataset.e, gw = g.offsetWidth, gh = g.offsetHeight;
       const at = e === 'top' ? [X, T - gh] : e === 'bottom' ? [X, B] : e === 'left' ? [L - gw, Y] : [R, Y];
@@ -9117,13 +9146,14 @@ window.__wgOn = false;
     ui = document.createElement('div'); ui.id = 'wgUI'; ui.setAttribute('aria-hidden', 'true');
     ui.innerHTML = '<div class="wg-fr"></div><div class="wg-tb" hidden></div>' + ['n', 's', 'w', 'e', 'nw', 'ne', 'sw', 'se'].map(d => `<div class="wg-z" data-d="${d}"></div>`).join('');
     tp = document.createElement('div'); tp.id = 'wgTop';
-    tp.innerHTML = '<div class="wg-g wg-mvg" title="Hold to move" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 1.5l-2.6 3h5.2zM8 14.5l-2.6-3h5.2zM1.5 8l3-2.6v5.2zM14.5 8l-3-2.6v5.2z" fill="currentColor"/><rect x="5.6" y="7.1" width="4.8" height="1.8" rx=".5" fill="currentColor"/><rect x="7.1" y="5.6" width="1.8" height="4.8" rx=".5" fill="currentColor"/></svg></div>'
+    /* v708 (Mike): a move glyph in the middle of every edge, so a face pushed half off screen can still be grabbed */
+    tp.innerHTML = ['n', 's', 'w', 'e'].map(d => `<div class="wg-g wg-mvg" data-e="${d}" title="Hold to move" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 1.5l-2.6 3h5.2zM8 14.5l-2.6-3h5.2zM1.5 8l3-2.6v5.2zM14.5 8l-3-2.6v5.2z" fill="currentColor"/><rect x="5.6" y="7.1" width="4.8" height="1.8" rx=".5" fill="currentColor"/><rect x="7.1" y="5.6" width="1.8" height="4.8" rx=".5" fill="currentColor"/></svg></div>`).join('')
       + '<button type="button" class="wg-g wg-x" aria-label="Close the app" title="Close the app"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>'
       + '<div class="wg-ask" role="alertdialog" aria-label="Close the app?" hidden><p>Close Ghz Tuner App?</p><label><input type="checkbox" checked> Ask every time</label><div><button type="button" class="wg-ok">Close</button><button type="button" class="wg-no">Cancel</button></div></div>';
     document.body.appendChild(ui); document.body.appendChild(tp);
     if (!document.getElementById('wgSh')) { const sh = document.createElement('div'); sh.id = 'wgSh'; sh.setAttribute('aria-hidden', 'true'); document.body.prepend(sh); }
     ui.querySelectorAll('.wg-z').forEach(z => drag(z, () => W.resize('start', z.dataset.d), () => W.resize('move'), () => W.resize('end')));
-    for (const el of [tp.querySelector('.wg-mvg'), ui.querySelector('.wg-tb')]) drag(el, () => W.move('start'), () => W.move('move'), () => W.move('end'));
+    for (const el of [...tp.querySelectorAll('.wg-mvg'), ui.querySelector('.wg-tb')]) drag(el, () => W.move('start'), () => W.move('move'), () => W.move('end'));
     tp.querySelector('.wg-x').addEventListener('click', e => { e.stopPropagation(); askClose(); });
     const q = tp.querySelector('.wg-ask');
     for (const ev of ['click', 'pointerdown', 'pointerup']) q.addEventListener(ev, e => e.stopPropagation());
@@ -9704,7 +9734,7 @@ const GD_RADIO = [['Volume knob', 'Turn it for volume. Press it to switch the ra
   ['Presets 1 to 6', 'Tap one to jump to its saved frequency. Hold one to save the frequency you are on.'], ['FM / AM', 'Switches the band.'],
   ['Seek', 'Tap to jump to the next station. Hold to tune by hand.'], ['Scan', 'Plays each station in turn, for the time set in Scanning/stars.'],
   ['Stars', 'The station’s rating, which also sets its scan time.'], ['Corner buttons', 'The settings button opens Settings; the What’s playing button shows the station and track.'],
-  ['Desktop Vintage faces', 'Have music visualizers (double-tap the left or right side to change), an Effects menu, ' + (SHARE_ON ? 'a Sharing tab for swapping stations with another phone, and a Radio Tabs tab that puts the Visualizer and Sharing tabs' : 'and a Radio Tabs tab that puts the Visualizer tab') + ' on the Analog and Digital faces.']];
+  ['Desktop Vintage faces', 'Have music visualizers (double-tap the left or right side to change), an Effects menu, ' + (SHARE_ON ? 'a Files tab for backing up stations and lineups, and a Radio Tabs tab that puts the Visualizer and Files tabs' : 'and a Radio Tabs tab that puts the Visualizer tab') + ' on the Analog and Digital faces.']];
 const GD_N = {};
 (function walk(a, p) { const n = { id: a[0], t: a[1], h: a[2], p, k: [] }; GD_N[n.id] = n; if (p) p.k.push(n); (a[3] || []).forEach(c => walk(c, n)); })(GD_T, null);
 function gdDyn() {   /* v513 (Mike): every station and lineup is its own dot off Stations / Lineups, so the map grows with the library */
@@ -11587,6 +11617,7 @@ function vfxFull() {
     const set = on => { scr.classList.toggle('vfs-on', on); paint(); vfxFull.k = null; if (!on && !root.dataset.vpop) ftVisClose(); };   /* v556: leaving full screen from a face goes back to the face */
     B.addEventListener('click', e => { e.stopPropagation(); vfxFull.used = performance.now();
       const on = !scr.classList.contains('vfs-on');
+      if (root.dataset.vpop && window.visBgOff && window.visBgOff()) return;   /* v708: the corner button leaves Desktop background */
       if (root.dataset.vpop) { scr.classList.toggle('vfs-on', on); paint(); vfxFull.k = null; return; }   /* v697 (Mike): in the visualizer window it fills the window (a double-click in the middle = full screen on that screen) */
       if (on) { set(true); try { const p = scr.requestFullscreen ? scr.requestFullscreen({ navigationUI: 'hide' }) : scr.webkitRequestFullscreen && scr.webkitRequestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e2) {} }
       else { set(false); try { const fe = document.fullscreenElement || document.webkitFullscreenElement; if (fe) (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e2) {} } });
@@ -11791,7 +11822,7 @@ function visSize() {
 if (window.ResizeObserver) new ResizeObserver(() => { if (visOn()) visSize(); }).observe($('#dvisScr'));
 document.addEventListener('visibilitychange', visSync);
 $('#dtabRadio').addEventListener('click', () => { sfx('keyDown'); setDView('radio'); });
-$('#dtabVis').addEventListener('click', () => { sfx('keyDown'); if (visPopOk() || (VP.w && !VP.w.closed)) { visPop(null); return; } setDView('vis'); });   /* v696: an open visualizer window stays the visualizer, widget or not */   /* v693: widget mode -> own window */
+$('#dtabVis').addEventListener('click', () => { sfx('keyDown'); if (window.visBgOff && window.visBgOff()) return;   /* v708: the way back out of Desktop background */ if (visPopOk() || (VP.w && !VP.w.closed)) { visPop(null); return; } setDView('vis'); });   /* v696: an open visualizer window stays the visualizer, widget or not */   /* v693: widget mode -> own window */
 $('#dvisPrev').addEventListener('click', () => visStep(-1));
 $('#dvisNext').addEventListener('click', () => visStep(1));
 /* v556 (Mike): the Visualizer and Sync/Share tabs can also sit on the Analog and Digital faces, as a tab on the screen edge the
@@ -11804,7 +11835,7 @@ const FT = (() => { const s = store.get('ftab', {}) || {}, o = {};
   for (const k of ['vis', 'share']) { o[k] = {}; for (const f of ['classic', '90s']) { const v = Object.assign({ by: null, edge: 'bottom' }, s[k] && s[k][f]);
     if (v.by !== 'w98' && v.by !== 'xp') v.by = null; if (!['top', 'bottom', 'left', 'right'].includes(v.edge)) v.edge = 'bottom'; o[k][f] = { by: v.by, edge: v.edge }; } }
   return o; })();
-const FT_FACE = { classic: 'Analog', '90s': 'Digital' }, FT_PL = { w98: 'Vintage-1', xp: 'Vintage-A' }, FT_KIND = { vis: 'Visualizer', share: 'Sharing' };
+const FT_FACE = { classic: 'Analog', '90s': 'Digital' }, FT_PL = { w98: 'Vintage-1', xp: 'Vintage-A' }, FT_KIND = { vis: 'Visualizer', share: 'Files' };
 const ftV = { face: null };
 const ftPlayer = () => root.dataset.xp ? 'xp' : 'w98';
 function ftSave() { store.set('ftab', FT); ftPaint(); }
@@ -11816,7 +11847,7 @@ function ftPaint() {
     if (face) for (const k of ['vis', 'share']) { const v = FT[k][face]; if (!v.by || (k === 'share' && !SHARE_ON)) continue;
       let g = box.querySelector(`.ftg[data-e="${v.edge}"]`); if (!g) { g = document.createElement('div'); g.className = 'ftg'; g.dataset.e = v.edge; box.appendChild(g); }
       const b = document.createElement('button'); b.type = 'button'; b.className = (face === 'classic' ? 'pb' : 'key') + ' ftab'; b.dataset.k = k; b.innerHTML = `<span>${FT_KIND[k]}</span><span class="ft-sz" aria-hidden="true">${FT_KIND.vis}</span>`;
-      b.setAttribute('aria-label', k === 'vis' ? 'Visualizer, full screen' : 'Sharing'); if (k === 'share') b.setAttribute('aria-haspopup', 'dialog');
+      b.setAttribute('aria-label', k === 'vis' ? 'Visualizer, full screen' : 'Files'); if (k === 'share') b.setAttribute('aria-haspopup', 'dialog');
       b.addEventListener('click', e => { e.stopPropagation(); sfx('keyDown'); if (k === 'vis') ftVisOpen(face); else ftShareOpen(face); });
       g.appendChild(b); } }
   box.hidden = !box.children.length; ftPlace();
@@ -11855,7 +11886,7 @@ function ftOpts(box, kind, faces, pl) {
   const sync = () => box.querySelectorAll('.ft-grp').forEach(g => { const f = g.dataset.f, v = FT[kind][f];
     g.querySelector('.ft-on').checked = v.by === pl; g.querySelector('.ft-sel').value = v.edge;
     g.querySelector('.ft-note').textContent = v.by && v.by !== pl ? `${FT_PL[v.by]} has this tab on the ${FT_FACE[f]} face now. Ticking it here moves it to ${FT_PL[pl]}.`
-      : v.by ? (kind === 'vis' ? `Tap the tab on the ${FT_FACE[f]} face to open the visualizer full screen.` : `Tap the tab on the ${FT_FACE[f]} face to open Sharing over the radio.`)
+      : v.by ? (kind === 'vis' ? `Tap the tab on the ${FT_FACE[f]} face to open the visualizer full screen.` : `Tap the tab on the ${FT_FACE[f]} face to open Files over the radio.`)
       : `The tab sits on the ${v.edge} edge of the screen and stays on that edge when the screen turns.`; });
   box.querySelectorAll('.ft-grp').forEach(g => { const v = FT[kind][g.dataset.f];
     g.querySelector('.ft-on').addEventListener('change', e => { v.by = e.target.checked ? pl : null; sfx('keyDown'); ftSave(); sync(); });
@@ -11865,7 +11896,7 @@ function ftOpts(box, kind, faces, pl) {
 // the Visualizer page's Analog / Digital buttons: a small window in the player's own look
 // v602 (Mike): the Radio Tabs page inside the desktop window (like the Visualizer page), its two sections fold out one at a time
 function ftPage() {
-  const M = $('#dftIn'); M.innerHTML = '<div class="ft-sc"><p class="ft-note ft-top">Put this player\'s Visualizer' + (SHARE_ON ? ' and Sharing tabs' : ' tab') + ' on the Analog and Digital faces, on the screen edge you pick.</p><button type="button" class="crw-b ft-h" data-k="vis" aria-expanded="false">Visualizer tab</button><div class="ft-box" data-k="vis" hidden></div>' + (SHARE_ON ? '<button type="button" class="crw-b ft-h" data-k="share" aria-expanded="false">Sharing tab</button><div class="ft-box" data-k="share" hidden></div>' : '') + '</div>';
+  const M = $('#dftIn'); M.innerHTML = '<div class="ft-sc"><p class="ft-note ft-top">Put this player\'s Visualizer' + (SHARE_ON ? ' and Files tabs' : ' tab') + ' on the Analog and Digital faces, on the screen edge you pick.</p><button type="button" class="crw-b ft-h" data-k="vis" aria-expanded="false">Visualizer tab</button><div class="ft-box" data-k="vis" hidden></div>' + (SHARE_ON ? '<button type="button" class="crw-b ft-h" data-k="share" aria-expanded="false">Files tab</button><div class="ft-box" data-k="share" hidden></div>' : '') + '</div>';
   M.querySelectorAll('.ft-box').forEach(x => ftOpts(x, x.dataset.k, ['classic', '90s'], ftPlayer()));
   /* v601 (Mike): the two sections fold out like drop-down menus, one open at a time */
   M.querySelectorAll('.ft-h').forEach(h => h.addEventListener('click', () => { sfx('keyDown'); const open = h.getAttribute('aria-expanded') !== 'true';
@@ -11878,6 +11909,7 @@ function ftPop() {   /* v695 (Mike): widget mode -> Radio Tabs in a window of it
 // from a face: the visualizer screen leaves the desktop window and fills the screen
 function ftVisOpen(face) {
   const by = FT.vis[face].by; if (!by) return; const scr = $('#dvisScr');
+  if (window.visBgOff && window.visBgOff()) return;
   if (visPopOk() || (VP.w && !VP.w.closed)) { visPop(face); return; }   /* v693: widget mode -> own window */
   ftV.face = face; root.dataset.fvis = by; if (by === 'xp') root.dataset.fxp = '1'; else delete root.dataset.fxp;
   document.body.appendChild(scr); vfxFull();   // its corner button and full screen listeners exist before going full screen
@@ -11914,7 +11946,7 @@ function visPop(face) {
   const P = popOut('ghzvis', 'Ghz Tuner Visualizer', dv,
     '#dvis.popped{display:flex!important;position:fixed!important;inset:0!important;left:0!important;right:0!important;top:0!important;bottom:0!important;padding:7px 7px 0!important;box-sizing:border-box}'
     + ' #dvis.popped .dvis-bar{padding-right:0!important} :root[data-xp] #dvis.popped{padding-top:8px!important}',
-    () => { VP.w = null; VP.d = null; VP.pre = undefined; VP.full = false; scr.classList.remove('vfs-on'); delete root.dataset.vpop; delete root.dataset.fvis; delete root.dataset.fxp;
+    () => { VP.w = null; VP.d = null; VP.pre = undefined; VP.full = false; try { VBG.on = false; const c = document.getElementById('dvisBg'); if (c) c.checked = false; } catch (e) {} delete root.dataset.vbg; scr.classList.remove('vfs-on'); delete root.dataset.vpop; delete root.dataset.fvis; delete root.dataset.fxp;
       const B = vfxFull.b; if (B) { B.classList.remove('fvb'); B.textContent = ''; B._fk = null; } if (vfxFull.paint) vfxFull.paint(); vfxFull.k = null; visSync(); }, over);
   if (!P) { delete root.dataset.vpop; delete root.dataset.fvis; delete root.dataset.fxp; return; }
   VP.w = P.w; VP.d = P.d; VP.face = face || null; P.d.title = 'Ghz Tuner Visualizer';
@@ -11924,6 +11956,18 @@ function visPop(face) {
   try { window.ghzDesktop.widget.visFrom(face || null); } catch (e) {}
   visSync(); setTimeout(() => { try { visName(); visSize(); } catch (e) {} }, 100);
 }
+/* v708 (Mike): Windows - Desktop background. The switch on the Visualizer page puts the visualizer window behind the desktop icons,
+   over the whole screen it's on. The desktop takes the clicks then, so the radio's Visualizer tab (or closing the app) brings it back */
+const VBG = { on: false };
+(() => { const W = window.ghzDesktop && window.ghzDesktop.widget, L = document.getElementById('dvisBgL'), c = document.getElementById('dvisBg'); if (!W || !W.bgOk || !L || !c) return; L.hidden = false;
+  const set = on => { VBG.on = on; c.checked = on; if (on) root.dataset.vbg = '1'; else delete root.dataset.vbg; };
+  if (W.onVisBg) W.onVisBg(set);
+  c.addEventListener('change', async () => { if (!c.checked) { try { await W.visBg(false); } catch (e) {} return; }
+    if (!(VP.w && !VP.w.closed)) { visPop(null); await new Promise(r => setTimeout(r, 900)); }
+    let r = null; try { r = await W.visBg(true); } catch (e) {}
+    if (!r || !r.on) { c.checked = false; toast('Windows didn\'t let the visualizer go behind the desktop icons.'); } });
+  window.visBgOff = () => { if (!VBG.on) return false; W.visBg(false).catch(() => {}); return true; };
+})();
 /* v695 (Mike): in widget mode Sharing and Radio Tabs open in windows of their own too, like the visualizer (no more
    squeezing them into the widget). popOut moves a part of the page into a window opened by name (same page process,
    so its buttons keep working), with the page's styles and root attributes; closing that window puts the part back. */
@@ -12023,6 +12067,7 @@ ftPaint();
 dvisCv.addEventListener('click', e => {   // v254 (Mike): double-tap the left half for the previous visualizer, the right half for the next
   const r = dvisCv.getBoundingClientRect(), u = (e.clientX - r.left) / Math.max(1, r.width), t = performance.now(), L = dvisCv.lastTap;
   const side = root.dataset.vpop && u > .33 && u < .67 ? 0 : u < .5 ? -1 : 1;   /* v697 (Mike): in the visualizer window the middle third is full screen / windowed */
+  if (root.dataset.vbg) return;   /* v708 (Mike): as the desktop background, clicks do nothing */
   if (L && t - L.t < 420 && L.side === side) { dvisCv.lastTap = null; if (side) visStep(side); else try { window.ghzDesktop.widget.visFull(!VP.full); } catch (e2) {} } else dvisCv.lastTap = { t, side }; });
 
 /* the radio's sound, read once a frame */
