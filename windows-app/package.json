@@ -12,7 +12,8 @@
     "dist": "npm run prepare-www && electron-builder --win nsis --publish never"
   },
   "dependencies": {
-    "electron-updater": "^6.8.11"
+    "electron-updater": "^6.8.11",
+    "koffi": "^3.6.0"
   },
   "devDependencies": {
     "electron": "^45.8.3",
@@ -27,9 +28,13 @@
       "output": "dist",
       "buildResources": "build"
     },
+    "asarUnpack": [
+      "**/*.node"
+    ],
     "files": [
       "main.js",
       "preload.js",
+      "desktopbg.js",
       "www/**/*",
       "package.json"
     ],

@@ -224,7 +224,7 @@ const POPS = { ghzvis: { title: 'Ghz Tuner Visualizer', w: 960, h: 540, mw: 240,
 const popWins = {};   // frame name -> its open window
 let visWin = null, visFrom = null;
 const visState = () => { if (!visWin || visWin.isDestroyed()) return null;
-  return { open: true, face: visFrom, full: visWin.isFullScreen(), b: visWin.isFullScreen() ? (visWin.ghzB || visWin.getNormalBounds()) : visWin.getNormalBounds() }; };
+  return { open: true, face: visFrom, full: visWin.isFullScreen(), b: visWin.ghzBg && visWin.ghzBgB ? visWin.ghzBgB : visWin.isFullScreen() ? (visWin.ghzB || visWin.getNormalBounds()) : visWin.getNormalBounds() }; };
 function visKeep() { if (visWin && !visWin.isDestroyed()) { wd.vis = visState(); wSave(); } }
 function popsClose() { for (const k of Object.keys(popWins)) { const p = popWins[k]; if (p && !p.isDestroyed()) p.close(); } }
 let wExp = null, wRs = null, wBase = null, wMv = null;
@@ -260,7 +260,7 @@ function makePage() {
     const name = d.frameName; if (!POPS[name]) return;
     if (popWins[name] && !popWins[name].isDestroyed() && popWins[name] !== cw) popWins[name].close();
     popWins[name] = cw; cw.setMenu(null);
-    const keepB = () => { if (cw.isDestroyed() || cw.isFullScreen()) return; cw.ghzB = cw.getNormalBounds(); if (name !== 'ghzvis') { wd.pops = Object.assign({}, wd.pops, { [name]: cw.ghzB }); wSave(); } };
+    const keepB = () => { if (cw.isDestroyed() || cw.isFullScreen() || cw.ghzBg) return; cw.ghzB = cw.getNormalBounds(); if (name !== 'ghzvis') { wd.pops = Object.assign({}, wd.pops, { [name]: cw.ghzB }); wSave(); } };
     cw.on('moved', () => { keepB(); if (name === 'ghzvis') visKeep(); }); cw.on('resized', () => { keepB(); if (name === 'ghzvis') visKeep(); });
     cw.on('closed', () => { if (popWins[name] === cw) delete popWins[name]; });
     cw.ghzB = cw.getNormalBounds();
@@ -274,7 +274,7 @@ function makePage() {
     if (wd.vis && wd.vis.full && wd.vis.open) setTimeout(() => !cw.isDestroyed() && cw.setFullScreen(true), 300);
     setTimeout(tell, 400);
     /* v703 (Mike): in widget mode the visualizer window always stays behind the radio - whenever it comes forward, the widget goes back on top of it */
-    const under = () => setTimeout(() => { try { if (win && !win.isDestroyed() && win.ghzWidget && !wExp && !cw.isDestroyed() && win.isVisible() && !win.isMinimized()) win.moveTop(); } catch (e) {} }, 0);
+    const under = () => setTimeout(() => { try { if (win && !win.isDestroyed() && win.ghzWidget && !wExp && !cw.isDestroyed() && !cw.ghzBg && win.isVisible() && !win.isMinimized()) win.moveTop(); } catch (e) {} }, 0);
     for (const ev of ['focus', 'show', 'restore', 'enter-full-screen', 'leave-full-screen']) cw.on(ev, under); under(); setTimeout(under, 500);
   });
   wc.on('will-navigate', (ev, url) => { if (!url.startsWith(ORIGIN)) { ev.preventDefault(); if (/^https?:|^mailto:/i.test(url)) shell.openExternal(url); } });
@@ -320,6 +320,25 @@ ipcMain.on('ghz:winfo', e => { if (!page || e.sender !== page.webContents) { e.r
 ipcMain.handle('ghz:wremember', (e, on) => { wd.remember = !!on; wSave(); return wd.remember; });
 ipcMain.handle('ghz:visfrom', (e, face) => { visFrom = face || null; visKeep(); return true; });
 ipcMain.handle('ghz:visfull', (e, on) => { if (visWin && !visWin.isDestroyed()) visWin.setFullScreen(!!on); return true; });
+/* v708 (Mike): the visualizer window as a moving desktop background, behind the desktop icons (Windows only). While it's on the
+   window can't be clicked (the desktop gets the clicks), so the radio's Visualizer tab, the visualizer page's switch or closing the app
+   turns it off again */
+const DBG = require('./desktopbg');
+ipcMain.handle('ghz:visbg', (e, on) => {
+  const w = visWin; if (!w || w.isDestroyed()) return { on: false, ok: false };
+  const { screen } = require('electron');
+  if (on && !w.ghzBg) {
+    if (w.isFullScreen()) w.setFullScreen(false);
+    w.ghzBgB = w.getNormalBounds(); const d = screen.getDisplayMatching(w.ghzBgB), r = screen.dipToScreenRect ? screen.dipToScreenRect(null, d.bounds) : d.bounds;
+    w.ghzBg = true; w.setSkipTaskbar(true);
+    if (!DBG.on(w, r)) { w.ghzBg = false; w.setSkipTaskbar(false); return { on: false, ok: false }; }
+    if (page) page.webContents.send('ghz:visbgs', true); return { on: true, ok: true };
+  }
+  if (!on && w.ghzBg) { DBG.off(w); w.ghzBg = false; w.setSkipTaskbar(false); if (w.ghzBgB) w.setBounds(w.ghzBgB); w.show(); w.focus();
+    if (page) page.webContents.send('ghz:visbgs', false); }
+  return { on: !!w.ghzBg, ok: true };
+});
+ipcMain.on('ghz:visbgok', e => { e.returnValue = process.platform === 'win32' && DBG.ok(); });
 ipcMain.handle('ghz:wset', (e, on) => {   // into / out of widget mode: a new window (Windows can't add or remove a border on an open window), same page
   const old = wOf(e); if (!old || !!on === !!wd.on) return false;
   if (!old.ghzWidget) saveState(old); else if (wExp) { const b = wExp; wd.x = b.x; wd.y = b.y; }
@@ -394,6 +413,8 @@ app.on('window-all-closed', () => app.quit());
 
 app.whenReady().then(() => {
   protocol.handle(SCHEME, serve);
+  /* v708 (Mike: silent after the PC woke from sleep): tell the page so it opens the sound output again */
+  try { const { powerMonitor } = require('electron'); for (const ev of ['resume']) powerMonitor.on(ev, () => { try { if (page && !page.webContents.isDestroyed()) page.webContents.send('ghz:resume', ev); } catch (e) {} }); } catch (e) {}
   const ses = session.defaultSession;
   hookDownloads(ses);
   // The radio asks for nothing unusual; keep the defaults but allow fullscreen, sound and keeping storage
