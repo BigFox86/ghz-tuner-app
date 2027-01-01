@@ -1,4 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
+<!-- v712 (Mike): Windows - Exit desktop background button fades to faint but never disappears; the Desktop background switch moved after the visualizer ▶ arrow, the visualizer name box is half as long. -->
 <!-- v711 (Mike): Windows - Desktop background puts the visualizer in its full screen mode too (just the picture, no controls); leaving it restores the view it had. Its Effects / Options / Camera menus and full screen button are hidden while it is a background. -->
 <!-- v710 (Mike): Windows - Desktop background has a clickable Exit desktop background button in the top-left corner of the screen (its own small window; shows for 5 s at the start, then when the mouse goes into that corner). -->
 <!-- v709 (Mike): Visualizer sound (v698: other device audio / microphone feeding the visualizer) removed entirely - Mike: too complex for what it brings. Android VisAudio plugin + RECORD_AUDIO / screen sharing permissions, Windows loopback handler and the privacy page text went with it (privacy page back to: never uses the microphone). -->
@@ -2491,6 +2492,8 @@ body.win-open { overflow: hidden; }
 .dvis-bar .key { flex: none; width: 34px; height: 28px; padding: 0; font: 400 11px/1 Tahoma, Verdana, Arial, sans-serif; display: grid; place-items: center; }
 .dvis-bg { flex: none; display: flex; align-items: center; gap: 4px; font: 11px/1 Tahoma, "Segoe UI", Verdana, sans-serif; color: #000; white-space: nowrap; cursor: pointer; user-select: none; }   /* v708 (Mike): Windows - the visualizer as the desktop background */
 .dvis-bg[hidden] { display: none; } .dvis-bg input { margin: 0; }
+/* v712 (Mike): the switch sits after the ▶ (the arrows belong with the name), and the name is half as long as before */
+@media (min-width: 601px) { .dvis-bar:has(> .dvis-bg:not([hidden]))::after { content: ''; flex: 1 1 0; min-width: 0; } .dvis-bar:has(> .dvis-bg:not([hidden])) .dvis-bg { margin-left: 4px; } }
 @media (max-width: 600px) { .dvis-bg { display: none; } }
 .dvis-name { flex: 1; min-width: 0; height: 22px; box-sizing: border-box; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font: 400 12px/22px Tahoma, Verdana, Arial, sans-serif; color: #000; background: #fff; box-shadow: inset 1px 1px 0 #808080, inset -1px -1px 0 #fff, inset 2px 2px 0 #404040, inset -2px -2px 0 #dfdfdf; }
@@ -3156,8 +3159,8 @@ body.win-open { overflow: hidden; }
         <div class="dvis-bar">
           <button class="key" id="dvisPrev" aria-label="Previous visualizer">◀</button>
           <span class="dvis-name" id="dvisName" aria-live="polite"></span>
-          <label class="dvis-bg" id="dvisBgL" hidden title="Desktop background: the visualizer fills the screen behind your desktop icons. To leave it, move the mouse into the top-left corner of the screen and click Exit desktop background (or click the radio's Visualizer tab, or close the app)."><input type="checkbox" id="dvisBg"><span>Desktop background</span></label>
           <button class="key" id="dvisNext" aria-label="Next visualizer">▶</button>
+          <label class="dvis-bg" id="dvisBgL" hidden title="Desktop background: the visualizer fills the screen behind your desktop icons. To leave it, move the mouse into the top-left corner of the screen and click Exit desktop background (or click the radio's Visualizer tab, or close the app)."><input type="checkbox" id="dvisBg"><span>Desktop background</span></label>
         </div>
       </div>
       <div class="du-knob">

@@ -329,7 +329,8 @@ const DBG = require('./desktopbg');
 let bgExit = null, bgPoll = null;
 const EXIT_HTML = '<!DOCTYPE html><html><head><style>html,body{margin:0;background:transparent;overflow:hidden;user-select:none}'
   + 'button{position:absolute;left:8px;top:8px;display:flex;align-items:center;gap:8px;height:36px;padding:0 14px 0 10px;border:1px solid rgba(255,255,255,.6);border-radius:18px;'
-  + 'background:rgba(20,22,28,.9);color:#fff;font:13px Segoe UI,Tahoma,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.6)}button:hover{background:#2b6fd6}'
+  + 'background:rgba(20,22,28,.9);color:#fff;font:13px Segoe UI,Tahoma,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.6)}button:hover{background:#2b6fd6;opacity:1}'
+  + 'button{transition:opacity 1.6s}body.dim button{opacity:.35;transition-duration:2.4s}'
   + 'svg{width:16px;height:16px}</style></head><body><button onclick="console.log(\'ghz-bg-exit\')" title="Leave Desktop background">'
   + '<svg viewBox="0 0 16 16"><path d="M6 1.5v4.5H1.5M10 1.5v4.5h4.5M6 14.5V10H1.5M10 14.5V10h4.5" fill="none" stroke="#fff" stroke-width="1.8"/></svg>Exit desktop background</button></body></html>';
 function bgExitOn(w, d) {
@@ -340,12 +341,14 @@ function bgExitOn(w, d) {
   bgExit.setAlwaysOnTop(true, 'screen-saver'); bgExit.setMenu(null);
   bgExit.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(EXIT_HTML));
   bgExit.webContents.on('console-message', (...a) => { const m = a[0] && a[0].message != null ? a[0].message : a[2]; if (m === 'ghz-bg-exit') setTimeout(() => visBgSet(false), 0); });
-  let until = Date.now() + 5000, shown = false;
-  const show = on => { if (!bgExit || bgExit.isDestroyed() || on === shown) return; shown = on; if (on) bgExit.showInactive(); else bgExit.hide(); };
-  bgExit.once('ready-to-show', () => show(true));
+  /* v712 (Mike): it never goes away completely - it fades to faint, and lights up again near the corner */
+  let until = Date.now() + 5000, shown = true;
+  const show = on => { if (!bgExit || bgExit.isDestroyed() || on === shown) return; shown = on; bgExit.webContents.executeJavaScript(`document.body.classList.toggle('dim', ${!on})`).catch(() => {});
+    try { bgExit.setIgnoreMouseEvents(!on); } catch (e) {} };   // faint = clicks go through to the desktop icons under it
+  bgExit.once('ready-to-show', () => bgExit.showInactive());
   bgPoll = setInterval(() => { if (!bgExit || bgExit.isDestroyed()) return; const c = screen.getCursorScreenPoint();
     const inCorner = c.x >= wa.x && c.y >= wa.y && c.x < wa.x + 60 && c.y < wa.y + 60, onIt = c.x >= wa.x && c.y >= wa.y && c.x < wa.x + 250 && c.y < wa.y + 54;
-    if (inCorner || (shown && onIt)) until = Math.max(until, Date.now() + 2500);
+    if (inCorner || onIt) until = Math.max(until, Date.now() + 2500);
     show(Date.now() < until); }, 200);
 }
 function bgExitOff() { clearInterval(bgPoll); bgPoll = null; if (bgExit && !bgExit.isDestroyed()) bgExit.destroy(); bgExit = null; }
