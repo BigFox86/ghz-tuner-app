@@ -270,7 +270,7 @@ function makePage() {
     const tell = () => { if (page) page.webContents.send('ghz:visfs', cw.isFullScreen()); visKeep(); };
     cw.on('enter-full-screen', tell); cw.on('leave-full-screen', tell);
     cw.webContents.on('before-input-event', (ev, i) => { if (i.type === 'keyDown' && (i.key === 'F11' || (i.key === 'Escape' && cw.isFullScreen()))) { cw.setFullScreen(i.key === 'F11' ? !cw.isFullScreen() : false); ev.preventDefault(); } });
-    cw.on('closed', () => { if (visWin === cw) { visWin = null; if (!quitting && !switching && !mainClosing) { wd.vis = null; wSave(); } } });
+    cw.on('closed', () => { if (visWin === cw) { visWin = null; try { bgExitOff(); } catch (e) {} if (!quitting && !switching && !mainClosing) { wd.vis = null; wSave(); } } });
     if (wd.vis && wd.vis.full && wd.vis.open) setTimeout(() => !cw.isDestroyed() && cw.setFullScreen(true), 300);
     setTimeout(tell, 400);
     /* v703 (Mike): in widget mode the visualizer window always stays behind the radio - whenever it comes forward, the widget goes back on top of it */
@@ -324,20 +324,48 @@ ipcMain.handle('ghz:visfull', (e, on) => { if (visWin && !visWin.isDestroyed()) 
    window can't be clicked (the desktop gets the clicks), so the radio's Visualizer tab, the visualizer page's switch or closing the app
    turns it off again */
 const DBG = require('./desktopbg');
-ipcMain.handle('ghz:visbg', (e, on) => {
-  const w = visWin; if (!w || w.isDestroyed()) return { on: false, ok: false };
+/* v710 (Mike): clicks behind the desktop icons go to the desktop, so the way out is a small window of its own in the
+   top-left corner: it shows for a few seconds when the mode starts, then whenever the mouse goes into that corner */
+let bgExit = null, bgPoll = null;
+const EXIT_HTML = '<!DOCTYPE html><html><head><style>html,body{margin:0;background:transparent;overflow:hidden;user-select:none}'
+  + 'button{position:absolute;left:8px;top:8px;display:flex;align-items:center;gap:8px;height:36px;padding:0 14px 0 10px;border:1px solid rgba(255,255,255,.6);border-radius:18px;'
+  + 'background:rgba(20,22,28,.9);color:#fff;font:13px Segoe UI,Tahoma,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.6)}button:hover{background:#2b6fd6}'
+  + 'svg{width:16px;height:16px}</style></head><body><button onclick="console.log(\'ghz-bg-exit\')" title="Leave Desktop background">'
+  + '<svg viewBox="0 0 16 16"><path d="M6 1.5v4.5H1.5M10 1.5v4.5h4.5M6 14.5V10H1.5M10 14.5V10h4.5" fill="none" stroke="#fff" stroke-width="1.8"/></svg>Exit desktop background</button></body></html>';
+function bgExitOn(w, d) {
+  bgExitOff();
+  const { screen } = require('electron'), wa = d.bounds;
+  bgExit = new BrowserWindow({ x: wa.x, y: wa.y, width: 250, height: 54, frame: false, transparent: true, resizable: false, movable: false, minimizable: false, maximizable: false,
+    fullscreenable: false, skipTaskbar: true, alwaysOnTop: true, show: false, hasShadow: false, backgroundColor: '#00000000', webPreferences: { contextIsolation: true, sandbox: true } });
+  bgExit.setAlwaysOnTop(true, 'screen-saver'); bgExit.setMenu(null);
+  bgExit.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(EXIT_HTML));
+  bgExit.webContents.on('console-message', (...a) => { const m = a[0] && a[0].message != null ? a[0].message : a[2]; if (m === 'ghz-bg-exit') setTimeout(() => visBgSet(false), 0); });
+  let until = Date.now() + 5000, shown = false;
+  const show = on => { if (!bgExit || bgExit.isDestroyed() || on === shown) return; shown = on; if (on) bgExit.showInactive(); else bgExit.hide(); };
+  bgExit.once('ready-to-show', () => show(true));
+  bgPoll = setInterval(() => { if (!bgExit || bgExit.isDestroyed()) return; const c = screen.getCursorScreenPoint();
+    const inCorner = c.x >= wa.x && c.y >= wa.y && c.x < wa.x + 60 && c.y < wa.y + 60, onIt = c.x >= wa.x && c.y >= wa.y && c.x < wa.x + 250 && c.y < wa.y + 54;
+    if (inCorner || (shown && onIt)) until = Math.max(until, Date.now() + 2500);
+    show(Date.now() < until); }, 200);
+}
+function bgExitOff() { clearInterval(bgPoll); bgPoll = null; if (bgExit && !bgExit.isDestroyed()) bgExit.destroy(); bgExit = null; }
+function visBgSet(on) {
+  const w = visWin; if (!w || w.isDestroyed()) { bgExitOff(); return { on: false, ok: false }; }
   const { screen } = require('electron');
   if (on && !w.ghzBg) {
     if (w.isFullScreen()) w.setFullScreen(false);
     w.ghzBgB = w.getNormalBounds(); const d = screen.getDisplayMatching(w.ghzBgB), r = screen.dipToScreenRect ? screen.dipToScreenRect(null, d.bounds) : d.bounds;
     w.ghzBg = true; w.setSkipTaskbar(true);
     if (!DBG.on(w, r)) { w.ghzBg = false; w.setSkipTaskbar(false); return { on: false, ok: false }; }
+    try { bgExitOn(w, d); } catch (e) {}
     if (page) page.webContents.send('ghz:visbgs', true); return { on: true, ok: true };
   }
+  if (!on) bgExitOff();
   if (!on && w.ghzBg) { DBG.off(w); w.ghzBg = false; w.setSkipTaskbar(false); if (w.ghzBgB) w.setBounds(w.ghzBgB); w.show(); w.focus();
     if (page) page.webContents.send('ghz:visbgs', false); }
   return { on: !!w.ghzBg, ok: true };
-});
+}
+ipcMain.handle('ghz:visbg', (e, on) => visBgSet(on));
 ipcMain.on('ghz:visbgok', e => { e.returnValue = process.platform === 'win32' && DBG.ok(); });
 ipcMain.handle('ghz:wset', (e, on) => {   // into / out of widget mode: a new window (Windows can't add or remove a border on an open window), same page
   const old = wOf(e); if (!old || !!on === !!wd.on) return false;
