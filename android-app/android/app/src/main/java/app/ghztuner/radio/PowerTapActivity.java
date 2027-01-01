@@ -14,6 +14,7 @@ public class PowerTapActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        if (android.os.Build.VERSION.SDK_INT >= 27) setShowWhenLocked(true);   // v707: power works from the lock screen widget without unlocking
         overridePendingTransition(0, 0);
         try { RadioActionReceiver.handle(this, "power"); } catch (Exception e) { /* nothing to do */ }
         finish();

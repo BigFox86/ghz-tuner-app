@@ -66,6 +66,7 @@ public abstract class RadioWidget extends AppWidgetProvider {
 
     /** One widget picture for a size in dp: the face is drawn in its own shape, centred (fitCenter), buttons padded to it. */
     static RemoteViews buildAt(Context c, RadioWidget w, RadioState s, float wd, float hd) {
+        if (w instanceof Current) w = Current.face(s);   // v707: the face in use right now
         RadioArt.loadLogos(c.getResources());
         float d = c.getResources().getDisplayMetrics().density;
         int pw = Math.max(8, Math.round(wd * d)), ph = Math.max(8, Math.round(hd * d));
@@ -96,7 +97,7 @@ public abstract class RadioWidget extends AppWidgetProvider {
         android.content.SharedPreferences pr = c.getSharedPreferences("ghz_widget", Context.MODE_PRIVATE);
         boolean was = pr.getBoolean("drawnPower", s.power);
         if (was != s.power) { pr.edit().putBoolean("drawnPower", s.power).apply(); startFade(c, s.power); }
-        RadioWidget[] all = { new Analog(), new Digital(), new Desktop(), new AnalogMini(), new DigitalMini(), new DesktopMini() };
+        RadioWidget[] all = { new Analog(), new Digital(), new Desktop(), new AnalogMini(), new DigitalMini(), new DesktopMini(), new Current() };
         for (RadioWidget w : all) {
             if (fading() && w.fades()) continue;   // the fade draws these
             each(c, m, w, s);
@@ -139,8 +140,9 @@ public abstract class RadioWidget extends AppWidgetProvider {
                 fadeOnS = RadioState.load(app); fadeOnS.power = true;
                 float a = ease(t / (float) AN_MS), k = ease(t / (float) DG_MS), sc = ease(t / (float) DG_SCR_MS);
                 kAn = fadeOn ? a : 1 - a; kKeys = fadeOn ? k : 1 - k; kScr = fadeOn ? sc : 1 - sc;
-                if (!anFin) { anFin = t >= AN_MS; RadioState keep = fadeOff; if (anFin) fadeOff = null; each(app, m, new Analog(), s); each(app, m, new AnalogMini(), s); fadeOff = keep; }
-                if (!dgFin) { dgFin = t >= DG_MS; if (dgFin) fadeOff = null; each(app, m, new Digital(), s); each(app, m, new DigitalMini(), s); }
+                boolean cAn = !"digital".equals(s.face);   // v707: the current-face widget fades with its face
+                if (!anFin) { anFin = t >= AN_MS; RadioState keep = fadeOff; if (anFin) fadeOff = null; each(app, m, new Analog(), s); each(app, m, new AnalogMini(), s); if (cAn) each(app, m, new Current(), s); fadeOff = keep; }
+                if (!dgFin) { dgFin = t >= DG_MS; if (dgFin) fadeOff = null; each(app, m, new Digital(), s); each(app, m, new DigitalMini(), s); if (!cAn) each(app, m, new Current(), s); }
                 fadeOff = null; fadeOnS = null;
                 if (anFin && dgFin) { fadeT0 = 0; return; }   // last frames were drawn plain
                 fadeH.postDelayed(this, FRAME_MS);
@@ -212,5 +214,18 @@ public abstract class RadioWidget extends AppWidgetProvider {
         float[] range() { return RadioArt.MK; }
         int defW() { return 250; }
         int defH() { return 110; }
+    }
+
+    /* v707 (Mike: the currently selected radio face on the lock screen): one widget that always shows the face in use
+       (Analog, Digital or Desktop) and follows when you switch faces. It can go on the lock screen (Android 16 QPR2 and
+       later on Pixel phones; widgetCategory keyguard) as well as the home screen. */
+    public static class Current extends RadioWidget {
+        static RadioWidget face(RadioState s) { return "digital".equals(s.face) ? new Digital() : "desktop".equals(s.face) ? new Desktop() : new Analog(); }
+        boolean fades() { return true; }
+        int layout() { return R.layout.widget_analog; }
+        Bitmap draw(RadioState s, int w, int h) { return RadioArt.analog(s, w, h); }
+        float[] range() { return RadioArt.AN; }
+        int defW() { return 320; }
+        int defH() { return 160; }
     }
 }
