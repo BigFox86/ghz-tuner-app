@@ -1,4 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
+<!-- v717 (Mike): Windows - no coloured focus ring left on Power after switching to or from widget mode; the Radio Tabs window is shorter (480 px, it only has two options); Files window title. -->
 <!-- v716 (Mike: after leaving Desktop background the visualizer window sometimes came back smaller, in the narrow layout without the switch): Windows - its size and place are put back again until they hold, and its icon is set again. -->
 <!-- v715 (Mike): Windows - the faint Exit desktop background button fades further (20% instead of 35%). -->
 <!-- v714 (Mike: with a visualizer menu open, Desktop background showed only a strip at the top of the screen): Windows - waits for full screen to end before going behind the icons, puts the window back every second if anything moved it; open menu panels hidden too. -->
@@ -9156,7 +9157,8 @@ window.__wgOn = false;
     delete root.dataset.widget; delete root.dataset.wexp; check.inf = false; window.__setPopped = false; for (const k of ['t', 'r', 'b', 'l']) root.style.removeProperty('--wg-p' + k);
     document.querySelectorAll('#ftabs .ftg').forEach(g => { g.style.removeProperty('--wgx'); g.style.removeProperty('--wgy'); });
     try { ftPlace(); } catch (e) {} }
-  if (W.onMode) W.onMode(v => { on = v; window.__wgOn = v; label(); if (v) enter(); else leave(); try { visSize(); } catch (e) {} });
+  /* v717 (Mike): the page moving between windows left a button focused, drawing a coloured focus ring round Power - let go of it */
+  if (W.onMode) W.onMode(v => { try { const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur(); setTimeout(() => { const b = document.activeElement; if (b && b !== document.body && b.blur && !b.matches('input,select,textarea')) b.blur(); }, 400); } catch (e) {} on = v; window.__wgOn = v; label(); if (v) enter(); else leave(); try { visSize(); } catch (e) {} });
   if (on) enter();
   if (W.vis) { const f = W.vis.face; const reopen = () => setTimeout(() => { try { if (!f || (FT.vis[f] && FT.vis[f].by)) visPop(f || null); } catch (e) {} }, 600);   /* v693: the visualizer window as it was */
     if (window.__dfmReady) reopen(); else addEventListener('dfm-ready', reopen, { once: true }); }

@@ -217,8 +217,8 @@ if (startFresh) { wd.on = false; wd.vis = null; }
    there, and the radio (the widget) stays where it is. The page moves its visualizer screen into that window.
    v695 (Mike): Sharing and Radio Tabs pop out the same way (ghzshare, ghzft). */
 const POPS = { ghzvis: { title: 'Ghz Tuner Visualizer', w: 960, h: 540, mw: 240, mh: 150 },
-  ghzshare: { title: 'Ghz Tuner Sharing', w: 640, h: 720, mw: 360, mh: 420 },
-  ghzft: { title: 'Ghz Tuner Radio Tabs', w: 560, h: 640, mw: 340, mh: 380 },
+  ghzshare: { title: 'Ghz Tuner Files', w: 640, h: 720, mw: 360, mh: 420 },
+  ghzft: { title: 'Ghz Tuner Radio Tabs', w: 560, h: 480, mw: 340, mh: 300, hx: 480 },   // v717 (Mike): only two options, so a shorter window (hx = tallest it comes back)
   ghzset: { title: 'Ghz Tuner Settings', w: 700, h: 860, mw: 380, mh: 480 },   // v697 (Mike): Settings in widget mode
   ghzinfo: { title: "What's Playing", w: 560, h: 380, mw: 320, mh: 220 } };   // v706 (Mike): What's playing in widget mode   // v697 (Mike): Settings in widget mode
 const popWins = {};   // frame name -> its open window
@@ -253,7 +253,7 @@ function makePage() {
       const ok = v && require('electron').screen.getAllDisplays().some(d => { const a = d.workArea; return v.x < a.x + a.width - 60 && v.x + v.width > a.x + 60 && v.y < a.y + a.height - 40 && v.y + v.height > a.y; });
       return { action: 'allow', overrideBrowserWindowOptions: Object.assign({ width: P.w, height: P.h, minWidth: P.mw, minHeight: P.mh, title: P.title, backgroundColor: '#000000',
         autoHideMenuBar: true, frame: true, transparent: false, resizable: true, maximizable: true, fullscreenable: frameName === 'ghzvis', hasShadow: true, alwaysOnTop: false, show: true,
-        icon: appIcon() }, ok ? { x: v.x, y: v.y, width: v.width, height: v.height } : {}) };
+        icon: appIcon() }, ok ? { x: v.x, y: v.y, width: v.width, height: P.hx ? Math.min(v.height, P.hx) : v.height } : {}) };
     }
     if (/^https?:|^mailto:/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   wc.on('did-create-window', (cw, d) => {
