@@ -1,5 +1,7 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
 <!-- v706 (Mike): Windows widget - the face always lays out at its full width (760 / desktop players 652) and a window under 601 px is widened first, so it no longer comes up chunkier; the face's soft drop shadow only shows (fading in 5 s / out 4 s) with the mouse near the edge, like the frame and glyphs; What's playing opens in its own window (ghzinfo; Settings still closes it). All versions - the X goes back the way the user came (w.dataset.from), and with nothing left closes Settings; the copy/move drop-down says Copy to... / Move to.... -->
+<!-- v704 (Mike): on Android another player (YouTube, calls...) and the radio took turns pausing each other; he wants both playing together. The Android app now decodes MP3 tracks itself and plays them through Web Audio (GhzStream), which Android doesn't make take turns; other formats use the old player. -->
+<!-- v705 (Mike): the new Android player reads every format, not just MP3: M4A/AAC, WAV, FLAC, Ogg (Opus, Vorbis, FLAC) and WebM/MKA; anything else still uses the old player. -->
 <!-- v703 (Mike): Windows widget - the visualizer window always stays behind the radio (main.js moveTop). All versions - the X on a Settings sub page goes back a page (Back), a page opened straight from the Settings list still closes Settings; each station can have its own crossfade (station page > Crossfade: App setting / Own length / Off, st.xf, xfOf finds the station via XFS map); the face stars show a linked group's rating for its tracks; tracks get a Link mark beside Copy / Move / Remove (Link N in the bar); Copy / move to "A new lineup" makes one and opens its page; Star map - clusters fold back inside the top and bottom edges instead of wrapping, and the sky is laid out again when the window's shape changes (Startup view used to crop the top and bottom in wider windows). -->
 <!-- v700 (Mike): Windows widget - closing What's playing as Settings opened left the page scrolled inside the smaller window (top of the face hidden, frame too low); the bare widget now never scrolls. Updates page says "Ghz-Tuner-App:" instead of "This app:". Windows installer wizard shows the Vintage-A Ghz logo (windows-app/build/installerSidebar.bmp). -->
 <!-- v698 (Mike): Visualizer sound (Immersive options, off unless picked) - the visualizer can move with other sound on the device (Windows: whole sound mix via screen-share loopback; Android 10+: other apps via MediaProjection playback capture, VisAudio plugin, radio mixed in here; browser: share picker) or the microphone; only while a visualizer shows, never played/saved/sent; privacy page updated (microphone + screen sharing permissions, Visualizer sound section). -->
@@ -4622,11 +4624,690 @@ function everyOf(st, i) {
   return { every: songs / P.c[u], unitLen: P.units[u].idx.length, mix: P.mix };
 }
 
+/* v704 (Mike: on Android, YouTube and the radio took turns pausing each other - he wants both playing together, calls too).
+   Android's web player makes apps take turns with the sound: when another app plays, it pauses ours, and when ours
+   plays again it pauses theirs. Sound made by the radio's own audio engine (Web Audio) isn't part of that turn-taking.
+   So in the Android app each deck reads its track in pieces, decodes it itself (WebCodecs AudioDecoder) and plays it
+   through a small Web Audio player (AudioWorklet). GhzStream behaves like an <audio> element for the deck code.
+   v705 (Mike: teach it all the formats): MP3, M4A/AAC (and MP3 inside MP4), WAV, FLAC, Ogg (Opus, Vorbis, FLAC) and
+   WebM/MKA (Opus, Vorbis, FLAC, AAC). Anything else, a file that can't be read in pieces, or a decoder that fails plays
+   through a real <audio> element inside it, as before. localStorage dfm-stream '0' turns it off, '1' turns it on
+   outside the Android app (tests). */
+const ghzTask = (() => { const ch = new MessageChannel(), q = []; ch.port1.onmessage = () => { const f = q.shift(); if (f) f(); }; return f => { q.push(f); ch.port2.postMessage(0); }; })();   // like a media event: soon, and not slowed down in the background like timers
+function streamOn() {
+  let o = null; try { o = localStorage.getItem('dfm-stream'); } catch (e) {}
+  if (o === '0') return false;
+  if (typeof AudioDecoder !== 'function' || typeof AudioWorkletNode !== 'function' || !ctx || !ctx.audioWorklet) return false;
+  return o === '1' || !!(typeof RAD !== 'undefined' && RAD);
+}
+/* --- small byte helpers --- */
+const sAsc = (b, p, n) => { let s = ''; for (let i = 0; i < n && p + i < b.length; i++) s += String.fromCharCode(b[p + i]); return s; };
+const sU16 = (b, p) => (b[p] << 8) | b[p + 1], sU24 = (b, p) => (b[p] << 16) | (b[p + 1] << 8) | b[p + 2];
+const sU32 = (b, p) => ((b[p] << 24) >>> 0) + (b[p + 1] << 16) + (b[p + 2] << 8) + b[p + 3];
+const sU64 = (b, p) => sU32(b, p) * 4294967296 + sU32(b, p + 4);
+const sL16 = (b, p) => b[p] | (b[p + 1] << 8), sL32 = (b, p) => (b[p] | (b[p + 1] << 8) | (b[p + 2] << 16) | (b[p + 3] << 24)) >>> 0;
+const sL64 = (b, p) => sL32(b, p) + sL32(b, p + 4) * 4294967296;
+const sCat = (...a) => { const n = a.reduce((s, x) => s + x.length, 0), o = new Uint8Array(n); let k = 0; for (const x of a) { o.set(x, k); k += x.length; } return o; };
+const id3Len = b => b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33 ? 10 + ((b[6] & 127) << 21 | (b[7] & 127) << 14 | (b[8] & 127) << 7 | (b[9] & 127)) + (b[5] & 16 ? 10 : 0) : 0;
+
+/* ---------- MP3 ---------- */
+const MP3_BR = [[0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160]];
+const MP3_SR = { 1: [44100, 48000, 32000], 2: [22050, 24000, 16000], 2.5: [11025, 12000, 8000] };
+function mp3Hdr(b, i) {   // one MPEG audio layer III frame header at b[i], or null
+  if (i + 4 > b.length || b[i] !== 0xFF || (b[i + 1] & 0xE0) !== 0xE0) return null;
+  const v = (b[i + 1] >> 3) & 3, l = (b[i + 1] >> 1) & 3, bi = b[i + 2] >> 4, si = (b[i + 2] >> 2) & 3;
+  if (v === 1 || l !== 1 || bi === 0 || bi === 15 || si === 3) return null;
+  const ver = v === 3 ? 1 : v === 2 ? 2 : 2.5, br = MP3_BR[ver === 1 ? 0 : 1][bi], sr = MP3_SR[ver][si], pad = (b[i + 2] >> 1) & 1;
+  return { ver, br, sr, ch: (b[i + 3] >> 6) === 3 ? 1 : 2, spf: ver === 1 ? 1152 : 576, len: Math.floor((ver === 1 ? 144000 : 72000) * br / sr) + pad };
+}
+const mp3Same = (a, h) => h && h.ver === a.ver && h.sr === a.sr;
+function mp3Sync(b, i, ref) {   // first frame at or after i that the next frame confirms (random bytes that look like a header are skipped)
+  for (; i + 4 <= b.length; i++) {
+    const h = mp3Hdr(b, i); if (!h || (ref && !mp3Same(ref, h))) continue;
+    if (i + h.len + 4 > b.length) return { i, h, short: true };
+    const n = mp3Hdr(b, i + h.len); if (n && mp3Same(h, n)) return { i, h };
+  }
+  return null;
+}
+const FMT_MP3 = {
+  async probe(R) {
+    let b = R.head, base = 0, i = id3Len(b);
+    if (i && i + 4096 > b.length) { if (i >= R.total) return null; b = await R.read(i, 131072); base = i; i = 0; if (!b) return null; }
+    const s = mp3Sync(b, i); if (!s || s.short) return null;
+    const j = s.i, h = s.h, x = j + 4 + (h.ver === 1 ? (h.ch === 1 ? 17 : 32) : (h.ch === 1 ? 9 : 17));
+    let start = base + j, frames = 0, toc = null, delay = 0, pad = 0;
+    if (sAsc(b, x, 4) === 'Xing' || sAsc(b, x, 4) === 'Info') {
+      const f = sU32(b, x + 4); let p = x + 8;
+      if (f & 1) { frames = sU32(b, p); p += 4; }
+      if (f & 2) p += 4;
+      if (f & 4) { toc = b.slice(p, p + 100); p += 100; }
+      if (f & 8) p += 4;
+      if (/^(LAME|Lavf|Lavc|GOGO)/.test(sAsc(b, p, 4))) { delay = ((b[p + 21] << 4) | (b[p + 22] >> 4)) + 529; pad = Math.max(0, (((b[p + 22] & 15) << 8) | b[p + 23]) - 529); }
+      start += h.len;
+    } else if (sAsc(b, j + 36, 4) === 'VBRI') { frames = sU32(b, j + 36 + 14); start += h.len; }
+    let dur;
+    if (frames) dur = (frames * h.spf - delay - pad) / h.sr;
+    else {   // no header: average the frames read so far (CBR files come out exact)
+      let k = start - base, n = 0, by = 0;
+      while (n < 400) { const q = mp3Hdr(b, k); if (!q || !mp3Same(h, q) || k + q.len > b.length) break; by += q.len; n++; k += q.len; }
+      if (!n) return null;
+      dur = (R.total - start) / (by / n) * h.spf / h.sr;
+    }
+    return { codec: 'mp3', sr: h.sr, ch: h.ch, dur, lead: delay / h.sr, start, toc, spf: h.spf, ref: h, guess: true };
+  },
+  seek(I, t) {   // byte to start from; the time there is a guess (no index of frames in an MP3)
+    const all = I.total - I.start, k = Math.max(0, Math.min(0.9999, t / I.dur));
+    if (I.toc) { const p = k * 100, i = p | 0, a = I.toc[i], b = i < 99 ? I.toc[i + 1] : 256; return { pos: I.start + Math.floor((a + (b - a) * (p - i)) / 256 * all), t0: t, warm: 2 * I.spf / I.sr }; }
+    return { pos: I.start + Math.floor(k * all), t0: t, warm: 2 * I.spf / I.sr };
+  },
+  parse(I, S, b, eof) {
+    const out = []; let i = 0;
+    if (!S.synced) { const s = mp3Sync(b, 0, I.ref); if (!s) return { pkts: out, used: eof ? b.length : Math.max(0, b.length - 4), end: eof }; i = s.i; S.synced = true; S.t = S.t0; }
+    while (out.length < 300) {
+      let h = mp3Hdr(b, i); if (h && !mp3Same(I.ref, h)) h = null;
+      if (!h) { const s = mp3Sync(b, i + 1, I.ref); if (!s) { i = eof ? b.length : Math.max(i, b.length - 4); break; } i = s.i; h = s.h; }
+      if (i + h.len > b.length) break;
+      out.push({ data: b.subarray(i, i + h.len), ts: S.t }); S.t += h.spf / I.sr; i += h.len;
+    }
+    return { pkts: out, used: i, end: eof && i >= b.length - 4 };
+  }
+};
+
+/* ---------- WAV (plain PCM, decoded here) ---------- */
+const FMT_WAV = {
+  async probe(R) {
+    const b = R.head; if (sAsc(b, 0, 4) !== 'RIFF' || sAsc(b, 8, 4) !== 'WAVE') return null;
+    let p = 12, fmt = null;
+    while (p + 8 <= b.length) {
+      const id = sAsc(b, p, 4), n = sL32(b, p + 4);
+      if (id === 'fmt ') { let tag = sL16(b, p + 8); const ch = sL16(b, p + 10), sr = sL32(b, p + 12), align = sL16(b, p + 20), bits = sL16(b, p + 22); if (tag === 0xFFFE && n >= 40) tag = sL16(b, p + 32); fmt = { tag, ch, sr, align, bits }; }
+      else if (id === 'data') {
+        if (!fmt || !fmt.ch || !fmt.sr || !fmt.align) return null;
+        const ok = (fmt.tag === 1 && [8, 16, 24, 32].includes(fmt.bits)) || (fmt.tag === 3 && (fmt.bits === 32 || fmt.bits === 64));
+        if (!ok || fmt.align !== fmt.ch * fmt.bits / 8) return null;
+        const start = p + 8, size = n && n !== 0xFFFFFFFF ? Math.min(n, R.total - start) : R.total - start;
+        return { codec: 'pcm', sr: fmt.sr, ch: fmt.ch, dur: size / fmt.align / fmt.sr, lead: 0, start, end: start + size, pcm: fmt };
+      }
+      p += 8 + n + (n & 1);
+    }
+    return null;
+  },
+  seek(I, t) { const f = Math.floor(t * I.sr); return { pos: I.start + f * I.pcm.align, t0: f / I.sr, warm: 0 }; },
+  parse(I, S, b, eof) {
+    const A = I.pcm.align, room = I.end - S.pos, n = Math.floor(Math.min(b.length, room, I.sr * A / 2) / A) * A;
+    const end = room <= n || (eof && n === 0);
+    if (!n) return { pkts: [], used: eof ? b.length : 0, end };
+    return { pkts: [{ data: b.subarray(0, n), ts: (S.pos - I.start) / A / I.sr }], used: n, end };
+  }
+};
+class PcmDec {   // stands in for AudioDecoder for WAV: turns the samples into floats
+  constructor(o) { this.o = o; this.decodeQueueSize = 0; }
+  configure(c) { this.f = c.pcm; }
+  decode(k) {
+    const f = this.f, b = k.data, C = f.ch, n = b.length / f.align, pl = [], dv = new DataView(b.buffer, b.byteOffset, b.byteLength), by = f.bits / 8;
+    for (let c = 0; c < C; c++) pl.push(new Float32Array(n));
+    for (let i = 0; i < n; i++) for (let c = 0; c < C; c++) {
+      const p = i * f.align + c * by; let v;
+      if (f.tag === 3) v = by === 4 ? dv.getFloat32(p, true) : dv.getFloat64(p, true);
+      else if (by === 1) v = (b[p] - 128) / 128;
+      else if (by === 2) v = dv.getInt16(p, true) / 32768;
+      else if (by === 3) v = ((b[p] | (b[p + 1] << 8) | (b[p + 2] << 16)) << 8 >> 8) / 8388608;
+      else v = dv.getInt32(p, true) / 2147483648;
+      pl[c][i] = v;
+    }
+    const sr = f.sr, ts = k.timestamp;
+    this.o({ numberOfFrames: n, numberOfChannels: C, sampleRate: sr, timestamp: ts, copyTo: (d, o) => d.set(pl[o.planeIndex]), close() {} });
+  }
+  flush() { return Promise.resolve(); }
+  close() {}
+}
+
+/* ---------- FLAC ---------- */
+const FLAC_BS = [0, 192, 576, 1152, 2304, 4608, 0, 0, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768];
+const FLAC_SR = [0, 88200, 176400, 192000, 8000, 16000, 22050, 24000, 32000, 44100, 48000, 96000, 0, 0, 0, 0];
+function crc8(b, a, e) { let c = 0; for (let i = a; i < e; i++) { c ^= b[i]; for (let k = 0; k < 8; k++) c = c & 0x80 ? ((c << 1) ^ 7) & 255 : (c << 1) & 255; } return c; }
+function flacHdr(b, i, I) {   // a frame header at b[i] with a good checksum: {n first sample, bs block size}
+  if (i + 6 > b.length || b[i] !== 0xFF || (b[i + 1] & 0xFE) !== 0xF8) return null;
+  const bc = b[i + 2] >> 4, sc = b[i + 2] & 15, cc = b[i + 3] >> 4;
+  if (!bc || sc === 15 || cc > 10 || (b[i + 3] & 1)) return null;
+  let p = i + 4, v = b[p], k = 0;
+  if (v < 0x80) k = 0; else if ((v & 0xE0) === 0xC0) { k = 1; v &= 31; } else if ((v & 0xF0) === 0xE0) { k = 2; v &= 15; } else if ((v & 0xF8) === 0xF0) { k = 3; v &= 7; } else if ((v & 0xFC) === 0xF8) { k = 4; v &= 3; } else if ((v & 0xFE) === 0xFC) { k = 5; v &= 1; } else if (v === 0xFE) { k = 6; v = 0; } else return null;
+  p++;
+  for (let j = 0; j < k; j++, p++) { if (p >= b.length || (b[p] & 0xC0) !== 0x80) return null; v = v * 64 + (b[p] & 63); }
+  let bs = FLAC_BS[bc];
+  if (bc === 6) { bs = b[p] + 1; p++; } else if (bc === 7) { bs = sU16(b, p) + 1; p += 2; }
+  if (sc === 12) p++; else if (sc === 13 || sc === 14) p += 2;
+  if (p >= b.length || crc8(b, i, p) !== b[p]) return null;
+  return { n: b[i + 1] & 1 ? v : v * I.bs, bs };
+}
+function flacInfo(si) {   // STREAMINFO body (34 bytes)
+  return { bs: sU16(si, 0), sr: (si[10] << 12) | (si[11] << 4) | (si[12] >> 4), ch: ((si[12] >> 1) & 7) + 1, samples: (si[13] & 15) * 4294967296 + sU32(si, 14) };
+}
+const FLAC_PARSE = {   // frames: each runs to the next header whose first sample follows on from this one
+  parse(I, S, b, eof) {
+    const out = []; let i = 0;
+    if (!S.synced) {
+      for (; i + 16 <= b.length; i++) { const h = flacHdr(b, i, I); if (h) { S.h = h; S.synced = true; break; } }
+      if (!S.synced) return { pkts: out, used: eof ? b.length : Math.max(0, b.length - 16), end: eof };
+    }
+    while (out.length < 200) {
+      const h = S.h, want = h.n + h.bs; let j = -1;
+      for (let q = i + 8; q + 6 <= b.length; q++) { if (b[q] !== 0xFF) continue; const x = flacHdr(b, q, I); if (x && x.n === want) { j = q; S.h = x; break; } }
+      if (j < 0) { if (eof) { if (b.length - i > 2) out.push({ data: b.subarray(i), ts: h.n / I.sr }); return { pkts: out, used: b.length, end: true }; } break; }
+      out.push({ data: b.subarray(i, j), ts: h.n / I.sr }); i = j;
+    }
+    return { pkts: out, used: i, end: false };
+  }
+};
+const FMT_FLAC = {
+  async probe(R) {
+    let p = id3Len(R.head), b = await R.read(p, 65536); if (!b || sAsc(b, 0, 4) !== 'fLaC') return null;
+    p += 4; let si = null, st = null, last = false;
+    while (!last) {
+      const h = await R.read(p, 4); if (!h || h.length < 4) return null;
+      last = !!(h[0] & 0x80); const type = h[0] & 127, n = sU24(h, 1);
+      if (type === 0) si = await R.read(p + 4, 34);
+      else if (type === 3) { const s = await R.read(p + 4, n); if (s) { st = []; for (let k = 0; k + 18 <= s.length; k += 18) { const smp = sU64(s, k); if (smp < 2 ** 52) st.push({ n: smp, off: sU64(s, k + 8) }); } } }
+      p += 4 + n;
+    }
+    if (!si || si.length < 34) return null;
+    const f = flacInfo(si); if (!f.sr || !f.samples) return null;
+    return { codec: 'flac', desc: sCat(new Uint8Array([0x66, 0x4C, 0x61, 0x43, 0x80, 0, 0, 34]), si), sr: f.sr, ch: f.ch, bs: f.bs, dur: f.samples / f.sr, lead: 0, start: p, st };
+  },
+  seek(I, t) {
+    const n = t * I.sr;
+    if (I.st && I.st.length) { let best = null; for (const s of I.st) if (s.n <= n && (!best || s.n > best.n)) best = s; if (best) return { pos: I.start + best.off, warm: 0 }; }
+    return { pos: I.start + Math.floor(Math.max(0, t - 1) / I.dur * (I.total - I.start)), warm: 0 };
+  },
+  parse: FLAC_PARSE.parse
+};
+
+/* ---------- MP4 / M4A ---------- */
+async function mp4Boxes(R, a, e, want) {   // the boxes at the top of the file: their types and places
+  const out = {};
+  while (a + 8 <= e) {
+    const h = await R.read(a, 16); if (!h || h.length < 8) break;
+    let n = sU32(h, 0); const ty = sAsc(h, 4, 4); let hl = 8;
+    if (n === 1) { n = sU64(h, 8); hl = 16; } else if (n === 0) n = e - a;
+    if (n < hl) break;
+    if (!out[ty]) out[ty] = { a, n, hl };
+    if (want && out[want]) break;
+    a += n;
+  }
+  return out;
+}
+function mp4Kids(b, a, e) {   // child boxes inside a box that is already read
+  const out = [];
+  while (a + 8 <= e) { let n = sU32(b, a), hl = 8; if (n === 1) { n = sU64(b, a + 8); hl = 16; } else if (n === 0) n = e - a; if (n < hl || a + n > e) break; out.push({ t: sAsc(b, a + 4, 4), a, d: a + hl, e: a + n }); a += n; }
+  return out;
+}
+const mp4Find = (b, a, e, path) => { let box = { d: a, e }; for (const t of path) { box = mp4Kids(b, box.d, box.e).find(k => k.t === t); if (!box) return null; } return box; };
+function esdsCfg(b, a, e) {   // the decoder setup inside an esds box: {ot object type, asc}
+  let p = a + 4;
+  const tag = () => { const t = b[p++]; let n = 0; for (let k = 0; k < 4; k++) { const c = b[p++]; n = (n << 7) | (c & 127); if (!(c & 128)) break; } return { t, n }; };
+  let d = tag(); if (d.t !== 3) return null;
+  p += 2; const fl = b[p++]; if (fl & 0x80) p += 2; if (fl & 0x40) p += 1 + b[p]; if (fl & 0x20) p += 2;
+  d = tag(); if (d.t !== 4) return null;
+  const ot = b[p]; p += 13;
+  let asc = null; if (p < e) { d = tag(); if (d.t === 5) asc = b.slice(p, p + d.n); }
+  return { ot, asc };
+}
+const FMT_MP4 = {
+  async probe(R) {
+    if (sAsc(R.head, 4, 4) !== 'ftyp') return null;
+    const top = await mp4Boxes(R, 0, R.total, null), mv = top.moov; if (!mv || mv.n > 32 << 20 || top.moof) return null;
+    const b = await R.read(mv.a, mv.n); if (!b || b.length < mv.n) return null;
+    for (const tk of mp4Kids(b, mv.hl, b.length).filter(k => k.t === 'trak')) {
+      const hd = mp4Find(b, tk.d, tk.e, ['mdia', 'hdlr']); if (!hd || sAsc(b, hd.d + 8, 4) !== 'soun') continue;
+      const md = mp4Find(b, tk.d, tk.e, ['mdia', 'mdhd']); if (!md) continue;
+      const v1 = b[md.d] === 1, ts = sU32(b, md.d + (v1 ? 20 : 12));
+      const stbl = mp4Find(b, tk.d, tk.e, ['mdia', 'minf', 'stbl']); if (!stbl || !ts) continue;
+      const K = {}; for (const k of mp4Kids(b, stbl.d, stbl.e)) K[k.t] = k;
+      if (!K.stsd || !K.stts || !K.stsc || !(K.stsz || K.stz2) || !(K.stco || K.co64)) continue;
+      const en = K.stsd.d + 8, et = sAsc(b, en + 4, 4), ever = sU16(b, en + 16), ch = sU16(b, en + 24), esr = sU16(b, en + 32);
+      let kids = en + 36 + (ever === 1 ? 16 : ever === 2 ? 36 : 0), codec = null, desc;
+      if (et === 'mp4a') {
+        const es = mp4Kids(b, kids, en + sU32(b, en)).find(k => k.t === 'esds') || mp4Find(b, kids, en + sU32(b, en), ['wave', 'esds']);
+        const c = es && esdsCfg(b, es.d, es.e); if (!c) continue;
+        if (c.ot === 0x40 || c.ot === 0x66 || c.ot === 0x67) { if (!c.asc || !c.asc.length) continue; let aot = c.asc[0] >> 3; if (aot === 31) aot = 32 + (((c.asc[0] & 7) << 3) | (c.asc[1] >> 5)); codec = 'mp4a.40.' + aot; desc = c.asc; }
+        else if (c.ot === 0x6B || c.ot === 0x69) codec = 'mp3';
+      } else if (et === '.mp3') codec = 'mp3';
+      if (!codec) continue;
+      // sample table: where each packet sits and when it plays
+      const sz = K.stsz ? K.stsz : null, n = sz ? sU32(b, sz.d + 8) : sU32(b, K.stz2.d + 8); if (!n) continue;
+      const size = new Uint32Array(n);
+      if (sz) { const fix = sU32(b, sz.d + 4); for (let i = 0; i < n; i++) size[i] = fix || sU32(b, sz.d + 12 + i * 4); }
+      else { const fb = b[K.stz2.d + 7]; for (let i = 0; i < n; i++) size[i] = fb === 16 ? sU16(b, K.stz2.d + 12 + i * 2) : fb === 8 ? b[K.stz2.d + 12 + i] : (b[K.stz2.d + 12 + (i >> 1)] >> (i & 1 ? 0 : 4)) & 15; }
+      const co = K.stco || K.co64, nc = sU32(b, co.d + 4), cof = new Float64Array(nc);
+      for (let i = 0; i < nc; i++) cof[i] = K.co64 ? sU64(b, co.d + 8 + i * 8) : sU32(b, co.d + 8 + i * 4);
+      const off = new Float64Array(n), time = new Float64Array(n + 1);
+      { const sc = K.stsc.d, ne = sU32(b, sc + 4); let s = 0;
+        for (let e = 0; e < ne && s < n; e++) {
+          const fc = sU32(b, sc + 8 + e * 12) - 1, per = sU32(b, sc + 12 + e * 12), lc = e + 1 < ne ? sU32(b, sc + 8 + (e + 1) * 12) - 1 : nc;
+          for (let c = fc; c < lc && s < n; c++) { let o = cof[c]; for (let k = 0; k < per && s < n; k++) { off[s++] = o; o += size[s - 1]; } }
+        } }
+      { const st = K.stts.d, ne = sU32(b, st + 4); let s = 0, t = 0;
+        for (let e = 0; e < ne && s < n; e++) { const cnt = sU32(b, st + 8 + e * 8), dl = sU32(b, st + 12 + e * 8); for (let k = 0; k < cnt && s < n; k++) { time[s++] = t / ts; t += dl; } }
+        for (; s <= n; s++) time[s] = t / ts; }
+      let lead = 0; const el = mp4Find(b, tk.d, tk.e, ['edts', 'elst']);
+      if (el && sU32(b, el.d + 4) >= 1) { const mt = b[el.d] === 1 ? sU64(b, el.d + 16) : sU32(b, el.d + 12); if (mt > 0 && mt < 0x7FFFFFFF) lead = mt / ts; }
+      const sr = esr || 44100;
+      return { codec, desc, sr, ch: ch || 2, dur: time[n] - lead, lead, tab: { off, size, time, n } };
+    }
+    return null;
+  },
+  seek(I, t) {   // the packet a little before t (AAC needs one packet to warm up)
+    const T = I.tab.time; let lo = 0, hi = I.tab.n - 1; const x = Math.max(0, t + I.lead - 0.05);
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (T[m] <= x) lo = m; else hi = m - 1; }
+    return { k: lo, warm: 0 };
+  }
+};
+
+/* ---------- Ogg (Opus, Vorbis, FLAC) ---------- */
+function oggPage(b, i) {   // a page at b[i]: {hl header length, n total length, g granule, serial, cont, segs}
+  if (i + 27 > b.length || b[i] !== 0x4F || b[i + 1] !== 0x67 || b[i + 2] !== 0x67 || b[i + 3] !== 0x53 || b[i + 4] !== 0) return null;
+  const ns = b[i + 26]; if (i + 27 + ns > b.length) return { short: true };
+  let n = 0; for (let k = 0; k < ns; k++) n += b[i + 27 + k];
+  const hi = sL32(b, i + 10), lo = sL32(b, i + 6);
+  return { hl: 27 + ns, n: 27 + ns + n, g: hi === 0xFFFFFFFF && lo === 0xFFFFFFFF ? -1 : hi * 4294967296 + lo, serial: sL32(b, i + 14), cont: !!(b[i + 5] & 1), segs: b.subarray(i + 27, i + 27 + ns) };
+}
+function oggPackets(b, i, P, carry) {   // the packets a page finishes (carry = the unfinished one from the page before)
+  const out = []; let p = i + P.hl, cur = carry || null;
+  for (let k = 0; k < P.segs.length; k++) {
+    const l = P.segs[k], piece = b.subarray(p, p + l); p += l;
+    cur = cur ? sCat(cur, piece) : piece.slice();
+    if (l < 255) { out.push(cur); cur = null; }
+  }
+  return { out, carry: cur };
+}
+const opusDur = d => {   // samples (at 48 kHz) in one Opus packet, from its first bytes
+  if (!d.length) return 0; const c = d[0] >> 3, fs = c < 12 ? [480, 960, 1920, 2880][c & 3] : c < 16 ? [480, 960][c & 1] : [120, 240, 480, 960][c & 3], m = d[0] & 3;
+  return fs * (m === 0 ? 1 : m === 3 ? (d[1] & 63) : 2);
+};
+function xiphLace(ps) { const h = [ps.length - 1]; for (let k = 0; k < ps.length - 1; k++) { let n = ps[k].length; while (n >= 255) { h.push(255); n -= 255; } h.push(n); } return sCat(new Uint8Array(h), ...ps); }
+const FMT_OGG = {
+  async probe(R) {
+    const b = R.head; let P = oggPage(b, 0); if (!P || P.short) return null;
+    const serial = P.serial, hdr = []; let i = 0, carry = null;
+    while (hdr.length < 3 && i < b.length) {
+      P = oggPage(b, i); if (!P || P.short || i + P.n > b.length) break;
+      if (P.serial === serial) { const r = oggPackets(b, i, P, carry); carry = r.carry; hdr.push(...r.out); }
+      i += P.n;
+      if (hdr.length && sAsc(hdr[0], 0, 8) === 'OpusHead' && hdr.length >= 2) break;
+      if (hdr.length && hdr[0][0] === 0x7F && sAsc(hdr[0], 1, 4) === 'FLAC') break;
+    }
+    if (!hdr.length) return null;
+    const h0 = hdr[0]; let I;
+    if (sAsc(h0, 0, 8) === 'OpusHead') I = { codec: 'opus', desc: h0.slice(), sr: 48000, ch: h0[9], pre: sL16(h0, 10), gsr: 48000 };
+    else if (h0[0] === 1 && sAsc(h0, 1, 6) === 'vorbis' && hdr.length >= 3) I = { codec: 'vorbis', desc: xiphLace(hdr.slice(0, 3)), sr: sL32(h0, 12), ch: h0[11], pre: 0 };
+    else if (h0[0] === 0x7F && sAsc(h0, 1, 4) === 'FLAC' && sAsc(h0, 9, 4) === 'fLaC') { const si = h0.subarray(17, 51), f = flacInfo(si); I = { codec: 'flac', desc: sCat(new Uint8Array([0x66, 0x4C, 0x61, 0x43, 0x80, 0, 0, 34]), si), sr: f.sr, ch: f.ch, bs: f.bs, pre: 0, flac: true }; }
+    else return null;
+    if (!I.sr || !I.ch) return null;
+    I.gsr = I.gsr || I.sr; I.serial = serial; I.start = i; I.lead = I.pre / I.gsr;
+    // length = the last page's granule
+    const tl = Math.min(R.total, 65536), tail = await R.read(R.total - tl, tl); let g = -1;
+    if (tail) for (let k = tail.length - 27; k >= 0; k--) { if (tail[k] !== 0x4F) continue; const q = oggPage(tail, k); if (q && !q.short && q.serial === serial && q.g >= 0) { g = q.g; break; } }
+    if (g <= 0) return null;
+    I.dur = (g - I.pre) / I.gsr;
+    return I;
+  },
+  seek(I, t) { return { pos: I.start + Math.floor(Math.max(0, t - 0.5) / I.dur * (I.total - I.start)), warm: 0, ogg: true }; },
+  parse(I, S, b, eof) {
+    const out = []; let i = 0;
+    while (out.length < 300) {
+      if (i + 27 > b.length) break;
+      let P = oggPage(b, i);
+      if (!P) { const j = b.indexOf(0x4F, i + 1); if (j < 0) { i = b.length; break; } i = j; continue; }
+      if (P.short || i + P.n > b.length) break;
+      if (P.serial !== I.serial) { i += P.n; continue; }
+      if (!S.synced) {   // first page after a jump: its granule tells where the next packets begin
+        if (I.flac) { S.synced = true; S.carry = null; }
+        else { if (P.g >= 0) { S.g = P.g; S.synced = true; S.carry = null; S.skipCont = true; } i += P.n; continue; }
+      }
+      const r = oggPackets(b, i, P, S.skipCont && P.cont ? null : S.carry);
+      let list = r.out; if (S.skipCont && P.cont) list = list.slice(1); S.skipCont = false; S.carry = r.carry;
+      for (const d of list) {
+        if (!d.length) continue;
+        if (I.flac) { if (d[0] === 0xFF) { const h = flacHdr(d, 0, I); out.push({ data: d, ts: h ? h.n / I.sr : (S.g || 0) / I.gsr - I.lead }); } continue; }
+        if (I.codec === 'vorbis' && (d[0] & 1)) continue;   // a header packet
+        if (I.codec === 'opus' && (sAsc(d, 0, 8) === 'OpusTags' || sAsc(d, 0, 8) === 'OpusHead')) continue;
+        const ts = (S.g || 0) / I.gsr - I.lead; out.push({ data: d, ts });
+        if (I.codec === 'opus') S.g = (S.g || 0) + opusDur(d);
+      }
+      if (P.g >= 0 && I.codec !== 'opus') S.g = P.g;
+      i += P.n;
+    }
+    return { pkts: out, used: i, end: eof && i + 27 > b.length };
+  }
+};
+
+/* ---------- WebM / Matroska ---------- */
+function ebId(b, p) { const c = b[p]; if (c === undefined) return null; const n = c & 0x80 ? 1 : c & 0x40 ? 2 : c & 0x20 ? 3 : c & 0x10 ? 4 : 0; if (!n || p + n > b.length) return null; let v = 0; for (let k = 0; k < n; k++) v = v * 256 + b[p + k]; return { v, n }; }
+function ebSize(b, p) { const c = b[p]; if (c === undefined || !c) return null; let n = 1, m = 0x80; while (!(c & m)) { n++; m >>= 1; } if (p + n > b.length) return null; let v = c & (m - 1), all = v === m - 1; for (let k = 1; k < n; k++) { v = v * 256 + b[p + k]; if (b[p + k] !== 255) all = false; } return { v: all ? -1 : v, n }; }
+function ebEl(b, p) { const i = ebId(b, p); if (!i) return null; const s = ebSize(b, p + i.n); if (!s) return null; return { id: i.v, d: p + i.n + s.n, n: s.v, e: s.v < 0 ? -1 : p + i.n + s.n + s.v }; }
+const ebUint = (b, a, e) => { let v = 0; for (let p = a; p < e; p++) v = v * 256 + b[p]; return v; };
+const ebFloat = (b, a, e) => { const dv = new DataView(b.buffer, b.byteOffset + a, e - a); return e - a === 4 ? dv.getFloat32(0) : e - a === 8 ? dv.getFloat64(0) : 0; };
+function ebKids(b, a, e, f) { while (a < e) { const x = ebEl(b, a); if (!x || x.e < 0 || x.e > e) break; f(x); a = x.e; } }
+const MKV = { SEG: 0x18538067, SEEKHEAD: 0x114D9B74, INFO: 0x1549A966, TRACKS: 0x1654AE6B, CUES: 0x1C53BB6B, CLUSTER: 0x1F43B675, TC: 0xE7, SB: 0xA3, BG: 0xA0, BLOCK: 0xA1 };
+const FMT_MKV = {
+  async probe(R) {
+    const b = R.head; if (sU32(b, 0) !== 0x1A45DFA3) return null;
+    const eb = ebEl(b, 0); if (!eb || eb.e < 0) return null;
+    const sg = ebEl(b, eb.e); if (!sg || sg.id !== MKV.SEG) return null;
+    const seg = sg.d, segEnd = sg.e < 0 ? R.total : Math.min(R.total, sg.e);
+    let scale = 1e6, dur = 0, tr = null, cuesAt = -1, first = -1, p = seg;
+    const body = async x => (x.e <= b.length ? b.subarray(x.d, x.e) : await R.read(x.d, x.n));
+    for (let guard = 0; p < segEnd && guard < 64; guard++) {
+      let h = p + 12 <= b.length ? b.subarray(p, p + 12) : await R.read(p, 12); if (!h) break;
+      const x = ebEl(h, 0); if (!x) break;
+      const X = { id: x.id, d: p + x.d, n: x.n, e: x.n < 0 ? -1 : p + x.e };
+      if (X.id === MKV.CLUSTER) { first = p; if (cuesAt >= 0 || X.e < 0) break; p = X.e; continue; }
+      if (X.e < 0) break;
+      if (X.id === MKV.SEEKHEAD) { const s = await body(X); if (s) ebKids(s, 0, s.length, e => { if (e.id !== 0x4DBB) return; let id = 0, pos = -1; ebKids(s, e.d, e.e, f => { if (f.id === 0x53AB) id = ebUint(s, f.d, f.e); if (f.id === 0x53AC) pos = ebUint(s, f.d, f.e); }); if (id === MKV.CUES && pos >= 0) cuesAt = seg + pos; }); }
+      else if (X.id === MKV.INFO) { const s = await body(X); if (s) ebKids(s, 0, s.length, e => { if (e.id === 0x2AD7B1) scale = ebUint(s, e.d, e.e); if (e.id === 0x4489) dur = ebFloat(s, e.d, e.e); }); }
+      else if (X.id === MKV.TRACKS) { const s = await body(X); if (s) ebKids(s, 0, s.length, e => { if (e.id !== 0xAE || tr) return; const t = { delay: 0 }; ebKids(s, e.d, e.e, f => { if (f.id === 0xD7) t.num = ebUint(s, f.d, f.e); else if (f.id === 0x83) t.type = ebUint(s, f.d, f.e); else if (f.id === 0x86) t.codec = sAsc(s, f.d, f.e - f.d); else if (f.id === 0x63A2) t.priv = s.slice(f.d, f.e); else if (f.id === 0x56AA) t.delay = ebUint(s, f.d, f.e); else if (f.id === 0xE1) ebKids(s, f.d, f.e, g => { if (g.id === 0xB5) t.sr = ebFloat(s, g.d, g.e); if (g.id === 0x9F) t.ch = ebUint(s, g.d, g.e); }); }); if (t.type === 2) tr = t; }); }
+      else if (X.id === MKV.CUES) cuesAt = p;
+      p = X.e;
+      if (first >= 0 && cuesAt >= 0) break;
+    }
+    if (!tr || first < 0 || !dur) return null;
+    const C = { A_OPUS: 'opus', A_VORBIS: 'vorbis', A_FLAC: 'flac', A_AAC: 'mp4a.40.2', 'A_MPEG/L3': 'mp3' }[tr.codec] || (/^A_AAC/.test(tr.codec) ? 'mp4a.40.2' : null);
+    if (!C) return null;
+    let codec = C, desc = tr.priv;
+    if (C === 'mp4a.40.2' && desc && desc.length) { let aot = desc[0] >> 3; if (aot === 31) aot = 32 + (((desc[0] & 7) << 3) | (desc[1] >> 5)); codec = 'mp4a.40.' + aot; }
+    if ((C === 'opus' || C === 'vorbis' || C === 'flac') && !desc) return null;
+    let sr = Math.round(tr.sr || 0), ch = tr.ch || 1;
+    if (C === 'opus') { sr = 48000; if (desc && desc.length > 9) ch = desc[9]; }
+    if (C === 'flac' && desc && desc.length >= 42) { const f = flacInfo(desc.subarray(8, 42)); sr = f.sr; ch = f.ch; }
+    if (!sr) return null;
+    const I = { codec, desc, sr, ch, dur: dur * scale / 1e9, lead: tr.delay / 1e9, scale, track: tr.num, first, seg, cues: null };
+    if (C === 'opus' && !I.lead && desc && desc.length > 11) I.lead = sL16(desc, 10) / 48000;
+    if (cuesAt >= 0) { const h = await R.read(cuesAt, 12), x = h && ebEl(h, 0); if (x && x.id === MKV.CUES && x.n > 0 && x.n < 8 << 20) { const s = await R.read(cuesAt + x.d, x.n); if (s) { const cs = []; ebKids(s, 0, s.length, e => { if (e.id !== 0xBB) return; let t = -1, pos = -1; ebKids(s, e.d, e.e, f => { if (f.id === 0xB3) t = ebUint(s, f.d, f.e); if (f.id === 0xB7) ebKids(s, f.d, f.e, g => { if (g.id === 0xF1) pos = ebUint(s, g.d, g.e); }); }); if (t >= 0 && pos >= 0) cs.push({ t: t * scale / 1e9, pos: seg + pos }); }); if (cs.length) I.cues = cs; } } }
+    return I;
+  },
+  seek(I, t) {
+    const x = Math.max(0, t - 0.1);
+    if (I.cues) { let best = I.cues[0]; for (const c of I.cues) if (c.t <= x && c.t >= best.t) best = c; if (best.t <= x) return { pos: best.pos, warm: 0 }; return { pos: I.first, warm: 0 }; }
+    return { pos: x < 1 ? I.first : I.first + Math.floor(Math.max(0, x - 1) / I.dur * (I.total - I.first)), warm: 0 };
+  },
+  parse(I, S, b, eof) {
+    const out = []; let p = 0;
+    if (!S.synced) {   // find a cluster: its id, a size, and a Timecode (or Matroska's checksum) first inside it
+      for (; p + 16 <= b.length; p++) { if (b[p] !== 0x1F || b[p + 1] !== 0x43 || b[p + 2] !== 0xB6 || b[p + 3] !== 0x75) continue; const x = ebEl(b, p); if (x && (b[x.d] === 0xE7 || b[x.d] === 0xBF)) { S.synced = true; break; } }
+      if (!S.synced) return { pkts: out, used: eof ? b.length : Math.max(0, b.length - 16), end: eof };
+    }
+    while (out.length < 300) {
+      const x = ebEl(b, p); if (!x) break;
+      if (x.id === MKV.CLUSTER || x.id === MKV.BG || x.id === MKV.SEG) { p = x.d; continue; }   // step inside
+      if (x.e < 0) return { pkts: out, used: b.length, end: true };
+      if (x.id === MKV.TC) { if (x.e > b.length) break; S.ct = ebUint(b, x.d, x.e); p = x.e; continue; }
+      if (x.id === MKV.SB || x.id === MKV.BLOCK) {
+        if (x.e > b.length) break;
+        const tn = ebSize(b, x.d); if (!tn) { p = x.e; continue; }
+        if (tn.v === I.track) {
+          const q = x.d + tn.n, rel = (b[q] << 8 | b[q + 1]) << 16 >> 16, lace = (b[q + 2] >> 1) & 3, ts = ((S.ct || 0) + rel) * I.scale / 1e9 - I.lead;
+          let d = q + 3;
+          if (!lace) out.push({ data: b.subarray(d, x.e), ts });
+          else {   // several packets in one block
+            const cnt = b[d++] + 1, ln = [];
+            if (lace === 1) { for (let k = 0; k < cnt - 1; k++) { let n = 0, c; do { c = b[d++]; n += c; } while (c === 255); ln.push(n); } }
+            else if (lace === 3) { let s = ebSize(b, d); ln.push(s.v); d += s.n; for (let k = 1; k < cnt - 1; k++) { const y = ebSize(b, d), bias = 2 ** (7 * y.n - 1) - 1; ln.push(ln[k - 1] + y.v - bias); d += y.n; } }
+            else { const each = Math.floor((x.e - d) / cnt); for (let k = 0; k < cnt - 1; k++) ln.push(each); }
+            const used = ln.reduce((s, v) => s + v, 0); ln.push(x.e - d - used);
+            for (const n of ln) { out.push({ data: b.subarray(d, d + n), ts }); d += n; }
+          }
+        }
+        p = x.e; continue;
+      }
+      if (x.e > b.length) { if (x.n > 65536) return { pkts: out, used: p, skipTo: S.pos + x.e }; break; }   // something big that isn't sound (cues, tags, pictures): jump over it
+      p = x.e;
+    }
+    return { pkts: out, used: p, end: eof && p >= b.length - 2 };
+  }
+};
+
+const STREAM_FMTS = [FMT_WAV, FMT_FLAC, FMT_OGG, FMT_MKV, FMT_MP4, FMT_MP3];
+const STREAM_PCM = `class GhzPcm extends AudioWorkletProcessor {
+  constructor() { super(); this.q = []; this.p = 0; this.id = 0; this.on = false; this.used = 0; this.held = 0; this.n = 0; this.under = false;
+    this.port.onmessage = e => { const m = e.data;
+      if (m.t === 'push') { if (m.id === this.id) { this.q.push(m); this.held += m.a.length; } }
+      else if (m.t === 'clear') { this.q = []; this.p = 0; this.id = m.id; this.used = 0; this.held = 0; this.under = false; }
+      else if (m.t === 'on') { this.on = m.on; this.n = 0; }
+      else if (m.t === 'close') this.dead = true; }; }
+  process(ins, outs) {
+    if (this.dead) return false;
+    const o = outs[0], L = o[0], R = o[1] || o[0], N = L.length;
+    if (!this.on) return true;
+    let k = 0;
+    while (k < N && this.q.length) {
+      const c = this.q[0], a = c.a, b = c.b || a, len = a.length, st = c.sr / sampleRate;
+      let p = this.p;
+      while (k < N && p < len) { const i = p | 0, f = p - i, j = i + 1 < len ? i + 1 : i; L[k] = a[i] + (a[j] - a[i]) * f; R[k] = b[i] + (b[j] - b[i]) * f; k++; p += st; }
+      if (p >= len) { this.q.shift(); this.used += len; this.held -= len; this.p = p - len; } else this.p = p;
+    }
+    this.under = k < N;
+    if (++this.n % 12 === 0 || this.under) { const u = this.used + (this.p | 0); this.port.postMessage({ id: this.id, used: u, held: this.held - (this.p | 0), under: this.under, ct: currentTime }); }
+    return true;
+  }
+}
+registerProcessor('ghz-pcm', GhzPcm);`;
+let streamMod = null;
+const streamReady = ac => streamMod || (streamMod = ac.audioWorklet.addModule(URL.createObjectURL(new Blob([STREAM_PCM], { type: 'application/javascript' }))));
+const STREAM_LEAD = 10, STREAM_PIECE = 262144;
+class GhzStream extends EventTarget {
+  constructor(ac) {
+    super(); this.ac = ac; this.out = ac.createGain(); this.preload = 'auto'; this.loop = false; this.volume = 1;
+    this.a = null; this.node = null; this.gen = 0; this.sg = 0; this._src = ''; this._clear();
+    try { if (localStorage.getItem('dfm-stream') === '1') (window.__ghzSt || (window.__ghzSt = [])).push(this); } catch (e) {}   // tests only
+  }
+  _fire(n, g) { ghzTask(() => { if (g == null || g === this.gen) this.dispatchEvent(new Event(n)); }); }
+  _clear() {
+    this.gen++; this.sg++; this.mode = null; this.info = null; this.F = null; this.rs = 0; this.dur = NaN; this.pz = true; this.end = false; this.sk = false; this.err = null;
+    this.pos = 0; this.live = false; this.base = 0; this.used = 0; this.held = 0; this.rct = 0; this.under = false; this.pushed = 0; this.done = false; this.wait = false; this.started = false; this.osr = 0;
+    if (this.dec) { try { this.dec.close(); } catch (e) {} } this.dec = null;
+    if (this.node) { this.node.port.postMessage({ t: 'on', on: false }); this.node.port.postMessage({ t: 'clear', id: this.sg }); }
+    if (this.a) { try { this.a.pause(); this.a.removeAttribute('src'); this.a.load(); } catch (e) {} }
+  }
+  get src() { return this._src; }
+  set src(u) { this._clear(); this._src = u || ''; if (u) this._open(u, this.gen); }
+  getAttribute(n) { return n === 'src' ? this._src || null : null; }
+  removeAttribute(n) { if (n === 'src') this.src = ''; }
+  load() { if (this._src) this.src = this._src; else this._clear(); }
+  close() { this._clear(); if (this.node) { this.node.port.postMessage({ t: 'close' }); try { this.node.disconnect(); } catch (e) {} this.node = null; } }
+  get paused() { return this.mode === 'el' ? this.a.paused : this.pz; }
+  get ended() { return this.mode === 'el' ? this.a.ended : this.end; }
+  get seeking() { return this.mode === 'el' ? this.a.seeking : this.sk; }
+  get readyState() { return this.mode === 'el' ? this.a.readyState : this.rs; }
+  get duration() { return this.mode === 'el' ? this.a.duration : this.dur; }
+  get error() { return this.mode === 'el' ? this.a.error : this.err; }
+  get currentTime() {
+    if (this.mode === 'el') return this.a.currentTime;
+    if (!this.live || this.pz) return this.pos;
+    if (!this.osr) return this.base;
+    const sr = this.osr, run = this.under || this.wait ? 0 : Math.max(0, Math.min(0.5, this.ac.currentTime - this.rct)) * sr;
+    return Math.min(this.base + (this.used + run) / sr, this.base + this.pushed / sr);
+  }
+  set currentTime(t) {
+    t = Math.max(0, +t || 0);
+    if (this.mode === 'el') { this.a.currentTime = t; return; }
+    this.pos = t; this.end = false;
+    if (this.info && !this.pz) this._seek(t); else this.live = false;
+  }
+  play() {
+    if (this.mode === 'el') return this.a.play();
+    const was = this.pz; this.pz = false; this.end = false;
+    if (this.info && was) { if (this.live) { this.node.port.postMessage({ t: 'on', on: true }); this.rct = this.ac.currentTime; this._fire('playing', this.gen); this._pump(this.sg); } else if (this.started) this._seek(this.pos); }
+    return Promise.resolve();
+  }
+  pause() {
+    if (this.mode === 'el') { this.a.pause(); return; }
+    if (this.pz) return;
+    if (this.live) this.pos = this.currentTime;
+    this.pz = true; if (this.node) this.node.port.postMessage({ t: 'on', on: false });
+    this._fire('pause', this.gen);
+  }
+  async _read(u, a, n) {   // bytes a .. a+n-1 of the file (fewer at its end), and its size
+    const q = await fetch(u, { headers: { Range: 'bytes=' + a + '-' + (a + n - 1) } });
+    const m = /\/(\d+)\s*$/.exec(q.headers.get('Content-Range') || '');
+    if (q.status !== 206 || !m) { try { q.body && q.body.cancel(); } catch (e) {} return null; }
+    return { b: new Uint8Array(await q.arrayBuffer()), total: +m[1] };
+  }
+  async _open(u, g) {
+    let info = null, F = null;
+    try {
+      await streamReady(this.ac);
+      const r = await this._read(u, 0, 262144);
+      if (r) {
+        const R = { head: r.b, total: r.total, read: async (a, n) => { if (a >= r.total) return new Uint8Array(0); if (a + n <= r.b.length) return r.b.subarray(a, a + n); const x = await this._read(u, a, Math.min(n, r.total - a)); return x && x.b; } };
+        for (const f of STREAM_FMTS) { let I = null; try { I = await f.probe(R); } catch (e) { I = null; } if (g !== this.gen) return; if (I && I.dur > 0.5) { I.total = r.total; info = I; F = f; break; } }
+      }
+      if (info && info.codec !== 'pcm') { const c = { codec: info.codec, sampleRate: info.sr, numberOfChannels: info.ch }; if (info.desc) c.description = info.desc; if (!(await AudioDecoder.isConfigSupported(c)).supported) info = null; }
+    } catch (e) { info = null; }
+    if (g !== this.gen) return;
+    if (!info) return this._useEl(u, g);
+    if (!this.node) {
+      this.node = new AudioWorkletNode(this.ac, 'ghz-pcm', { numberOfInputs: 0, outputChannelCount: [2] });
+      this.node.connect(this.out);
+      this.node.port.onmessage = e => this._rep(e.data);
+    }
+    this.mode = 'stream'; this.info = info; this.F = F; this.dur = info.dur; this.rs = 4;
+    this._fire('loadedmetadata', g); this._fire('loadeddata', g); this._fire('canplay', g); this._fire('canplaythrough', g);
+    ghzTask(() => { if (g === this.gen && !this.pz && !this.live) this._seek(this.pos); this.started = true; });   // the deck's loadedmetadata sets the spot first
+  }
+  _useEl(u, g) {
+    if (!this.a) {
+      this.a = new Audio(); this.a.preload = 'auto';
+      this.ac.createMediaElementSource(this.a).connect(this.out);
+      for (const n of ['loadedmetadata', 'loadeddata', 'canplay', 'canplaythrough', 'playing', 'waiting', 'pause', 'seeking', 'seeked', 'ended', 'error']) this.a.addEventListener(n, () => { if (this.mode === 'el') this.dispatchEvent(new Event(n)); });
+    }
+    const p = this.pos, play = !this.pz;
+    this.mode = 'el'; this.a.src = u;
+    if (p) { try { this.a.currentTime = p; } catch (e) {} }
+    if (play) this.a.play().catch(() => {});
+  }
+  _newDec(sg) {
+    const I = this.info, o = ad => this._out(ad, sg);
+    if (this.dec) { try { this.dec.close(); } catch (e) {} }
+    if (I.codec === 'pcm') { this.dec = new PcmDec(o); this.dec.configure({ pcm: Object.assign({ sr: I.sr }, I.pcm) }); return; }
+    this.dec = new AudioDecoder({ output: o, error: e => { if (sg === this.sg) this._fail('decode', e); } });
+    const c = { codec: I.codec, sampleRate: I.sr, numberOfChannels: I.ch }; if (I.desc) c.description = I.desc;
+    this.dec.configure(c);
+  }
+  _seek(t) {
+    const I = this.info, sg = ++this.sg, top = t < 0.05;
+    this.live = true; this.sk = true; this.wait = true; this.done = false; this.end = false; this.used = 0; this.held = 0; this.pushed = 0; this.under = false; this.rs = 2;
+    this.want = top ? 0 : t; this.top = top; this.tries = 0; this.skipT = null; this.skipS = 0; this.base = this.want; this.fedT = this.want;
+    this.node.port.postMessage({ t: 'clear', id: sg }); this.node.port.postMessage({ t: 'on', on: true }); this.rct = this.ac.currentTime;
+    this._newDec(sg);
+    this._from(top ? (I.tab ? { k: 0 } : this.F === FMT_MKV ? { pos: I.first } : { pos: I.start, t0: 0 }) : this.F.seek(I, t), top, sg);
+  }
+  _from(r, top, sg) {   // start reading at a seek point
+    const I = this.info;
+    this.S = { synced: !!(top && (this.F === FMT_MP3 || this.F === FMT_OGG)), t0: r.t0 != null ? r.t0 : 0, g: 0 };
+    this.S.t = this.S.t0;
+    this.k = r.k != null ? r.k : -1; this.fpos = r.pos != null ? r.pos : 0; this.S.pos = this.fpos; this.buf = new Uint8Array(0); this.eof = false; this.warm = r.warm || 0; this.first = true;
+    this._pump(sg);
+  }
+  _firstPkt(ts, sg) {   // the first packet after a jump: work out how much to drop so sound starts right at the spot
+    const I = this.info;
+    if (this.top) { this.skipT = I.guess ? I.lead : Math.max(0, -ts); this.base = 0; return true; }   // ts already counts the lead-in as before 0
+    if (I.guess) { this.skipT = this.warm; this.base = this.want + this.warm; return true; }
+    const d = this.want - ts;
+    if ((d < -0.3 || d > 12) && this.tries < 6 && this.k < 0) {   // landed too far from the spot: try again closer (files with no index)
+      this.tries++;
+      const bps = (I.total - (I.start || I.first || 0)) / I.dur, pos = Math.max(I.start || I.first || 0, Math.floor(this.S.pos0 - (d < 0 ? (-d + 1.5) : -(d - 1.5)) * bps));
+      this.S = { synced: false, t0: 0 }; this.fpos = pos; this.S.pos = pos; this.buf = new Uint8Array(0); this.eof = false; this._newDec(sg);
+      return false;
+    }
+    if (d >= 0) { this.skipT = d; this.base = this.want; } else { this.skipT = 0; this.base = ts; }
+    return true;
+  }
+  _out(ad, sg) {
+    if (sg !== this.sg) { ad.close(); return; }
+    if (!this.osr) this.osr = ad.sampleRate;
+    if (this.skipT != null) { this.skipS = Math.round(this.skipT * ad.sampleRate); this.skipT = null; }
+    let n = ad.numberOfFrames, o = 0;
+    if (this.skipS > 0) { const d = Math.min(this.skipS, n); this.skipS -= d; if (d === n) { ad.close(); return; } o = d; }
+    const c = ad.numberOfChannels, sr = ad.sampleRate, a = new Float32Array(n), b = c > 1 ? new Float32Array(n) : null;   // (read before close: a closed AudioData says 0)
+    try { ad.copyTo(a, { planeIndex: 0, format: 'f32-planar' }); if (b) ad.copyTo(b, { planeIndex: 1, format: 'f32-planar' }); } catch (e) { ad.close(); return; }
+    ad.close();
+    const A = o ? a.subarray(o) : a, B = b ? (o ? b.subarray(o) : b) : null;
+    this.pushed += A.length;
+    this.node.port.postMessage({ t: 'push', id: sg, a: A, b: B, sr }, B ? [A.buffer, B.buffer] : [A.buffer]);
+    if (this.sk) { this.sk = false; this._fire('seeked', this.gen); }
+  }
+  _rep(m) {
+    if (m.id !== this.sg || this.mode !== 'stream' || !this.live) return;
+    this.used = m.used; this.held = m.held; this.rct = m.ct;
+    this.under = m.under && !this.pz;
+    if (this.wait && (m.held > (this.osr || 44100) * 0.3 || (this.done && m.held > 0))) { this.wait = false; this.rs = 4; this._fire('canplay', this.gen); this._fire('playing', this.gen); }
+    else if (this.under && !this.pz) {
+      if (this.done && m.held <= 0) { this.end = true; this.pz = true; this.live = false; this.pos = this.dur; this.node.port.postMessage({ t: 'on', on: false }); this._fire('pause', this.gen); this._fire('ended', this.gen); return; }
+      if (!this.wait) { this.wait = true; this.rs = 2; this._fire('waiting', this.gen); }
+    }
+    if (!this.pz) this._pump(this.sg);
+  }
+  _fail(why, e) {
+    if (this.mode !== 'stream') return;
+    this.err = { code: why === 'decode' ? 3 : 2, message: 'stream ' + why + ': ' + (e && e.message || e) };
+    try { window.__dfmLog && window.__dfmLog('stream ' + why + ' failed (' + (this.info && this.info.codec) + '): ' + this.err.message); } catch (x) {}
+    // fall back to the ordinary player for this track, from where it was
+    const p = this.currentTime, play = !this.pz, u = this._src;
+    this.sg++; if (this.dec) { try { this.dec.close(); } catch (x) {} } this.dec = null;
+    if (this.node) this.node.port.postMessage({ t: 'on', on: false });
+    this.live = false; this.pos = p; this.pz = !play; this._useEl(u, this.gen);
+  }
+  _chunk(p) { return this.info.codec === 'pcm' ? { data: p.data, timestamp: Math.round(p.ts * 1e6) } : new EncodedAudioChunk({ type: 'key', timestamp: Math.round(p.ts * 1e6), data: p.data }); }
+  async _pump(sg) {
+    if (this.pumping || sg !== this.sg || this.done) return;
+    this.pumping = true;
+    try {
+      const I = this.info, T = I.tab;
+      while (sg === this.sg && !this.pz && !this.done && this.fedT - this.currentTime < STREAM_LEAD && this.dec.decodeQueueSize < 48) {
+        if (T) {   // MP4: the sample table says where each packet is; read runs of them in one go
+          if (this.k >= T.n) { await this.dec.flush().catch(() => {}); if (sg === this.sg) { this.done = true; if (!this.pushed) this._fail('read', 'no sound found'); } break; }
+          let m = this.k, a = T.off[m], e = a;
+          while (m < T.n && T.off[m] === e && e - a < STREAM_PIECE && m - this.k < 400) { e += T.size[m]; m++; }
+          if (m === this.k) { e = a + T.size[m]; m++; }
+          const r = await this._read(this._src, a, e - a); if (sg !== this.sg) return;
+          if (!r) throw new Error('read failed at ' + a);
+          for (let k = this.k; k < m; k++) {
+            const o = T.off[k] - a, ts = T.time[k] - I.lead;
+            if (this.first) { this.first = false; this._firstPkt(ts, sg); }
+            this.dec.decode(this._chunk({ data: r.b.subarray(o, o + T.size[k]), ts })); this.fedT = ts;
+          }
+          this.k = m; continue;
+        }
+        if (!this.eof && this.buf.length < 65536) {
+          const r = await this._read(this._src, this.fpos, STREAM_PIECE);
+          if (sg !== this.sg) return;
+          if (!r) throw new Error('read failed at ' + this.fpos);
+          this.buf = this.buf.length ? sCat(this.buf, r.b) : r.b;
+          this.fpos += r.b.length; if (this.fpos >= r.total || !r.b.length) this.eof = true;
+        }
+        if (this.first && this.S.pos0 == null) this.S.pos0 = this.S.pos;
+        const q = this.F.parse(I, this.S, this.buf, this.eof);
+        let again = false;
+        for (const p of q.pkts) {
+          if (this.first) { this.first = false; if (!this._firstPkt(p.ts, sg)) { again = true; break; } }
+          this.dec.decode(this._chunk(p)); this.fedT = p.ts;
+        }
+        if (again) { this.first = true; continue; }
+        if (q.skipTo != null) { this.buf = new Uint8Array(0); this.fpos = q.skipTo; this.S.pos = q.skipTo; this.eof = q.skipTo >= I.total; continue; }
+        this.S.pos += q.used; this.buf = this.buf.subarray(q.used);
+        if (q.end || (this.eof && !q.pkts.length && !q.used)) { await this.dec.flush().catch(() => {}); if (sg === this.sg) { this.done = true; if (!this.pushed) this._fail('read', 'no sound found'); } break; }
+        if (!q.pkts.length && !q.used && !this.eof && this.buf.length >= 65536) { const r = await this._read(this._src, this.fpos, STREAM_PIECE); if (sg !== this.sg) return; if (!r) throw new Error('read failed'); this.buf = sCat(this.buf, r.b); this.fpos += r.b.length; if (this.fpos >= r.total || !r.b.length) this.eof = true; }
+      }
+    } catch (e) { if (sg === this.sg) this._fail('read', e); }
+    finally { this.pumping = false; if (sg !== this.sg && this.live && !this.pz) this._pump(this.sg); }
+  }
+}
+
 // Each station gets one player with two decks, built once and reused.
 // The active deck plays; the other one loads the next track for the crossfade.
 function makeDeck(r) {
-  const el = new Audio(); el.preload = 'auto'; el.loop = false;
-  const src = ctx.createMediaElementSource(el);
+  const el = streamOn() ? new GhzStream(ctx) : new Audio(); el.preload = 'auto'; el.loop = false;   /* v704 */
+  const src = el instanceof GhzStream ? el.out : ctx.createMediaElementSource(el);
   const fade = ctx.createGain(); fade.gain.value = 0;
   src.connect(fade).connect(r.hp);
   const d = { el, src, fade, url: null, idx: -1, startPos: null };
@@ -4805,7 +5486,7 @@ function park(r) {
 function dropRuntime(id) {
   const r = rt.get(id); if (!r) return;
   clearTimeout(r.pauseT); unload(r);
-  for (const d of r.decks) { try { d.src.disconnect(); d.fade.disconnect(); } catch (e) {} }
+  for (const d of r.decks) { try { if (d.el.close) d.el.close(); d.src.disconnect(); d.fade.disconnect(); } catch (e) {} }
   for (const n of [r.hp, r.lp, r.g]) { try { n.disconnect(); } catch (e) {} }
   rt.delete(id);
 }
