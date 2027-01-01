@@ -46,12 +46,16 @@ public class RadioActionReceiver extends BroadcastReceiver {
         return PendingIntent.getBroadcast(c, code, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
+    static PendingIntent powerTap(Context c) {
+        Intent tap = new Intent(c, PowerTapActivity.class).setAction(ACT + ".power_tap")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
+        return PendingIntent.getActivity(c, 11, tap, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
     /** Hook the three buttons (and the display, which opens the app) in a notification or widget layout. */
     static void wire(Context c, RemoteViews v) {
         // v660: power opens the invisible PowerTapActivity (an activity tap is always allowed to wake the app)
-        Intent tap = new Intent(c, PowerTapActivity.class).setAction(ACT + ".power_tap")
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
-        v.setOnClickPendingIntent(R.id.r_power, PendingIntent.getActivity(c, 11, tap, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        v.setOnClickPendingIntent(R.id.r_power, powerTap(c));
         v.setOnClickPendingIntent(R.id.r_left, pi(c, "left", 12));
         v.setOnClickPendingIntent(R.id.r_right, pi(c, "right", 13));
     }
