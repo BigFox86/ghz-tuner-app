@@ -45,7 +45,7 @@ const GWL_STYLE = -16, WS_CHILD = 0x40000000n, WS_POPUP = 0x80000000n, WS_CAPTIO
 function on(w, rect) {
   const A = api(); if (!A) return false;
   try {
-    const h = hwndOf(w), host = wallHost(A); if (!host) return false;
+    const h = hwndOf(w), host = wallHost(A); if (!host) return false; w.ghzHost = host;
     const st = BigInt(A.GetWindowLongPtrW(h, GWL_STYLE));
     w.ghzBgSt = st;
     A.SetWindowLongPtrW(h, GWL_STYLE, ((st & ~(WS_POPUP | WS_CAPTION | WS_THICKFRAME | WS_SYSMENU | WS_MINMAX)) | WS_CHILD));
@@ -61,4 +61,11 @@ function off(w) {
   try { const h = hwndOf(w); A.SetParent(h, 0); if (w.ghzBgSt != null) A.SetWindowLongPtrW(h, GWL_STYLE, w.ghzBgSt); w.ghzBgSt = null;
     A.SetWindowPos(h, 0, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0004 | 0x0020 | 0x0040); return true; } catch (e) { return false; }   // NOSIZE NOMOVE NOZORDER FRAMECHANGED SHOW
 }
-module.exports = { on, off, ok: () => !!api() };
+// v714: put it back where it belongs if anything moved it (Mike saw it pushed up off the screen once, with a menu open)
+function keep(w, rect) {
+  const A = api(); if (!A) return false;
+  try { const h = hwndOf(w), me = {}, hr = {}; A.GetWindowRect(h, me); const host = w.ghzHost; if (!host) return false; A.GetWindowRect(host, hr);
+    if (me.left === rect.x && me.top === rect.y && me.right - me.left === rect.width && me.bottom - me.top === rect.height) return true;
+    A.SetWindowPos(h, 0, rect.x - (hr.left || 0), rect.y - (hr.top || 0), rect.width, rect.height, 0x0040 | 0x0010); return true;   // SHOWWINDOW | NOACTIVATE
+  } catch (e) { return false; } }
+module.exports = { on, off, keep, ok: () => !!api() };
