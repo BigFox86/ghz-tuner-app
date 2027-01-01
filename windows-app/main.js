@@ -219,7 +219,8 @@ if (startFresh) { wd.on = false; wd.vis = null; }
 const POPS = { ghzvis: { title: 'Ghz Tuner Visualizer', w: 960, h: 540, mw: 240, mh: 150 },
   ghzshare: { title: 'Ghz Tuner Sharing', w: 640, h: 720, mw: 360, mh: 420 },
   ghzft: { title: 'Ghz Tuner Radio Tabs', w: 560, h: 640, mw: 340, mh: 380 },
-  ghzset: { title: 'Ghz Tuner Settings', w: 700, h: 860, mw: 380, mh: 480 } };   // v697 (Mike): Settings in widget mode
+  ghzset: { title: 'Ghz Tuner Settings', w: 700, h: 860, mw: 380, mh: 480 },   // v697 (Mike): Settings in widget mode
+  ghzinfo: { title: "What's Playing", w: 560, h: 380, mw: 320, mh: 220 } };   // v706 (Mike): What's playing in widget mode   // v697 (Mike): Settings in widget mode
 const popWins = {};   // frame name -> its open window
 let visWin = null, visFrom = null;
 const visState = () => { if (!visWin || visWin.isDestroyed()) return null;

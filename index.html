@@ -1,4 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
+<!-- v706 (Mike): Windows widget - the face always lays out at its full width (760 / desktop players 652) and a window under 601 px is widened first, so it no longer comes up chunkier; the face's soft drop shadow only shows (fading in 5 s / out 4 s) with the mouse near the edge, like the frame and glyphs; What's playing opens in its own window (ghzinfo; Settings still closes it). All versions - the X goes back the way the user came (w.dataset.from), and with nothing left closes Settings; the copy/move drop-down says Copy to... / Move to.... -->
 <!-- v703 (Mike): Windows widget - the visualizer window always stays behind the radio (main.js moveTop). All versions - the X on a Settings sub page goes back a page (Back), a page opened straight from the Settings list still closes Settings; each station can have its own crossfade (station page > Crossfade: App setting / Own length / Off, st.xf, xfOf finds the station via XFS map); the face stars show a linked group's rating for its tracks; tracks get a Link mark beside Copy / Move / Remove (Link N in the bar); Copy / move to "A new lineup" makes one and opens its page; Star map - clusters fold back inside the top and bottom edges instead of wrapping, and the sky is laid out again when the window's shape changes (Startup view used to crop the top and bottom in wider windows). -->
 <!-- v700 (Mike): Windows widget - closing What's playing as Settings opened left the page scrolled inside the smaller window (top of the face hidden, frame too low); the bare widget now never scrolls. Updates page says "Ghz-Tuner-App:" instead of "This app:". Windows installer wizard shows the Vintage-A Ghz logo (windows-app/build/installerSidebar.bmp). -->
 <!-- v698 (Mike): Visualizer sound (Immersive options, off unless picked) - the visualizer can move with other sound on the device (Windows: whole sound mix via screen-share loopback; Android 10+: other apps via MediaProjection playback capture, VisAudio plugin, radio mixed in here; browser: share picker) or the microphone; only while a visualizer shows, never played/saved/sent; privacy page updated (microphone + screen sharing permissions, Visualizer sound section). -->
@@ -3068,6 +3069,15 @@ body.win-open { overflow: hidden; }
 :root[data-widget]:not([data-wexp]) #ftabs { z-index: 2147483001; }
 :root[data-widget]:not([data-wexp]) #infoDlg[open] { position: fixed; inset: auto; left: var(--wi-l, 18px); top: var(--wi-t, 18px); width: var(--wi-w, 400px); max-width: none; max-height: 250px; margin: 0; overflow: auto; z-index: 2147482000; box-shadow: 0 6px 18px rgba(0,0,0,.55); }   /* v696 (Mike): What's playing as a strip under the widget */
 :root[data-widget]:not([data-wexp]) #infoDlg[open] { visibility: visible !important; } :root[data-widget]:not([data-wexp]) #infoDlg[open] .info-in { padding-top: 10px; padding-bottom: 10px; }   /* v695 (Mike): the face tabs stay on in widget mode, against the face */
+:root[data-widget]:not([data-wexp]) .wrap { width: 760px !important; max-width: none !important; flex: none; }
+:root[data-widget]:not([data-wexp])[data-skin="w98"] .wrap { width: 652px !important; }   /* the desktop players' own full width */   /* v706 (Mike: the widget often came up chunkier than it should): the face always lays out at its full width, so it can't take on the window's odd shapes */
+:root[data-widget]:not([data-wexp]) #unit > .plate, :root[data-widget]:not([data-wexp]) #unit > .du { clip-path: inset(-3px round var(--wg-rad, 0px)); }   /* v706 (Mike): the face's soft drop shadow (a faint dark area round it) is cut off ... */
+#wgSh { display: none; }
+:root[data-widget]:not([data-wexp]) #wgSh { display: block; position: fixed; z-index: -1; pointer-events: none; left: var(--wgs-l, 0px); top: var(--wgs-t, 0px); width: var(--wgs-w, 0px); height: var(--wgs-h, 0px); border-radius: var(--wg-rad, 0px);
+  box-shadow: 0 22px 44px rgba(0, 0, 0, .5); opacity: 0; transition: opacity 4s; }
+:root[data-widget]:not([data-wexp]) #wgSh.near { opacity: 1; transition-duration: 5s; }   /* ... and shown again only with the mouse near the edge, fading in and out with the frame and glyphs */
+:root[data-popwin="ghzinfo"] #infoDlg { position: static !important; display: block; margin: 0 !important; width: auto !important; max-width: none !important; max-height: none !important; border: 0 !important; box-shadow: none !important; transform: none !important; inset: auto !important; }
+:root[data-popwin="ghzinfo"] body { overflow: auto !important; }
 :root[data-ftin] #ftabs .ftg, :root[data-widget]:not([data-wexp]) #ftabs .ftg { left: var(--wgx, 50%) !important; top: var(--wgy, 0) !important; right: auto !important; bottom: auto !important; }
 </style>
 
@@ -5777,8 +5787,8 @@ function trBar(st, L, marks) {
   bar.appendChild(sum);
   const ownLu = st.libW ? st.lu.id : L.lu;
   if (n.c || n.m) {
-    const sel = document.createElement('select'); sel.className = 'det-in'; sel.setAttribute('aria-label', 'Copy or move the marked tracks to');
-    const o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Copy / move to…'; sel.appendChild(o0);
+    const sel = document.createElement('select'); sel.className = 'det-in'; sel.setAttribute('aria-label', (n.c && n.m ? 'Copy or move' : n.c ? 'Copy' : 'Move') + ' the marked tracks to');
+    const o0 = document.createElement('option'); o0.value = ''; o0.textContent = n.c && n.m ? 'Copy / move to…' : n.c ? 'Copy to…' : 'Move to…'; sel.appendChild(o0);   /* v706 (Mike): names the one in use */
     const og = (label, items) => { if (!items.length) return; const g = document.createElement('optgroup'); g.label = label;
       for (const [v, t] of items) { const o = document.createElement('option'); o.value = v; o.textContent = t; g.appendChild(o); } sel.appendChild(g); };
     og('New', [['n:', 'A new lineup']]);   /* v703 (Mike): copy / move into a new lineup, then open its page */
@@ -8360,7 +8370,7 @@ window.__wgOn = false;
   const place = () => { if (!ui) return; const r = u.getBoundingClientRect(), L = r.left, T = r.top, R = r.right, B = r.bottom, X = (L + R) / 2, Y = (T + B) / 2, vw = innerWidth, vh = innerHeight, I = 6, C = 14;
     const box = (el, x0, y0, x1, y1) => { el.style.left = x0 + 'px'; el.style.top = y0 + 'px'; el.style.width = Math.max(0, x1 - x0) + 'px'; el.style.height = Math.max(0, y1 - y0) + 'px'; };
     const z = d => ui.querySelector(`.wg-z[data-d="${d}"]`);
-    const yb = infoOn() ? B + 8 : vh;   /* v696: not over the What's playing strip */
+    const yb = infoOn() && !infoPop ? B + 8 : vh;   /* v696: not over the What's playing strip */
     box(z('n'), L, 0, R, T + I); box(z('s'), L, B - I, R, yb); box(z('w'), 0, T, L + I, B); box(z('e'), R - I, T, vw, B);
     box(z('nw'), 0, 0, L + C, T + C); box(z('ne'), R - C, 0, vw, T + C); box(z('sw'), 0, B - C, L + C, yb); box(z('se'), R - C, B - C, vw, yb);
     const mv = tp.querySelector('.wg-mvg'), x = tp.querySelector('.wg-x'), q = tp.querySelector('.wg-ask');
@@ -8376,13 +8386,27 @@ window.__wgOn = false;
       tb.hidden = !(x1 - x0 > 12 && cr.width > 0); if (!tb.hidden) box(tb, x0, y0, x1, y1); } else tb.hidden = true; };
   /* v696 (Mike): What's playing = a strip as wide as the face, under it; the window grows to hold it */
   const info = document.getElementById('infoDlg'), infoOn = () => !!(info && info.open);
-  const infoPlace = () => { if (!infoOn()) return; const r = u.getBoundingClientRect(); info.style.setProperty('--wi-l', Math.round(r.left) + 'px'); info.style.setProperty('--wi-t', Math.round(r.bottom + 8 + pads.b) + 'px'); info.style.setProperty('--wi-w', Math.round(r.width) + 'px'); };
+  /* v706 (Mike): What's playing opens in a window of its own, like Settings and the visualizer (Settings still closes it) */
+  let infoPop = null;
+  const infoSync = () => { const o = infoOn() && !!ui;
+    if (o && !infoPop) { popHook(); let P0 = null; P0 = infoPop = popOut('ghzinfo', "What's Playing", [info], 'body{background:var(--m-bg,#15161b)!important}',
+        () => { if (infoPop !== P0) return; infoPop = null; try { if (info.open) closeInfo(); } catch (e) {} }, de => { delete de.dataset.widget; delete de.dataset.wexp; });
+      if (P0) P0.d.title = "What's Playing"; }
+    else if (!o && infoPop) { const P = infoPop; infoPop = null; P.close(); } };
+  info && info.addEventListener('close', () => { if (ui) { infoSync(); check(); } });
+  const shPlace = () => { const sh = document.getElementById('wgSh'); if (!sh || !ui) return; const f = u.querySelector(':scope > .plate, :scope > .du') || u, r = f.getBoundingClientRect(), rad = getComputedStyle(f).borderTopLeftRadius || '0px';
+    for (const [k, v] of [['l', r.left], ['t', r.top], ['w', r.width], ['h', r.height]]) sh.style.setProperty('--wgs-' + k, Math.round(v) + 'px'); root.style.setProperty('--wg-rad', rad); };
+  const infoPlace = () => { if (!infoOn() || infoPop) return; const r = u.getBoundingClientRect(); info.style.setProperty('--wi-l', Math.round(r.left) + 'px'); info.style.setProperty('--wi-t', Math.round(r.bottom + 8 + pads.b) + 'px'); info.style.setProperty('--wi-w', Math.round(r.width) + 'px'); };
   /* v700 (Mike: top half of the widget invisible, frame far below the face): closing What's playing as Settings opened left the page scrolled
      inside the shrunken window (body.scrollTop), so the face sat partly above the top. The bare widget never scrolls. */
   const unscroll = () => { if (!ui || exp) return false; let m = false; for (const el of [document.scrollingElement, document.body, document.documentElement]) if (el && (el.scrollTop || el.scrollLeft)) { el.scrollTop = 0; el.scrollLeft = 0; m = true; } return m; };
   const onScr = () => { if (unscroll()) place(); };
-  const fit = () => { if (exp || !ui) return; unscroll(); setPads(); const r = u.getBoundingClientRect(); place(); infoPlace();
-    const ih = infoOn() ? Math.ceil(info.getBoundingClientRect().height) + 8 : 0;
+  const fit = () => { if (exp || !ui) return; unscroll();
+    /* v706 (Mike: still chunkier at times): below 601 px wide the faces switch to their narrow phone layout, which the widget then kept.
+       A window that narrow is first widened back, then measured */
+    if (innerWidth < 601) { if (!fit.wid || Date.now() - fit.wid > 1500) { fit.wid = Date.now(); W.fit(Math.max(700, 760 + 2 * M), Math.max(300, innerHeight)); } return; }
+    setPads(); const r = u.getBoundingClientRect(); place(); infoPlace();
+    const ih = infoOn() && !infoPop ? Math.ceil(info.getBoundingClientRect().height) + 8 : 0; try { shPlace(); } catch (e) {}
     W.fit(Math.ceil(r.width + 2 * M + pads.l + pads.r), Math.ceil(r.height + 2 * M + pads.t + pads.b + ih)); };
   // any settings page, list or pop-up open -> full size in the middle of the screen; all closed -> the widget again
   const isOpen = () => !!qs0('dialog[open]:not(#infoDlg), .crw-ov:not([hidden])') || !!(info && info.open && info.matches(':modal'));   /* v697: Settings has its own window now */
@@ -8397,15 +8421,15 @@ window.__wgOn = false;
         de => { delete de.dataset.widget; delete de.dataset.wexp; });
       if (P0) P0.d.title = 'Ghz Tuner Settings'; }
     else if (!so && setPop) { const P = setPop; setPop = null; P.close(); } };   /* v695: a closed Sharing window stays in the page, hidden - it no longer counts as open */
-  const check = () => { clearTimeout(t); t = setTimeout(async () => { if (!ui) return; setSync(); const o = isOpen(); if (infoOn() !== !!check.inf) { check.inf = infoOn(); if (!o) setTimeout(fit, 30); } if (o === exp) return; exp = o;
+  const check = () => { clearTimeout(t); t = setTimeout(async () => { if (!ui) return; setSync(); infoSync(); const o = isOpen(); if (infoOn() !== !!check.inf) { check.inf = infoOn(); if (!o) setTimeout(fit, 30); } if (o === exp) return; exp = o;
     if (o) { root.dataset.wexp = '1'; await W.expand(true); } else { await W.expand(false); delete root.dataset.wexp; setTimeout(fit, 60); } }, 40); };
   const askClose = () => { if (store.get('wgAsk', true) === false) { W.quit(); return; } const q = tp.querySelector('.wg-ask'); q.querySelector('input').checked = true; q.hidden = false; place(); q.querySelector('.wg-no').focus(); };
   /* v697 (Mike): the frame and the move/close glyphs show only with the mouse near the face's edge: in over 5 s, out over 4 s */
   const NEAR = 44;
   const near = e => { if (!ui) return; const r = u.getBoundingClientRect(), x = e.clientX, y = e.clientY;
     const n = x > r.left - M && x < r.right + M && y > r.top - M && y < r.bottom + M && !(x > r.left + NEAR && x < r.right - NEAR && y > r.top + NEAR && y < r.bottom - NEAR);
-    ui.classList.toggle('near', n); tp.classList.toggle('near', n); };
-  const far = () => { if (ui) { ui.classList.remove('near'); tp.classList.remove('near'); } };
+    ui.classList.toggle('near', n); tp.classList.toggle('near', n); const sh = document.getElementById('wgSh'); if (sh) sh.classList.toggle('near', n); };
+  const far = () => { if (ui) { ui.classList.remove('near'); tp.classList.remove('near'); const sh = document.getElementById('wgSh'); if (sh) sh.classList.remove('near'); } };
   function enter() { if (ui) return;
     root.dataset.widget = '1';
     ui = document.createElement('div'); ui.id = 'wgUI'; ui.setAttribute('aria-hidden', 'true');
@@ -8415,6 +8439,7 @@ window.__wgOn = false;
       + '<button type="button" class="wg-g wg-x" aria-label="Close the app" title="Close the app"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>'
       + '<div class="wg-ask" role="alertdialog" aria-label="Close the app?" hidden><p>Close Ghz Tuner App?</p><label><input type="checkbox" checked> Ask every time</label><div><button type="button" class="wg-ok">Close</button><button type="button" class="wg-no">Cancel</button></div></div>';
     document.body.appendChild(ui); document.body.appendChild(tp);
+    if (!document.getElementById('wgSh')) { const sh = document.createElement('div'); sh.id = 'wgSh'; sh.setAttribute('aria-hidden', 'true'); document.body.prepend(sh); }
     ui.querySelectorAll('.wg-z').forEach(z => drag(z, () => W.resize('start', z.dataset.d), () => W.resize('move'), () => W.resize('end')));
     for (const el of [tp.querySelector('.wg-mvg'), ui.querySelector('.wg-tb')]) drag(el, () => W.move('start'), () => W.move('move'), () => W.move('end'));
     tp.querySelector('.wg-x').addEventListener('click', e => { e.stopPropagation(); askClose(); });
@@ -8430,6 +8455,8 @@ window.__wgOn = false;
   function leave() { if (!ui) return;
     ro.disconnect(); mo.disconnect(); if (fo) fo.disconnect(); removeEventListener('resize', place); removeEventListener('mousemove', near); document.removeEventListener('scroll', onScr, true); document.documentElement.removeEventListener('mouseleave', far); clearTimeout(t);
     if (setPop) { const P = setPop; setPop = null; P.close(); }
+    if (infoPop) { const P = infoPop; infoPop = null; P.close(); try { closeInfo(); } catch (e) {} }
+    { const sh = document.getElementById('wgSh'); if (sh) sh.remove(); }
     ui.remove(); tp.remove(); ui = tp = null; exp = false; pads = { t: 0, r: 0, b: 0, l: 0 };
     delete root.dataset.widget; delete root.dataset.wexp; check.inf = false; window.__setPopped = false; for (const k of ['t', 'r', 'b', 'l']) root.style.removeProperty('--wg-p' + k);
     document.querySelectorAll('#ftabs .ftg').forEach(g => { g.style.removeProperty('--wgx'); g.style.removeProperty('--wgy'); });
@@ -10229,10 +10256,13 @@ function endPreview() {
   root.dataset.face = S.face; root.dataset.power = S.power ? 'on' : 'off';
   applyTod(); applyLight(); update90(); updateIndicators();
 }
+let winBackNav = false;   /* v706: true while the X steps back, so the page it returns to keeps where it came from */
 function openWin(id) {
+  const prevWin = openWinId;
   if (openWinId) closeWin(true);
   jumpHL = null;
   const w = document.getElementById('win-' + id); if (!w) return;
+  if (!winBackNav) w.dataset.from = prevWin && prevWin !== id ? prevWin : '';   /* v706 (Mike): the X goes back to the page this one was opened from */
   openWinId = id; if (id !== 'guide') try { GD.last = id; } catch (e) {} w.hidden = false; document.body.classList.add('win-open');
   if (id === 'lineups') { luView = null; luFrom = null; luBuild = null; luMsg(''); renderLineups(); }
   if (id === 'stations') { stView = null; stBand = null; renderList(); }
@@ -10259,10 +10289,13 @@ document.querySelectorAll('.srow, .lt-btn').forEach(r => r.addEventListener('cli
 $('#dClose').addEventListener('click', e => { e.stopPropagation(); openWin('face'); });   // v451 (Mike)
 document.querySelectorAll('.win').forEach(w => {
   w.querySelector('.win-x.back').addEventListener('click', () => { const lit = w.classList.contains('dock'), fs = w.id === 'win-fset', th = w.id === 'win-themes'; const par = w.dataset.parent; closeWin(true); if (par) openWin(par); else if (lit) openWin('fset'); else if (fs) openWin('face'); else if (w.id === 'win-basic' || w.id === 'win-immersive') openWin('sound'); else if (th) openWin('bmenu'); });   // v454: group windows step back to Basic / Immersive
-  /* v703 (Mike): the X on a sub page goes back to the page before it (like Back); only a page opened straight from the Settings list still closes Settings */
-  w.querySelector('.win-x.close').addEventListener('click', () => { const sub = !!w.dataset.parent || w.classList.contains('dock') || ['win-fset', 'win-themes', 'win-basic', 'win-immersive'].includes(w.id)
-      || (w.id === 'win-stations' && !!stView) || (w.id === 'win-lineups' && (!!luView || !!luBuild)) || (w.id === 'win-thmintro' && !!introShow);
-    if (sub) w.querySelector('.win-x.back').click(); else closeWin(false); });
+  /* v703 (Mike): the X on a sub page goes back a page. v706 (Mike): back along the way the user came (a station or lineup page to its list,
+     then the page that opened it); with nothing left to go back to, it closes Settings */
+  w.querySelector('.win-x.close').addEventListener('click', () => {
+    const inner = (w.id === 'win-stations' && !!stView) || (w.id === 'win-lineups' && (!!luView || !!luBuild)) || (w.id === 'win-thmintro' && !!introShow);
+    if (inner) { w.querySelector('.win-x.back').click(); return; }
+    const from = w.dataset.from, fw = from && document.getElementById('win-' + from);
+    if (fw) { closeWin(true); winBackNav = true; try { openWin(from); } finally { winBackNav = false; } } else closeWin(false); });
 });
 $('#winBackdrop').addEventListener('click', () => closeWin(false));   // v382: tapping off a settings window leaves Settings
 // v382: docked light-settings windows have no backdrop; a tap outside them leaves Settings too
