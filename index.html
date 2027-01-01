@@ -1,4 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
+<!-- v711 (Mike): Windows - Desktop background puts the visualizer in its full screen mode too (just the picture, no controls); leaving it restores the view it had. -->
 <!-- v710 (Mike): Windows - Desktop background has a clickable Exit desktop background button in the top-left corner of the screen (its own small window; shows for 5 s at the start, then when the mouse goes into that corner). -->
 <!-- v709 (Mike): Visualizer sound (v698: other device audio / microphone feeding the visualizer) removed entirely - Mike: too complex for what it brings. Android VisAudio plugin + RECORD_AUDIO / screen sharing permissions, Windows loopback handler and the privacy page text went with it (privacy page back to: never uses the microphone). -->
 <!-- v708 (Mike): Windows - sound comes back after the PC wakes from sleep; visualizer window can be a Desktop background (behind the desktop icons); widget move glyph on all four edges; My Backups has Open backups folder. All versions - Sharing renamed Files (Copy &amp; Share = Backups, Ready to Go = My Backups, Type of File: Standard / Synchronized Backup), name fields and crossfade note removed. -->
@@ -11806,7 +11807,11 @@ function visPop(face) {
    over the whole screen it's on. The desktop takes the clicks then, so the radio's Visualizer tab (or closing the app) brings it back */
 const VBG = { on: false };
 (() => { const W = window.ghzDesktop && window.ghzDesktop.widget, L = document.getElementById('dvisBgL'), c = document.getElementById('dvisBg'); if (!W || !W.bgOk || !L || !c) return; L.hidden = false;
-  const set = on => { VBG.on = on; c.checked = on; if (on) root.dataset.vbg = '1'; else delete root.dataset.vbg; };
+  /* v711 (Mike): as a desktop background the visualizer is also in its full screen mode (just the picture, no controls) */
+  const set = on => { const was = VBG.on, scr = $('#dvisScr'); VBG.on = on; c.checked = on; if (on) root.dataset.vbg = '1'; else delete root.dataset.vbg;
+    if (!scr || on === was) return;
+    if (on) { VBG.pre = VP.full && VP.pre !== undefined ? !!VP.pre : scr.classList.contains('vfs-on'); scr.classList.add('vfs-on'); }
+    else if (!VP.full) { scr.classList.toggle('vfs-on', !!VBG.pre); } };
   if (W.onVisBg) W.onVisBg(set);
   c.addEventListener('change', async () => { if (!c.checked) { try { await W.visBg(false); } catch (e) {} return; }
     if (!(VP.w && !VP.w.closed)) { visPop(null); await new Promise(r => setTimeout(r, 900)); }
@@ -11850,7 +11855,7 @@ function popOut(name, title, node, css, onBack, over) {
   return P;
 }
 try { const W = window.ghzDesktop && window.ghzDesktop.widget; if (W && W.onVisFull) W.onVisFull(on => { const scr = $('#dvisScr'); if (!scr || !root.dataset.vpop) return;
-  VP.full = on; if (on) { if (VP.pre === undefined) VP.pre = scr.classList.contains('vfs-on'); scr.classList.add('vfs-on'); } else { scr.classList.toggle('vfs-on', !!VP.pre); VP.pre = undefined; }   /* v697: the picture fills the screen while full screen, then goes back to how it was */
+  VP.full = on; if (on) { if (VP.pre === undefined) VP.pre = scr.classList.contains('vfs-on'); scr.classList.add('vfs-on'); } else { scr.classList.toggle('vfs-on', !!VP.pre || VBG.on); VP.pre = undefined; }   /* v697: the picture fills the screen while full screen, then goes back to how it was */
   if (vfxFull.paint) vfxFull.paint(); vfxFull.k = null; }); } catch (e) {}
 function ftShareOpen(face) {
   const by = FT.share[face].by; if (!by || !SHARE_ON) return;
