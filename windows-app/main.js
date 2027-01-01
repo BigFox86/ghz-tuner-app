@@ -330,7 +330,7 @@ let bgExit = null, bgPoll = null;
 const EXIT_HTML = '<!DOCTYPE html><html><head><style>html,body{margin:0;background:transparent;overflow:hidden;user-select:none}'
   + 'button{position:absolute;left:8px;top:8px;display:flex;align-items:center;gap:8px;height:36px;padding:0 14px 0 10px;border:1px solid rgba(255,255,255,.6);border-radius:18px;'
   + 'background:rgba(20,22,28,.9);color:#fff;font:13px Segoe UI,Tahoma,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.6)}button:hover{background:#2b6fd6;opacity:1}'
-  + 'button{transition:opacity 1.6s}body.dim button{opacity:.35;transition-duration:2.4s}'
+  + 'button{transition:opacity 1.6s}body.dim button{opacity:.2;transition-duration:2.4s}'
   + 'svg{width:16px;height:16px}</style></head><body><button onclick="console.log(\'ghz-bg-exit\')" title="Leave Desktop background">'
   + '<svg viewBox="0 0 16 16"><path d="M6 1.5v4.5H1.5M10 1.5v4.5h4.5M6 14.5V10H1.5M10 14.5V10h4.5" fill="none" stroke="#fff" stroke-width="1.8"/></svg>Exit desktop background</button></body></html>';
 function bgExitOn(w, d) {
