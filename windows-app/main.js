@@ -352,18 +352,22 @@ function bgExitOn(w, d) {
     show(Date.now() < until); }, 200);
 }
 function bgExitOff() { clearInterval(bgPoll); bgPoll = null; if (bgExit && !bgExit.isDestroyed()) bgExit.destroy(); bgExit = null; }
-function visBgSet(on) {
+let bgKeep = null;
+async function visBgSet(on) {
   const w = visWin; if (!w || w.isDestroyed()) { bgExitOff(); return { on: false, ok: false }; }
   const { screen } = require('electron');
   if (on && !w.ghzBg) {
-    if (w.isFullScreen()) w.setFullScreen(false);
+    if (w.isFullScreen()) {   // v714: wait until Windows has really left full screen, or it moves the window afterwards
+      await new Promise(r => { let done = false; const go = () => { if (!done) { done = true; setTimeout(r, 350); } }; w.once('leave-full-screen', go); setTimeout(go, 1500); w.setFullScreen(false); });
+      if (w.isDestroyed() || w.ghzBg) return { on: !!(w && !w.isDestroyed() && w.ghzBg), ok: true }; }
     w.ghzBgB = w.getNormalBounds(); const d = screen.getDisplayMatching(w.ghzBgB), r = screen.dipToScreenRect ? screen.dipToScreenRect(null, d.bounds) : d.bounds;
     w.ghzBg = true; w.setSkipTaskbar(true);
     if (!DBG.on(w, r)) { w.ghzBg = false; w.setSkipTaskbar(false); return { on: false, ok: false }; }
     try { bgExitOn(w, d); } catch (e) {}
+    clearInterval(bgKeep); bgKeep = setInterval(() => { if (!w.isDestroyed() && w.ghzBg) DBG.keep(w, r); else { clearInterval(bgKeep); bgKeep = null; } }, 1000);
     if (page) page.webContents.send('ghz:visbgs', true); return { on: true, ok: true };
   }
-  if (!on) bgExitOff();
+  if (!on) { bgExitOff(); clearInterval(bgKeep); bgKeep = null; }
   if (!on && w.ghzBg) { DBG.off(w); w.ghzBg = false; w.setSkipTaskbar(false); if (w.ghzBgB) w.setBounds(w.ghzBgB); w.show(); w.focus();
     if (page) page.webContents.send('ghz:visbgs', false); }
   return { on: !!w.ghzBg, ok: true };
