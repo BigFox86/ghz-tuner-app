@@ -368,7 +368,14 @@ async function visBgSet(on) {
     if (page) page.webContents.send('ghz:visbgs', true); return { on: true, ok: true };
   }
   if (!on) { bgExitOff(); clearInterval(bgKeep); bgKeep = null; }
-  if (!on && w.ghzBg) { DBG.off(w); w.ghzBg = false; w.setSkipTaskbar(false); if (w.ghzBgB) w.setBounds(w.ghzBgB); w.show(); w.focus();
+  if (!on && w.ghzBg) { DBG.off(w); w.ghzBg = false; w.setSkipTaskbar(false);
+    /* v716 (Mike: sometimes came back smaller, in the narrow layout without the switch): Windows can still be settling the
+       window's scale after it leaves the desktop, so the size is put back again until it holds; the icon is set again too */
+    const B = w.ghzBgB, fix = () => { if (!B || w.isDestroyed() || w.ghzBg) return; const n = w.getBounds();
+      if (Math.abs(n.width - B.width) > 2 || Math.abs(n.height - B.height) > 2 || Math.abs(n.x - B.x) > 2 || Math.abs(n.y - B.y) > 2) w.setBounds(B); };
+    if (B) { w.setBounds(B); for (const t of [120, 400, 900, 1800]) setTimeout(fix, t); }
+    try { w.setIcon(appIcon()); } catch (e) {}
+    w.show(); w.focus();
     if (page) page.webContents.send('ghz:visbgs', false); }
   return { on: !!w.ghzBg, ok: true };
 }
