@@ -41,12 +41,6 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 
-        <!-- v698 (Mike): Visualizer sound set to other apps - Android only allows hearing them from a screen-sharing service -->
-        <service
-            android:name=".VisCaptureService"
-            android:exported="false"
-            android:foregroundServiceType="mediaProjection" />
-
         <receiver android:name=".RadioActionReceiver" android:exported="false" />
         <!-- v660: invisible tap target for the power buttons on the notification and widgets -->
         <activity android:name=".PowerTapActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar"
@@ -113,8 +107,5 @@
     <!-- Tracks are played where they are in the phone's files (Android 12 and older / 13 and newer) -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
-    <!-- v698 (Mike): only if Visualizer sound is set to the microphone or other apps (off unless picked); Android asks first -->
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <!-- v590 (Mike): no "All files access" - Find and move and reading an earlier install's files use folders picked once in Android's folder picker -->
 </manifest>

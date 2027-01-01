@@ -38,9 +38,8 @@ contextBridge.exposeInMainWorld('ghzDesktop', {
   // v694: updates only when the user taps Check for updates. check() -> { version, newer } or { error }; install() downloads it,
   // then the app asks Restart now / Later.
   update: { check: () => ipcRenderer.invoke('ghz:updCheck'), install: () => ipcRenderer.invoke('ghz:updGet') },
-  icon: theme => ipcRenderer.invoke('ghz:icon', String(theme)),
+  icon: theme => ipcRenderer.invoke('ghz:icon', String(theme)),   // v690: 'iii' | 'vc' | 'sa' - the window, taskbar and shortcut icon
   onResume: cb => ipcRenderer.on('ghz:resume', (e, why) => cb(String(why || 'wake'))),   // v708: Windows woke from sleep / the screen was unlocked
-  visArm: () => ipcRenderer.invoke('ghz:visArm'),   // v698: the next getDisplayMedia gets Windows' sound (Visualizer sound)   // v690: 'iii' | 'vc' | 'sa' - the window, taskbar and shortcut icon
   // v689: tracks play from where they are on the disk, like the Android app. Same calls as its GhzFiles plugin,
   // so the page uses this as its GF: pick({mimes, multiple}) -> {files:[{u, size, type, name}]},
   // exists({list}) -> {missing}, adopt({u, name}) -> {u, name, to} (keeps a received .zip in Documents\Ghz Tuner)
