@@ -380,6 +380,9 @@ async function visBgSet(on) {
   return { on: !!w.ghzBg, ok: true };
 }
 ipcMain.handle('ghz:visbg', (e, on) => visBgSet(on));
+ipcMain.on('ghz:front', (e, name) => {   // v719 (Mike): a face button for a window that's already open brings it to the front
+  const w = name === 'ghzvis' ? visWin : popWins[name]; if (!w || w.isDestroyed() || w.ghzBg) return;
+  if (w.isMinimized()) w.restore(); w.show(); w.moveTop(); w.focus(); });
 ipcMain.on('ghz:visbgok', e => { e.returnValue = process.platform === 'win32' && DBG.ok(); });
 ipcMain.handle('ghz:wset', (e, on) => {   // into / out of widget mode: a new window (Windows can't add or remove a border on an open window), same page
   const old = wOf(e); if (!old || !!on === !!wd.on) return false;

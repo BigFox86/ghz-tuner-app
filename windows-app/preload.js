@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld('ghzDesktop', {
     // v708: the visualizer window as a moving desktop background (behind the icons). bgOk = this Windows can do it
     bgOk: (() => { try { return !!ipcRenderer.sendSync('ghz:visbgok'); } catch (e) { return false; } })(),
     visBg: on => ipcRenderer.invoke('ghz:visbg', !!on),
+    front: name => ipcRenderer.send('ghz:front', String(name || '')),   // v719: bring an open pop-out window to the front
     onVisBg: cb => ipcRenderer.on('ghz:visbgs', (e, on) => cb(!!on)),
     onVisFull: cb => ipcRenderer.on('ghz:visfs', (e, on) => cb(!!on)),
     set: on => ipcRenderer.invoke('ghz:wset', !!on),

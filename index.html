@@ -1,4 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
+<!-- v719 (Mike): all versions - Constant static gets much louder toward 100 (same at the default 12, about 15 dB more at full). Windows - a face button for a window that is already open brings that window to the front. -->
 <!-- v718 (Mike): all versions - per-station static: a Static row under Crossfade on each station page (App setting / Own static with Constant static, Burst intensity, Intermittency); the station the dial is nearest to decides; AM sound and movement static stay app-wide. -->
 <!-- v717 (Mike): Windows - no coloured focus ring left on Power after switching to or from widget mode; the Radio Tabs window is shorter (480 px, it only has two options); Files window title. -->
 <!-- v716 (Mike: after leaving Desktop background the visualizer window sometimes came back smaller, in the narrow layout without the switch): Windows - its size and place are put back again until they hold, and its icon is set again. -->
@@ -5731,8 +5732,10 @@ function applyTuning() {
   const amb = ambOk() ? 1 : 0;
   const I0 = stcOf('intensity'), B0 = stcOf('bed');
   tuneStatic.gain.setTargetAtTime(Math.pow(1 - best, 1.3) * 0.5 * I0 * amb, now, 0.04);
-  hissG.gain.setTargetAtTime(B0 * 0.1 * best * amb, now, 0.1);
-  bedG.gain.setTargetAtTime(B0 * 0.045 * best * amb, now, 0.1);
+  /* v719 (Mike: constant static at full did almost nothing): same level at the default 12, up to ~15 dB louder at 100 */
+  const BC = B0 > 0 ? B0 * Math.pow(B0 / 0.12, 0.81) : 0;
+  hissG.gain.setTargetAtTime(BC * 0.1 * best * amb, now, 0.1);
+  bedG.gain.setTargetAtTime(BC * 0.045 * best * amb, now, 0.1);
   updateMedia();
   scheduleKeep();
 }
@@ -8114,7 +8117,7 @@ function openShare(startTab, fromFace) {
   if (!openShare.pop && typeof popOk === 'function' && popOk()) { popHook();
     openShare.pop = popOut('ghzshare', 'Ghz Tuner Files', ov, '.crw-ov.popped{position:fixed!important;inset:0!important;background:none!important;display:block!important} .crw-ov.popped[hidden]{display:none!important} .crw-ov.popped>.crw{width:100vw!important;height:100vh!important}',
       () => { const was = openShare.pop; openShare.pop = null; if (was && !ov.hidden) close(); }); }
-  else if (openShare.pop && openShare.pop.w) openShare.pop.w.focus();
+  else if (openShare.pop && openShare.pop.w) popFront('ghzshare', openShare.pop.w);
   const W = ov.querySelector('.crw'), main = W.querySelector('.crw-main'), stEl = W.querySelector('.shw-st'), go = W.querySelector('.shw-go'), pg = W.querySelector('.shw-prog'), pgi = pg.querySelector('i');
     /* v474 (Mike): animated GIFs while sharing / syncing / opening a received file */
   const anim = k => { const box = W.querySelector('.shw-anim'); if (!box) return; const im = box.querySelector('img'); if (!k) { box.style.display = 'none'; im.removeAttribute('src'); return; } const src = { share: 'sync-share/sharing.gif', sync: 'sync-share/syncing.gif', link: 'sync-share/connecting.gif' }[k]; if (!src) return; im.style.width = k === 'link' ? '64px' : ''; im.src = src; box.style.display = 'flex'; };
@@ -11819,7 +11822,7 @@ function ftVisClose() {
 const VP = { w: null, d: null };
 function visPopOk() { const W = window.ghzDesktop && window.ghzDesktop.widget; return !!(W && window.__wgOn && !W.child); }   /* v695: widget mode can now turn on and off without a reload */
 function visPop(face) {
-  if (VP.w && !VP.w.closed) { if (face !== undefined) VP.face = face; VP.w.focus(); return; }
+  if (VP.w && !VP.w.closed) { if (face !== undefined) VP.face = face; popFront('ghzvis', VP.w); return; }
   popHook();
   const dv = document.getElementById('dvis'), scr = document.getElementById('dvisScr'), by = face ? FT.vis[face] && FT.vis[face].by : null;
   /* v697 (Mike): the whole Visualizer page (picture, radio controls, name bar with its options), not just the picture, in the
@@ -11870,8 +11873,11 @@ function popHook() { if (visPop.hook) return; visPop.hook = 1; const gi = docume
   document.querySelector = q => qs(q) || (VP.d && VP.w && !VP.w.closed ? VP.d.querySelector(q) : null) || popFind(d => d.querySelector(q));
   const qa = document.querySelectorAll.bind(document);   /* v697: lists too (an array then, when a window is open) */
   document.querySelectorAll = q => { const r = qa(q); let more = null; for (const k in POP) { const P = POP[k]; if (P.w && !P.w.closed) { const x = P.d.querySelectorAll(q); if (x.length) (more = more || [...r]).push(...x); } } return more || r; }; }
+/* v719 (Mike): pressing the button of a window that's already open brings it to the front, wherever it is (Windows
+   won't raise a window just because the page asks it to focus, so the app does it) */
+function popFront(name, w) { try { const W = window.ghzDesktop && window.ghzDesktop.widget; if (W && W.front) W.front(name); } catch (e) {} try { w.focus(); } catch (e) {} }
 function popOut(name, title, node, css, onBack, over) {
-  const cur = POP[name]; if (cur && cur.w && !cur.w.closed) { cur.w.focus(); return cur; }
+  const cur = POP[name]; if (cur && cur.w && !cur.w.closed) { popFront(name, cur.w); return cur; }
   const w = window.open('', name, 'popup'); if (!w) return null;
   const d = w.document, P = { w, d, node, name };
   d.title = title;
