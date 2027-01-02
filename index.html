@@ -1,4 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
+<!-- v720 (Mike): credits (Pixel Sea artwork, all nine original tracks, (c) 2027); face tabs hide during the credits. Windows: starts in widget mode (intro plays in the app window first, then the widget; Skip intro = widget at once); What's playing pops out at once (no flash under the face); What's Playing + Settings windows have no title bar (Settings gets its own X, top of the page drags); backing out of the last Settings page closes its window; picking a radio face keeps Settings open -->
 <!-- v719 (Mike): all versions - Constant static gets much louder toward 100 (same at the default 12, about 15 dB more at full). Windows - a face button for a window that is already open brings that window to the front. -->
 <!-- v718 (Mike): all versions - per-station static: a Static row under Crossfade on each station page (App setting / Own static with Constant static, Burst intensity, Intermittency); the station the dial is nearest to decides; AM sound and movement static stay app-wide. -->
 <!-- v717 (Mike): Windows - no coloured focus ring left on Power after switching to or from widget mode; the Radio Tabs window is shorter (480 px, it only has two options); Files window title. -->
@@ -2545,6 +2546,12 @@ body.win-open { overflow: hidden; }
 .shw-col { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
 .shw-col .crw-list { flex: 1; }
 .shw-fold { flex: none; align-self: flex-start; }
+:root[data-widget] #infoDlg[open]:not(.popped) { visibility: hidden !important; }
+/* v720 (Mike): Windows - What's playing and Settings windows have no title bar: their own X closes them, the top of the page moves the window */
+.pset-x { display: none; } #pSettings.popped { position: relative; } #pSettings.popped > .pset-x { display: grid; position: absolute; top: 10px; right: 10px; z-index: 3; }
+:root[data-popwin="ghzset"] #pSettings.popped > h2, :root[data-popwin="ghzset"] .win-h, :root[data-popwin="ghzinfo"] .info-head { -webkit-app-region: drag; }
+:root[data-popwin="ghzset"] .win-h button, :root[data-popwin="ghzset"] .win-h a, :root[data-popwin="ghzset"] .pset-x, :root[data-popwin="ghzinfo"] .info-head button { -webkit-app-region: no-drag; }   /* v720: never shown under the widget face, it opens in its own window */
+body:has(> .crd) #ftabs { display: none !important; }   /* v720 (Mike): the face tabs step aside while the credits roll */
 .stc-own { display: grid; grid-template-columns: auto minmax(80px, 1fr) 2.2em; align-items: center; gap: 6px 10px; } .stc-own[hidden] { display: none; }   /* v718: a station's own static sliders */
 .shw-who { flex: none; width: 100%; height: 28px; font: inherit; color: #000; background: #fff; border: 0; border-radius: 0; padding: 0 6px; cursor: pointer;
   box-shadow: inset 1px 1px #808080, inset -1px -1px #fff, inset 2px 2px #0a0a0a, inset -2px -2px #dfdfdf; }
@@ -3268,6 +3275,7 @@ body.win-open { overflow: hidden; }
 
 
     <section class="panel" id="pSettings" hidden>
+      <button type="button" class="fab sm pset-x" id="psetX" aria-label="Close Settings" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       <h2>Settings</h2>
       <p id="hint"></p>
       <nav class="setlist" aria-label="Settings">
@@ -3562,7 +3570,7 @@ body.win-open { overflow: hidden; }
         <h4 class="pv-h">Special thanks</h4>
         <p>The DJs, writers and artists behind the GTA radio stations, and the programmers who made it happen. They’re the reason this exists.</p>
         <p>Ghz Tuner App is not affiliated with or endorsed by Rockstar Games.</p>
-        <p>© 2026 Big Fox Interactive LLC. All rights reserved.</p>
+        <p>© 2027 Big Fox Interactive LLC. All rights reserved.</p>
       </div>
   </div>
 </div>
@@ -3667,7 +3675,7 @@ body.win-open { overflow: hidden; }
           <label for="wgMem">Remember where the windows were</label>
           <input type="checkbox" role="switch" id="wgMem" class="switch">
         </div>
-        <small class="gnote">When the app starts, it opens the way you left it: the app window, or the widget where it sat with its size, and the visualizer window on whichever screen it was on, full screen if it was. Turn it off to always start with the plain app window. In widget mode the visualizer opens in a window of its own: move it to any screen, use its full screen button there, and keep using the radio.</small>
+        <small class="gnote">The app always starts as the widget (after the intro, unless Skip intro is on). With this on, the widget opens where it sat with its size, and the visualizer window on whichever screen it was on, full screen if it was. Turn it off to always start at the standard size and place. In widget mode the visualizer opens in a window of its own: move it to any screen, use its full screen button there, and keep using the radio.</small>
       </div>
       <div class="group">   <!-- v695 (Mike) -->
         <div class="switch-row">
@@ -9079,6 +9087,12 @@ window.__wgOn = false;
   btn.addEventListener('click', flip);
   if (go) go.addEventListener('click', flip);
   if (top) { top.checked = !!W.top; top.addEventListener('change', async () => { await W.setTop(top.checked); label(); }); }
+  /* v720 (Mike): Windows starts in widget mode - the intro plays in the app window, then the widget takes over */
+  try { if (W.skip) { const sk = () => { let v = false; try { v = JSON.parse(localStorage.getItem('dfm.skipIntro')) === true; } catch (e) {} W.skip(v); }; sk();
+    const si = document.getElementById('skipIntro'); if (si) si.addEventListener('change', () => setTimeout(sk, 0)); } } catch (e) {}
+  if (W.intro && !on) { const gone = () => !document.getElementById('spl') && !!window.__dfmBootDone;
+    const go2 = () => { if (on || busy) return; setTimeout(() => { if (!on) flip(); }, 250); };
+    if (gone()) go2(); else { const m2 = new MutationObserver(() => { if (gone()) { m2.disconnect(); go2(); } }); m2.observe(document.body, { childList: true, subtree: true }); } }
   const mem = document.getElementById('wgMem'); if (mem) { mem.checked = W.remember !== false; mem.addEventListener('change', () => W.setRemember(mem.checked)); }   /* v693 */
   const ask = document.getElementById('wgAskOn'); if (ask) { ask.checked = store.get('wgAsk', true) !== false; ask.addEventListener('change', () => store.set('wgAsk', ask.checked)); }   /* v695 */
   label();
@@ -9122,6 +9136,8 @@ window.__wgOn = false;
       if (P0) P0.d.title = "What's Playing"; }
     else if (!o && infoPop) { const P = infoPop; infoPop = null; P.close(); } };
   info && info.addEventListener('close', () => { if (ui) { infoSync(); check(); } });
+  /* v720 (Mike: What's playing flashed under the widget before moving to its window): pop it out the moment it opens */
+  try { if (info) new MutationObserver(() => { if (ui && infoOn() && !infoPop) infoSync(); }).observe(info, { attributes: true, attributeFilter: ['open'] }); } catch (e) {}
   const shPlace = () => { const sh = document.getElementById('wgSh'); if (!sh || !ui) return; const f = u.querySelector(':scope > .plate, :scope > .du') || u, r = f.getBoundingClientRect(), rad = getComputedStyle(f).borderTopLeftRadius || '0px';
     for (const [k, v] of [['l', r.left], ['t', r.top], ['w', r.width], ['h', r.height]]) sh.style.setProperty('--wgs-' + k, Math.round(v) + 'px'); root.style.setProperty('--wg-rad', rad); };
   const infoPlace = () => { if (!infoOn() || infoPop) return; const r = u.getBoundingClientRect(); info.style.setProperty('--wi-l', Math.round(r.left) + 'px'); info.style.setProperty('--wi-t', Math.round(r.bottom + 8 + pads.b) + 'px'); info.style.setProperty('--wi-w', Math.round(r.width) + 'px'); };
@@ -9147,7 +9163,8 @@ window.__wgOn = false;
       let P0 = null; P0 = setPop = popOut('ghzset', 'Ghz Tuner Settings', setNodes(), 'html,body{overflow:auto!important;height:auto!important;min-height:100%} body{background:var(--m-bg,#15161b)!important;padding:12px!important;box-sizing:border-box} #pSettings.popped{margin:0!important}',
         () => { if (setPop !== P0) return; setPop = null; try { closeWin(false); } catch (e) {} try { closePanels(); } catch (e) {} },
         de => { delete de.dataset.widget; delete de.dataset.wexp; });
-      if (P0) P0.d.title = 'Ghz Tuner Settings'; }
+      if (P0) { P0.d.title = 'Ghz Tuner Settings';   /* v720 (Mike: backing out of the last page left an empty Settings window): watch the moved pages there too */
+        try { if (mo) mo.observe(P0.d.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'open'] }); } catch (e) {} } }
     else if (!so && setPop) { const P = setPop; setPop = null; P.close(); } };   /* v695: a closed Sharing window stays in the page, hidden - it no longer counts as open */
   const check = () => { clearTimeout(t); t = setTimeout(async () => { if (!ui) return; setSync(); infoSync(); const o = isOpen(); if (infoOn() !== !!check.inf) { check.inf = infoOn(); if (!o) setTimeout(fit, 30); } if (o === exp) return; exp = o;
     if (o) { root.dataset.wexp = '1'; await W.expand(true); } else { await W.expand(false); delete root.dataset.wexp; setTimeout(fit, 60); } }, 40); };
@@ -9679,10 +9696,10 @@ const CR_L = [
   ['r', 'Creative Direction & Feature Creep'], ['n', 'Foxy'], ['gap'],
   ['r', 'Technical Implementation of Said Feature Creep'], ['n', 'Claude'], ['gap'],
   ['r', 'Art Direction & Excessive Attention to Detail'], ['n', 'Foxy'], ['gap'],
-  ['r', 'Visualizer Artwork & Logo Design'], ['n', 'ChatGPT'], ['s', 'OpenAI'], ['gap'],
+  ['r', 'Pixel Sea Visualizer Artwork & Logo Design'], ['n', 'ChatGPT'], ['s', 'OpenAI'], ['gap'],
   ['r', 'Department of Moving Things Three Pixels to the Left'], ['n', 'Foxy'], ['gap'],
   ['r', 'Department of Moving Them Back'], ['n', 'Also Foxy'], ['gap'],
-  ['r', 'Original Music'], ['n', 'Suno'], ['q', '\u201CNeighborhood Stroll\u201D'], ['q', '\u201CProsperity in Neon\u201D'], ['q', '\u201COrange Grove\u201D'], ['gap'],
+  ['r', 'Original Music'], ['n', 'Suno'], ['q', '\u201CNeighborhood Stroll\u201D'], ['q', '\u201CAn Ambitious Girl\u201D'], ['q', '\u201CClaude Can’t Swim\u201D'], ['q', '\u201CProsperity in Neon\u201D'], ['q', '\u201C10’s and 20’s, Used\u201D'], ['q', '\u201CTommy Can’t Swim Either\u201D'], ['q', '\u201COrange Grove\u201D'], ['q', '\u201CBig Smoke, Big Fire\u201D'], ['q', '\u201CCJ Swims\u201D']   /* v720 (Mike): the full list */, ['gap'],
   ['r', 'Musical Direction'], ['n', 'A Guy Who Kept Typing Different Adjectives'], ['s', '(Foxy)'], ['gap'],
   ['r', 'Quality Assurance'], ['n', 'Foxy'], ['gap'],
   ['r', 'Discovery of Problems Immediately After Declaring Them Fixed'], ['n', 'Also Foxy'], ['gap'],
@@ -9699,7 +9716,7 @@ const CR_E = [
   ['n2', 'Created by Foxy.'], ['n2', 'Programmed by Claude.'], ['n2', 'Illustrated by ChatGPT.'], ['n2', 'Scored by Suno.'], ['n2', 'Overcomplicated by Foxy.'], ['gap'],
   ['p', 'Special thanks: the DJs, writers and artists behind the GTA radio stations. And the programmers who made it happen. They’re the reason this exists.'],
   ['p', 'Not affiliated with or endorsed by Rockstar Games.', 'cr-fine'],
-  ['p', '© 2026 Big Fox Interactive LLC. All rights reserved.', 'cr-fine']
+  ['p', '© 2027 Big Fox Interactive LLC. All rights reserved.', 'cr-fine']
 ];
 function crBuild(box, list, thm) {
   for (const [k, txt, cl] of list) {
@@ -10050,6 +10067,7 @@ function togglePanel(tab, panel) {
   const open = panel.hidden; panel.hidden = !open; tab.setAttribute('aria-expanded', String(open));
 }
 const PANELS = () => [[$('#menuBtn'), $('#pSettings')]];
+try { document.getElementById('psetX').addEventListener('click', e => { e.stopPropagation(); try { closeWin(false); } catch (e2) {} closePanels(); }); } catch (e) {}   /* v720: the Settings window's X */
 function closePanels(except) { for (const [t, p] of PANELS()) if (p !== except && !p.hidden) { p.hidden = true; t.setAttribute('aria-expanded', 'false'); } }
 // note where a tap starts, because editing a station rebuilds the list mid-tap
 let tapInside = false;
@@ -11150,7 +11168,7 @@ function setFace(f) {
   if (typeof visSync === 'function') visSync();
   try { ftPaint(); } catch (e) {}   /* v556 */
 }
-document.querySelectorAll('.face-opt').forEach(b => b.addEventListener('click', () => { setFace(b.dataset.face); renderCurFace(); closeWin(false); }));   // v382: back to the radio
+document.querySelectorAll('.face-opt').forEach(b => b.addEventListener('click', () => { setFace(b.dataset.face); renderCurFace(); if (!DESKTOP) closeWin(false); }));   /* v720 (Mike): on Windows Settings stays open (its own window) */   // v382: back to the radio
 document.querySelectorAll('.face-set').forEach(b => b.addEventListener('click', () => { setFace(b.dataset.face); renderCurFace(); openWin('fset'); }));   // v374
 setFace(store.get('face', 'classic'));
 

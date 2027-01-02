@@ -208,19 +208,22 @@ const WFILE = () => path.join(app.getPath('userData'), 'widget.json');
 const WZ = [0.5, 2.5];
 const WD0 = { on: false, top: false, zoom: 1, remember: true, vis: null };
 let wd = (() => { try { return Object.assign({}, WD0, JSON.parse(fs.readFileSync(WFILE(), 'utf8'))); } catch (e) { return Object.assign({}, WD0); } })();
-const wSave = () => { try { fs.writeFileSync(WFILE(), JSON.stringify({ on: wd.on, top: wd.top, zoom: wd.zoom, x: wd.x, y: wd.y, bw: wd.bw, bh: wd.bh, remember: wd.remember, vis: wd.vis, pops: wd.pops || {} })); } catch (e) {} };
+const wSave = () => { try { fs.writeFileSync(WFILE(), JSON.stringify({ on: wd.on, top: wd.top, zoom: wd.zoom, x: wd.x, y: wd.y, bw: wd.bw, bh: wd.bh, remember: wd.remember, vis: wd.vis, pops: wd.pops || {}, skip: !!wd.skip })); } catch (e) {} };
 /* v693 (Mike): "Remember where the windows were" (on by default). Off: every start is the plain app window at its
    standard size, no widget, no visualizer window. */
 const startFresh = !wd.remember;
-if (startFresh) { wd.on = false; wd.vis = null; }
+if (startFresh) { wd.on = false; wd.vis = null; wd.x = wd.y = wd.bw = wd.bh = undefined; wd.zoom = 1; }   // v720: the widget at its standard size too
+/* v720 (Mike): the app always starts in widget mode. With the intro on, it plays in the app window first and the page switches to the
+   widget when it ends (introWidget); with Skip intro on (the page tells us, wd.skip) it opens as the widget straight away */
+let introWidget = !wd.skip; wd.on = !!wd.skip;
 /* v693 (Mike): in widget mode the visualizer pops out into a window of its own: move it to any screen, full screen
    there, and the radio (the widget) stays where it is. The page moves its visualizer screen into that window.
    v695 (Mike): Sharing and Radio Tabs pop out the same way (ghzshare, ghzft). */
 const POPS = { ghzvis: { title: 'Ghz Tuner Visualizer', w: 960, h: 540, mw: 240, mh: 150 },
   ghzshare: { title: 'Ghz Tuner Files', w: 640, h: 720, mw: 360, mh: 420 },
   ghzft: { title: 'Ghz Tuner Radio Tabs', w: 560, h: 480, mw: 340, mh: 300, hx: 480 },   // v717 (Mike): only two options, so a shorter window (hx = tallest it comes back)
-  ghzset: { title: 'Ghz Tuner Settings', w: 700, h: 860, mw: 380, mh: 480 },   // v697 (Mike): Settings in widget mode
-  ghzinfo: { title: "What's Playing", w: 560, h: 380, mw: 320, mh: 220 } };   // v706 (Mike): What's playing in widget mode   // v697 (Mike): Settings in widget mode
+  ghzset: { title: 'Ghz Tuner Settings', w: 700, h: 860, mw: 380, mh: 480, bare: true },   // v697 (Mike): Settings in widget mode
+  ghzinfo: { title: "What's Playing", w: 560, h: 380, mw: 320, mh: 220, bare: true } };   // v720 (Mike): bare = no title bar (their own X closes them)   // v706 (Mike): What's playing in widget mode   // v697 (Mike): Settings in widget mode
 const popWins = {};   // frame name -> its open window
 let visWin = null, visFrom = null;
 const visState = () => { if (!visWin || visWin.isDestroyed()) return null;
@@ -252,7 +255,7 @@ function makePage() {
       const v = frameName === 'ghzvis' ? wd.vis && wd.vis.b : wd.pops && wd.pops[frameName];
       const ok = v && require('electron').screen.getAllDisplays().some(d => { const a = d.workArea; return v.x < a.x + a.width - 60 && v.x + v.width > a.x + 60 && v.y < a.y + a.height - 40 && v.y + v.height > a.y; });
       return { action: 'allow', overrideBrowserWindowOptions: Object.assign({ width: P.w, height: P.h, minWidth: P.mw, minHeight: P.mh, title: P.title, backgroundColor: '#000000',
-        autoHideMenuBar: true, frame: true, transparent: false, resizable: true, maximizable: true, fullscreenable: frameName === 'ghzvis', hasShadow: true, alwaysOnTop: false, show: true,
+        autoHideMenuBar: true, frame: !P.bare, transparent: false, resizable: true, maximizable: true, fullscreenable: frameName === 'ghzvis', hasShadow: true, alwaysOnTop: false, show: true,
         icon: appIcon() }, ok ? { x: v.x, y: v.y, width: v.width, height: P.hx ? Math.min(v.height, P.hx) : v.height } : {}) };
     }
     if (/^https?:|^mailto:/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
@@ -316,7 +319,8 @@ function createWindow() {
 }
 const wOf = e => page && e.sender === page.webContents && win && !win.isDestroyed() ? win : null;
 ipcMain.on('ghz:winfo', e => { if (!page || e.sender !== page.webContents) { e.returnValue = { on: false, top: false, quick: null, child: true }; return; }
-  e.returnValue = { on: !!wd.on, top: !!wd.top, quick: null, remember: !!wd.remember, vis: wd.vis && wd.vis.open ? { face: wd.vis.face || null } : null }; });
+  e.returnValue = { on: !!wd.on, top: !!wd.top, quick: null, remember: !!wd.remember, intro: introWidget, vis: wd.vis && wd.vis.open ? { face: wd.vis.face || null } : null }; });
+ipcMain.on('ghz:wskip', (e, on) => { if (!!on !== !!wd.skip) { wd.skip = !!on; wSave(); } });   // v720: Skip intro, for the next start
 ipcMain.handle('ghz:wremember', (e, on) => { wd.remember = !!on; wSave(); return wd.remember; });
 ipcMain.handle('ghz:visfrom', (e, face) => { visFrom = face || null; visKeep(); return true; });
 ipcMain.handle('ghz:visfull', (e, on) => { if (visWin && !visWin.isDestroyed()) visWin.setFullScreen(!!on); return true; });
@@ -385,7 +389,7 @@ ipcMain.on('ghz:front', (e, name) => {   // v719 (Mike): a face button for a win
   if (w.isMinimized()) w.restore(); w.show(); w.moveTop(); w.focus(); });
 ipcMain.on('ghz:visbgok', e => { e.returnValue = process.platform === 'win32' && DBG.ok(); });
 ipcMain.handle('ghz:wset', (e, on) => {   // into / out of widget mode: a new window (Windows can't add or remove a border on an open window), same page
-  const old = wOf(e); if (!old || !!on === !!wd.on) return false;
+  introWidget = false; const old = wOf(e); if (!old || !!on === !!wd.on) return false;
   if (!old.ghzWidget) saveState(old); else if (wExp) { const b = wExp; wd.x = b.x; wd.y = b.y; }
   switching = true;
   try {
