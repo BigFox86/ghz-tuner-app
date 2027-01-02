@@ -1,4 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
+<!-- v718 (Mike): all versions - per-station static: a Static row under Crossfade on each station page (App setting / Own static with Constant static, Burst intensity, Intermittency); the station the dial is nearest to decides; AM sound and movement static stay app-wide. -->
 <!-- v717 (Mike): Windows - no coloured focus ring left on Power after switching to or from widget mode; the Radio Tabs window is shorter (480 px, it only has two options); Files window title. -->
 <!-- v716 (Mike: after leaving Desktop background the visualizer window sometimes came back smaller, in the narrow layout without the switch): Windows - its size and place are put back again until they hold, and its icon is set again. -->
 <!-- v715 (Mike): Windows - the faint Exit desktop background button fades further (20% instead of 35%). -->
@@ -2543,6 +2544,7 @@ body.win-open { overflow: hidden; }
 .shw-col { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
 .shw-col .crw-list { flex: 1; }
 .shw-fold { flex: none; align-self: flex-start; }
+.stc-own { display: grid; grid-template-columns: auto minmax(80px, 1fr) 2.2em; align-items: center; gap: 6px 10px; } .stc-own[hidden] { display: none; }   /* v718: a station's own static sliders */
 .shw-who { flex: none; width: 100%; height: 28px; font: inherit; color: #000; background: #fff; border: 0; border-radius: 0; padding: 0 6px; cursor: pointer;
   box-shadow: inset 1px 1px #808080, inset -1px -1px #fff, inset 2px 2px #0a0a0a, inset -2px -2px #dfdfdf; }
 :root:is([data-xp], [data-fxp]) .shw-who { border: 1px solid #7f9db9; border-radius: 2px; box-shadow: none; }
@@ -4324,7 +4326,8 @@ const newId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()
 const meta = st => ({ id: st.id, name: st.name, lu: st.lu || null, band: bandOf(st), freq: st.freq, offset: st.offset, shuffle: !!st.shuffle, stars: st.stars == null ? 1 : st.stars,
   grpStars: st.grpStars || {},
   tracks: st.tracks.map(trackMeta),
-  schedSince: st.schedSince == null ? null : st.schedSince, schedCk: st.schedCk || null, segAdj: st.segAdj || null, sync: st.sync || null, xf: st.xf == null ? null : +st.xf,   /* v703: the station's own crossfade (null = the app setting) */
+  schedSince: st.schedSince == null ? null : st.schedSince, schedCk: st.schedCk || null, segAdj: st.segAdj || null, sync: st.sync || null, stc: st.stc && typeof st.stc === 'object' ? { bed: +st.stc.bed || 0, intensity: +st.stc.intensity || 0, intermit: +st.stc.intermit || 0 } : null,   /* v718: the station's own static (null = the app setting) */
+  xf: st.xf == null ? null : +st.xf,   /* v703: the station's own crossfade (null = the app setting) */
   alts: (st.alts || []).map(a => ({ id: a.id, lu: a.lu || null, name: a.name, shuffle: !!a.shuffle, grpStars: a.grpStars || {}, rules: a.rules || [], offset: a.offset || 0,
     segAdj: a.segAdj || null, tracks: a.tracks.map(trackMeta) })) });
 const trackMeta = t => ({ name: t.name, duration: t.duration, fileId: t.fileId, measured: !!t.measured, stars: tStars(t), grp: t.grp || null });
@@ -5680,6 +5683,11 @@ function strength(f, st) {
   const W = B().W, d = Math.abs(f - st.freq); return d >= W ? 0 : 0.5 + 0.5 * Math.cos(Math.PI * d / W);
 }
 
+/* v718 (Mike): a station can have its own static (st.stc {bed, intensity, intermit}, null = the app's Radio static
+   settings); the station the dial is nearest to decides (between stations too). AM sound is always the app setting. */
+const stcOf = k => { const st = S.near || S.stcLast; const o = st && st.stc; if (S.near) S.stcLast = S.near; return o && o[k] != null ? +o[k] : S[k]; };
+const stcApply = () => { try { applyTuning(); scheduleBurst(); } catch (e) {} };
+
 /* v636 (Mike): the Radio Simulation switch - off silences static, realistic AM and computer sounds, their own settings untouched */
 function ambOk() { return S.ambOn !== false; }
 function applyTuning() {
@@ -5721,9 +5729,10 @@ function applyTuning() {
     }
   }
   const amb = ambOk() ? 1 : 0;
-  tuneStatic.gain.setTargetAtTime(Math.pow(1 - best, 1.3) * 0.5 * S.intensity * amb, now, 0.04);
-  hissG.gain.setTargetAtTime(S.bed * 0.1 * best * amb, now, 0.1);
-  bedG.gain.setTargetAtTime(S.bed * 0.045 * best * amb, now, 0.1);
+  const I0 = stcOf('intensity'), B0 = stcOf('bed');
+  tuneStatic.gain.setTargetAtTime(Math.pow(1 - best, 1.3) * 0.5 * I0 * amb, now, 0.04);
+  hissG.gain.setTargetAtTime(B0 * 0.1 * best * amb, now, 0.1);
+  bedG.gain.setTargetAtTime(B0 * 0.045 * best * amb, now, 0.1);
   updateMedia();
   scheduleKeep();
 }
@@ -5775,15 +5784,15 @@ try { if (window.ghzDesktop && navigator.mediaDevices) navigator.mediaDevices.ad
 
 function scheduleBurst() {
   clearTimeout(burstTimer);
-  if (!S.power || !ambOk() || S.intermit <= 0.01) return;
-  const mean = 55 * Math.pow(1 - S.intermit, 2) + 2;
+  const IM = stcOf('intermit'); if (!S.power || !ambOk() || IM <= 0.01) { if (S.power && ambOk()) burstTimer = setTimeout(scheduleBurst, 3000); return; }   /* v718: keep checking, another station may have bursts */
+  const mean = 55 * Math.pow(1 - IM, 2) + 2;
   const delay = -Math.log(1 - Math.random()) * mean;
   burstTimer = setTimeout(() => { burst(); scheduleBurst(); }, delay * 1000);
 }
 function burst() {
-  if (!ctx || !S.power || !ambOk() || S.intensity <= 0.01) return;
+  const IN = stcOf('intensity'); if (!ctx || !S.power || !ambOk() || IN <= 0.01) return;
   // a soft swell of fuzz that rolls in and out, rather than sharp pops
-  const t = ctx.currentTime, n = 1 + Math.floor(Math.random() * 3), peak = S.intensity * 0.6;
+  const t = ctx.currentTime, n = 1 + Math.floor(Math.random() * 3), peak = IN * 0.6;
   burstF.frequency.setValueAtTime(1500 + Math.random() * 2000, t);
   burstG.gain.cancelScheduledValues(t); burstG.gain.setValueAtTime(burstG.gain.value, t);
   let tt = t;
@@ -5794,9 +5803,9 @@ function burst() {
     tt += dur + 0.1 + Math.random() * 0.3;
   }
   bus.gain.cancelScheduledValues(t);
-  bus.gain.setTargetAtTime(1 - 0.35 * S.intensity, t, 0.08);
+  bus.gain.setTargetAtTime(1 - 0.35 * IN, t, 0.08);
   bus.gain.setTargetAtTime(1, tt, 0.15);
-  ledBurst.end = performance.now() + (tt - t) * 1000; ledBurst.peak = S.intensity;
+  ledBurst.end = performance.now() + (tt - t) * 1000; ledBurst.peak = IN;
   const lamp = $('#lamp'); lamp.classList.add('flicker');
   setTimeout(() => lamp.classList.remove('flicker'), (tt - t) * 1000);
 }
@@ -6276,6 +6285,27 @@ function stationPage(st, list) {
     if (st.sync) { xs.disabled = xl.disabled = true; }
     const f = fld(g1, 'Crossfade', xr);
     if (st.sync) { const n = document.createElement('small'); n.className = 'gnote'; n.textContent = 'This station is synced, so it keeps the crossfade it was shared with.'; f.appendChild(n); }
+  }
+  if (!st.demo) {   /* v718 (Mike): static for this station only; the app's Radio static settings are used unless it's changed here */
+    const sr = document.createElement('div'); sr.className = 'det-bf'; sr.style.flexDirection = 'column'; sr.style.alignItems = 'stretch'; sr.style.gap = '6px';
+    const ss = document.createElement('select'); ss.className = 'det-in'; ss.id = 'stc-' + st.id; ss.setAttribute('aria-label', 'Static for ' + st.name); ss.style.alignSelf = 'flex-start';
+    for (const [v, t] of [['app', 'App setting'], ['own', 'Own static']]) { const o = document.createElement('option'); o.value = v; o.textContent = t; ss.appendChild(o); }
+    const box = document.createElement('div'); box.className = 'stc-own';
+    const KS = [['bed', 'Constant static'], ['intensity', 'Burst intensity'], ['intermit', 'Intermittency']], SL = {};
+    for (const [k, t] of KS) { const row = document.createElement('label'); row.style.display = 'contents';
+      const l = document.createElement('span'); l.className = 'det-l'; l.textContent = t;
+      const r = document.createElement('input'); r.type = 'range'; r.min = '0'; r.max = '100'; r.step = '1'; r.id = 'stc' + k + '-' + st.id; r.style.minWidth = '0'; r.setAttribute('aria-label', t + ' for ' + st.name);
+      const v = document.createElement('span'); v.className = 'det-l'; v.style.textAlign = 'right';
+      r.addEventListener('input', () => { v.textContent = r.value; if (!st.stc) return; st.stc[k] = +r.value / 100; stcApply(); });
+      r.addEventListener('change', () => { if (st.stc) persist(st); });
+      row.append(l, r, v); box.appendChild(row); SL[k] = { r, v }; }
+    const gl = () => 'Constant ' + Math.round(S.bed * 100) + ' · Bursts ' + Math.round(S.intensity * 100) + ' · Intermittency ' + Math.round(S.intermit * 100);
+    const note = document.createElement('small'); note.className = 'gnote';
+    const show = () => { const own = !!st.stc; ss.value = own ? 'own' : 'app'; box.hidden = !own; note.textContent = own ? 'Only this station. Movement static and AM sound stay as set in Radio static.' : 'Using Radio static: ' + gl() + '.';
+      for (const [k] of KS) { const x = own ? st.stc[k] : S[k]; SL[k].r.value = String(Math.round(x * 100)); SL[k].v.textContent = SL[k].r.value; } };
+    ss.addEventListener('change', () => { st.stc = ss.value === 'own' ? { bed: S.bed, intensity: S.intensity, intermit: S.intermit } : null; persist(st); stcApply(); show(); });
+    sr.append(ss, box, note); show();
+    fld(g1, 'Static', sr);
   }
   // what it is doing
   const g2 = grp('Info');
