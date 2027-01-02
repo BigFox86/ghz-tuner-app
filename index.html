@@ -1,4 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"></head><body>
+<!-- v721 (Mike): Windows - changing the lighting no longer shrinks the widget face (the landscape-phone dock shrink is off in widget mode); the Settings window's X stays on top of its pages and clickable (hidden only where a page covers it) -->
 <!-- v720 (Mike): credits (Pixel Sea artwork, all nine original tracks, (c) 2027); face tabs hide during the credits. Windows: starts in widget mode (intro plays in the app window first, then the widget; Skip intro = widget at once); What's playing pops out at once (no flash under the face); What's Playing + Settings windows have no title bar (Settings gets its own X, top of the page drags); backing out of the last Settings page closes its window; picking a radio face keeps Settings open -->
 <!-- v719 (Mike): all versions - Constant static gets much louder toward 100 (same at the default 12, about 15 dB more at full). Windows - a face button for a window that is already open brings that window to the front. -->
 <!-- v718 (Mike): all versions - per-station static: a Static row under Crossfade on each station page (App setting / Own static with Constant static, Burst intensity, Intermittency); the station the dial is nearest to decides; AM sound and movement static stay app-wide. -->
@@ -2548,7 +2549,8 @@ body.win-open { overflow: hidden; }
 .shw-fold { flex: none; align-self: flex-start; }
 :root[data-widget] #infoDlg[open]:not(.popped) { visibility: hidden !important; }
 /* v720 (Mike): Windows - What's playing and Settings windows have no title bar: their own X closes them, the top of the page moves the window */
-.pset-x { display: none; } #pSettings.popped { position: relative; } #pSettings.popped > .pset-x { display: grid; position: absolute; top: 10px; right: 10px; z-index: 3; }
+.pset-x { display: none; } #pSettings.popped { position: relative; } #pSettings.popped > .pset-x { display: grid; position: fixed; top: 10px; right: 10px; z-index: 60; }   /* v721 (Mike): above the settings pages and their backdrop, so it always works */
+#pSettings.popped > .pset-x.under { visibility: hidden; }
 :root[data-popwin="ghzset"] #pSettings.popped > h2, :root[data-popwin="ghzset"] .win-h, :root[data-popwin="ghzinfo"] .info-head { -webkit-app-region: drag; }
 :root[data-popwin="ghzset"] .win-h button, :root[data-popwin="ghzset"] .win-h a, :root[data-popwin="ghzset"] .pset-x, :root[data-popwin="ghzinfo"] .info-head button { -webkit-app-region: no-drag; }   /* v720: never shown under the widget face, it opens in its own window */
 body:has(> .crd) #ftabs { display: none !important; }   /* v720 (Mike): the face tabs step aside while the credits roll */
@@ -9163,10 +9165,13 @@ window.__wgOn = false;
       let P0 = null; P0 = setPop = popOut('ghzset', 'Ghz Tuner Settings', setNodes(), 'html,body{overflow:auto!important;height:auto!important;min-height:100%} body{background:var(--m-bg,#15161b)!important;padding:12px!important;box-sizing:border-box} #pSettings.popped{margin:0!important}',
         () => { if (setPop !== P0) return; setPop = null; try { closeWin(false); } catch (e) {} try { closePanels(); } catch (e) {} },
         de => { delete de.dataset.widget; delete de.dataset.wexp; });
-      if (P0) { P0.d.title = 'Ghz Tuner Settings';   /* v720 (Mike: backing out of the last page left an empty Settings window): watch the moved pages there too */
+      if (P0) { P0.d.title = 'Ghz Tuner Settings'; try { P0.d.defaultView.addEventListener('resize', () => xSync()); } catch (e) {}   /* v720 (Mike: backing out of the last page left an empty Settings window): watch the moved pages there too */
         try { if (mo) mo.observe(P0.d.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'open'] }); } catch (e) {} } }
     else if (!so && setPop) { const P = setPop; setPop = null; P.close(); } };   /* v695: a closed Sharing window stays in the page, hidden - it no longer counts as open */
-  const check = () => { clearTimeout(t); t = setTimeout(async () => { if (!ui) return; setSync(); infoSync(); const o = isOpen(); if (infoOn() !== !!check.inf) { check.inf = infoOn(); if (!o) setTimeout(fit, 30); } if (o === exp) return; exp = o;
+  /* v721: the Settings window's X hides only where a settings page covers it (its own X is there then) */
+  const xSync = () => { try { const x = document.getElementById('psetX'); if (!x || !setPop) return; x.classList.remove('under'); const a = x.getBoundingClientRect();
+    x.classList.toggle('under', setNodes().some(n => n.classList.contains('win') && !n.hidden && (r => r.width && r.left < a.right && r.right > a.left && r.top < a.bottom && r.bottom > a.top)(n.getBoundingClientRect()))); } catch (e) {} };
+  const check = () => { clearTimeout(t); t = setTimeout(async () => { if (!ui) return; setSync(); xSync(); infoSync(); const o = isOpen(); if (infoOn() !== !!check.inf) { check.inf = infoOn(); if (!o) setTimeout(fit, 30); } if (o === exp) return; exp = o;
     if (o) { root.dataset.wexp = '1'; await W.expand(true); } else { await W.expand(false); delete root.dataset.wexp; setTimeout(fit, 60); } }, 40); };
   const askClose = () => { if (store.get('wgAsk', true) === false) { W.quit(); return; } const q = tp.querySelector('.wg-ask'); q.querySelector('input').checked = true; q.hidden = false; place(); q.querySelector('.wg-no').focus(); };
   /* v697 (Mike): the frame and the move/close glyphs show only with the mouse near the face's edge: in over 5 s, out over 4 s */
@@ -10979,7 +10984,7 @@ function renderCurFace() {
 function dockTop() {
   /* v545 (Mike): landscape phones - the light menu covered most of the radio. The radio shrinks into the top ~46% of the
      screen and the menu docks under it, full width, so you can see what you're changing */
-  const u = $('#unit'), land = innerWidth > innerHeight && innerHeight <= 560;
+  const u = $('#unit'), land = innerWidth > innerHeight && innerHeight <= 560 && !window.__wgOn;   /* v721 (Mike): never in widget mode - Settings has its own window, the face stays as it is */
   if (land) { delete root.dataset.dockL; const r0 = u.getBoundingClientRect(), k = Math.min(1, (innerHeight * .46 - 8) / r0.height);
     root.style.setProperty('--dk-k', k.toFixed(3)); root.style.setProperty('--dk-y', Math.round(6 - r0.top) + 'px'); root.dataset.dockL = '1';
     root.style.setProperty('--dock-top', Math.round(6 + r0.height * k + 6) + 'px'); return; }
